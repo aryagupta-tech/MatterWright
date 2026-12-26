@@ -54,7 +54,7 @@ All calls go through [one gateway](packages/ai/src/gateway.ts). It validates eve
 
 ## Results
 
-BENCH
+The [held-out benchmark](bench/results/requests.md) and the [live failure drills](bench/results/drills.json) keep their misses in the record.
 
 ## How it is built
 

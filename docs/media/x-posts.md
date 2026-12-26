@@ -1,0 +1,27 @@
+# X posts
+
+Drafts only. Nothing has been posted. Each image is a 1600x900 screenshot of the running studio.
+
+## 1. Try it (image: x1-try-it.png)
+
+I described a desk controller in Tamil. Sarvam 105B turned that into requirements, and MatterWright made the board, case and firmware files. Here that firmware runs in a browser emulator. No physical one built yet.
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+## 2. A change in Tamil (image: x2-change.png)
+
+"Make it five buttons, with sharper corners." I typed that in Tamil. Sarvam 105B worked out the edit, and MatterWright showed the new size, board and cost before changing anything. The design is still only on a computer.
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+## 3. Saying no (image: x3-refusal.png)
+
+I asked MatterWright, in Hindi, for a device to switch a plug-in geyser on and off. Sarvam Prism flagged it as mains voltage, so it refused, gave the reason and suggested a safer USB idea.
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+## 4. Reading a datasheet (image: x4-datasheet.png)
+
+Sarvam Document AI reads a part's datasheet for MatterWright, and Sarvam 105B picks out the limits. Each value shows the line it came from and waits for a person to confirm it. Here it also noticed the PDF is for another part.
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
