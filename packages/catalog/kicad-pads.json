@@ -384,6 +384,76 @@
     }
    ]
   },
+  "matterwright:OLED_DFRobot_DFR0650_0.96in": {
+   "courtyard": {
+    "x": 6.206,
+    "y": 13.482,
+    "w": 31,
+    "h": 31
+   },
+   "fab": {
+    "x": 6.206,
+    "y": 13.482,
+    "w": 30,
+    "h": 30
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": 0,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": 2.54,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "3",
+     "type": "thru_hole",
+     "x": 5.08,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "4",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "5",
+     "type": "thru_hole",
+     "x": 10.16,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "6",
+     "type": "thru_hole",
+     "x": 12.7,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    }
+   ]
+  },
   "matterwright:OLED_HS96L03W2C03_0.96in": {
    "courtyard": {
     "x": 3.81,
@@ -1183,6 +1253,14 @@
    "6",
    "7",
    "8"
+  ],
+  "matterwright:OLED_DFRobot_DFR0650": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6"
   ],
   "matterwright:OLED_I2C_4pin_GND_VCC_SCL_SDA": [
    "1",

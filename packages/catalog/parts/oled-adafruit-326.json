@@ -133,6 +133,7 @@
     }
   ],
   "alternatives": [
+    "oled-dfrobot-dfr0650",
     "oled-adafruit-938",
     "oled-hs96l03w2c03"
   ],

@@ -1,0 +1,310 @@
+{
+  "id": "oled-dfrobot-dfr0650",
+  "status": "VERIFIED",
+  "category": "display",
+  "manufacturer": "DFRobot",
+  "mpn": "DFR0650",
+  "name": "DFRobot Fermion 0.96 inch 128x64 OLED",
+  "description": "SSD1306 monochrome OLED module with 6-pin header, onboard regulator and level shifting, I2C as shipped",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "oled",
+    "i2c"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "VCC",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "SCL",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "SDA",
+      "type": "io",
+      "functions": []
+    },
+    {
+      "number": "5",
+      "name": "DC",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "6",
+      "name": "CS",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 3.3,
+    "supplyMaxV": 5,
+    "currentTypMa": 24,
+    "currentMaxMa": 30,
+    "i2cAddresses": [
+      60
+    ],
+    "i2cMaxHz": 400000,
+    "hasI2cPullups": true
+  },
+  "mechanical": {
+    "body": {
+      "x": 6.206,
+      "y": 13.482,
+      "w": 30,
+      "h": 30,
+      "z": 6.04
+    },
+    "courtyard": {
+      "x": 6.206,
+      "y": 13.482,
+      "w": 31,
+      "h": 31
+    },
+    "panelOpening": {
+      "shape": "rect",
+      "x": 6.31,
+      "y": 11.46,
+      "w": 23.75,
+      "h": 13.2,
+      "purpose": "screen"
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:OLED_DFRobot_DFR0650",
+    "footprint": "matterwright:OLED_DFRobot_DFR0650_0.96in",
+    "custom": true
+  },
+  "assembly": "tht",
+  "firmware": {
+    "driver": "ssd1306",
+    "params": {
+      "width": 128,
+      "height": 64
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "DFRobot",
+      "sku": "DFR0650",
+      "currency": "USD",
+      "unitPrice": 14.5,
+      "quantity": 1,
+      "url": "https://www.dfrobot.com/product-2017.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "DFRobot",
+      "sku": "DFR0650",
+      "currency": "USD",
+      "unitPrice": 14,
+      "quantity": 3,
+      "url": "https://www.dfrobot.com/product-2017.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "DFRobot",
+      "sku": "DFR0650",
+      "currency": "USD",
+      "unitPrice": 13.7,
+      "quantity": 5,
+      "url": "https://www.dfrobot.com/product-2017.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "DFRobot",
+      "sku": "DFR0650",
+      "currency": "USD",
+      "unitPrice": 13.3,
+      "quantity": 10,
+      "url": "https://www.dfrobot.com/product-2017.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "oled-adafruit-326"
+  ],
+  "evidence": [
+    {
+      "id": "dfr0650-page",
+      "kind": "product-page",
+      "title": "Fermion: Monochrome 0.96 inch 128x64 I2C/SPI OLED Display (Breakout)",
+      "publisher": "DFRobot",
+      "url": "https://www.dfrobot.com/product-2017.html",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "d3925b866b3789f83d9a8e99a2c23a25d711d04bc9ae0b69a01f140802c72dca",
+      "redistributable": false
+    },
+    {
+      "id": "dfr0650-wiki",
+      "kind": "product-page",
+      "title": "DFR0650 wiki",
+      "publisher": "DFRobot",
+      "url": "https://wiki.dfrobot.com/dfr0650/",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "09c45cdff15276ec79896a46844735ae79298d5150504248ffbbf6af1f31fec4",
+      "redistributable": false
+    },
+    {
+      "id": "dfr0650-dimension",
+      "kind": "datasheet",
+      "title": "DFR0650 dimension drawing",
+      "publisher": "DFRobot",
+      "url": "https://dfimg.dfrobot.com/wiki/21114/DFR0650_fermion-oled-display-module_dimension_V1.0.pdf",
+      "revision": "V1.0",
+      "retrievedAt": "2026-12-26",
+      "sha256": "f4e804b96323f1f74d4e946c8a8e8ce140d5a41abeaff129d28a51e4a927abe0",
+      "redistributable": false
+    },
+    {
+      "id": "dfr0650-dxf",
+      "kind": "reference-design",
+      "title": "DFR0650_2D_CAD.dxf",
+      "publisher": "DFRobot",
+      "url": "https://dfimg.dfrobot.com/wiki/21114/DFR0650_fermion-oled-display-module_cad_V1.0.zip",
+      "revision": "V1.0",
+      "retrievedAt": "2026-12-26",
+      "sha256": "c619c6629f97fdaa17f041b97584a61f9b8f82311fde62f76105bc4e1c1b3a56",
+      "redistributable": false
+    },
+    {
+      "id": "dfr0650-schematic",
+      "kind": "reference-design",
+      "title": "DFR0650 schematic",
+      "publisher": "DFRobot",
+      "url": "https://dfimg.dfrobot.com/wiki/21114/DFR0650_fermion-oled-display-module_schematics_V1.0.pdf",
+      "revision": "V1.0, 2019-11-25",
+      "retrievedAt": "2026-12-26",
+      "sha256": "c597b04e684f7f9ca52441153d0f3bd3d1583a257f7e5f2d9b5945fafe5bbff7",
+      "redistributable": false
+    },
+    {
+      "id": "panel",
+      "kind": "datasheet",
+      "title": "UG-2864HSWEG01 Product Specification",
+      "publisher": "Univision Technology",
+      "url": "http://www.adafruit.com/datasheets/UG-2864HSWEG01.pdf",
+      "revision": "SAS1-9046-B",
+      "retrievedAt": "2026-12-26",
+      "sha256": "63252db18d858e6c038c291866987211b8f3edee13fa69890116d9bdf6a8bc2f",
+      "redistributable": false
+    },
+    {
+      "id": "ssd1306",
+      "kind": "datasheet",
+      "title": "SSD1306 Advance Information",
+      "publisher": "Solomon Systech",
+      "url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
+      "revision": "Rev 1.1, Apr 2008",
+      "retrievedAt": "2026-12-26",
+      "sha256": "d55f875357de96d8c0e92153a389acc57e8bab4db7a0687f2e0bd3362f0036f6",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Pinout table: 1 VCC, 2 GND, 3 SCL, 4 SDA, 5 D/C, 6 CS",
+      "status": "verified",
+      "note": "The dimension drawing and connector P1 in the schematic give the same order"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Specification",
+      "quote": "Operating voltage 3.3V to 5V",
+      "status": "verified"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Specification",
+      "quote": "Operating voltage 3.3V to 5V",
+      "status": "verified"
+    },
+    "electrical.currentTypMa": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Specification",
+      "quote": "Full-screen lighting power approx. 24mA-3.3V/5V(IIC)",
+      "status": "verified",
+      "note": "Every pixel on"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "panel",
+      "locator": "Section 3.2: IBAT 23.1 mA typical, 28.9 mA maximum",
+      "status": "derived",
+      "note": "DFRobot gives only the approximate 24 mA with every pixel on. The typical to maximum ratio of a panel with the same active area (1.25) is applied to it"
+    },
+    "electrical.i2cAddresses": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Specification",
+      "quote": "IIC address 0x3C",
+      "status": "verified"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "ssd1306",
+      "locator": "Table 13-6, clock cycle time min 2.5 us (p54)",
+      "status": "verified"
+    },
+    "electrical.hasI2cPullups": {
+      "evidence": "dfr0650-schematic",
+      "locator": "R10 to R13, 10 k on both sides of the level shifter",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "dfr0650-dimension",
+      "locator": "30 x 30 mm board, 3.5 mm from board underside to frame top",
+      "status": "derived",
+      "note": "2.54 mm header strip + 3.5 = 6.04. Header position relative to the outline comes from the DXF"
+    },
+    "mechanical.courtyard": {
+      "evidence": "dfr0650-dimension",
+      "locator": "Outline plus 0.5 mm per side",
+      "status": "derived",
+      "note": "Placement margin"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "dfr0650-dimension",
+      "locator": "Window 23.75 x 13.2 mm, 6.38 mm below the top edge",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "dfr0650-dxf",
+      "locator": "Header, outline and holes",
+      "status": "derived",
+      "note": "Drawn for this project from the coordinates in the drawing"
+    },
+    "kicad.symbol": {
+      "evidence": "dfr0650-wiki",
+      "locator": "Pinout table",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Pins 5 and 6 are for SPI and may be left unconnected in I2C mode; both have 10 k resistors on the module.",
+    "I2C is the mode as shipped; SPI needs resistors moved.",
+    "Stacking assumption: soldered on a 2.54 mm header strip. The drawing shows parts of about 1 mm under the module, which clear the main board.",
+    "Mounting holes, 2.0 mm: (-6.294, 0.982), (18.706, 0.982), (-6.294, 25.982), (18.706, 25.982) in the footprint frame, drawn on F.Fab and not drilled.",
+    "Cheapest display in the catalog with a complete set of sources and a readable price.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}
