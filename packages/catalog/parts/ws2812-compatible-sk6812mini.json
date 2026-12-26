@@ -1,0 +1,185 @@
+{
+  "id": "ws2812-compatible-sk6812mini",
+  "status": "VERIFIED",
+  "category": "led",
+  "manufacturer": "OPSCO Optoelectronics",
+  "mpn": "SK6812MINI",
+  "name": "SK6812MINI addressable RGB LED",
+  "description": "3.5 x 3.5 mm addressable RGB LED using the WS2812 data protocol, 5 V supply",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "ws2812",
+    "smart-led"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "DOUT",
+      "type": "output",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "VSS",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "DIN",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "VDD",
+      "type": "power_in",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 4.5,
+    "supplyMaxV": 5.5,
+    "vihMinV": 3.4
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 3.7,
+      "h": 3.5,
+      "z": 0.95
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 5.6,
+      "h": 4
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 0,
+      "y": 0,
+      "w": 3.3,
+      "h": 3.3,
+      "purpose": "light"
+    }
+  },
+  "kicad": {
+    "symbol": "LED:SK6812MINI",
+    "footprint": "LED_SMD:LED_SK6812MINI_PLCC4_3.5x3.5mm_P1.75mm",
+    "custom": false
+  },
+  "assembly": "smd",
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "2686",
+      "currency": "USD",
+      "unitPrice": 0.495,
+      "quantity": 10,
+      "url": "https://www.adafruit.com/product/2686",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "led-green-5mm",
+    "led-white-5mm"
+  ],
+  "evidence": [
+    {
+      "id": "sk6812mini-datasheet",
+      "kind": "datasheet",
+      "title": "SK6812MINI specification",
+      "publisher": "Dongguang OPSCO Optoelectronics",
+      "url": "https://cdn-shop.adafruit.com/product-files/2686/SK6812MINI_REV.01-1-2.pdf",
+      "revision": "Rev. 01",
+      "retrievedAt": "2026-12-26",
+      "sha256": "046a262bfd8c54c733ee2f583b6a60a01a34dec93b2cc53f4fe23d922b459ecb",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library LED_SMD",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library LED",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Section 5, pin configuration, p3",
+      "status": "verified"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Section 8 heading, p4",
+      "quote": "VDD=4.5 ~ 5.5V",
+      "status": "verified",
+      "note": "The absolute maximum table prints +3.5 to +5.5 V; 4.5 V is where the other values are specified"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Sections 7 and 8, p4",
+      "quote": "VDD=4.5 ~ 5.5V",
+      "status": "verified"
+    },
+    "electrical.vihMinV": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Section 8, signal input flip threshold, p4",
+      "quote": "VIH 3.4 V, VDD=5.0V",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Section 4, mechanical dimensions, p3: 3.7 x 3.5 x 0.95 mm",
+      "status": "verified"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "LED_SK6812MINI, F.CrtYd",
+      "status": "verified"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "sk6812mini-datasheet",
+      "locator": "Section 4: 3.3 mm window",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "LED_SMD:LED_SK6812MINI_PLCC4_3.5x3.5mm_P1.75mm",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "LED:SK6812MINI",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "Needs 3.4 V for a logic high at a 5 V supply. A 3.3 V controller output does not reach that, so it needs a level shifter. The catalog keeps this part so designs can show that check failing.",
+    "The current Worldsemi WS2812B datasheet (V5) states a 2.7 V minimum instead, so that part would pass. Do not assume every WS2812-type LED behaves the same.",
+    "Maximum supply current is not printed in this document and is left out.",
+    "Adafruit sells packs of 10 at 4.95 USD; the unit price is the pack price divided by 10.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

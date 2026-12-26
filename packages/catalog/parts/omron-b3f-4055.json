@@ -1,0 +1,170 @@
+{
+  "id": "omron-b3f-4055",
+  "status": "VERIFIED",
+  "category": "switch",
+  "manufacturer": "Omron",
+  "mpn": "B3F-4055",
+  "name": "Omron B3F-4055 tactile switch",
+  "description": "12 x 12 mm through-hole tactile switch with a square 3.8 mm plunger, 2.55 N",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "tactile"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "2",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": 6.25,
+      "y": 2.5,
+      "w": 12,
+      "h": 12,
+      "z": 7.3
+    },
+    "courtyard": {
+      "x": 6.25,
+      "y": 2.5,
+      "w": 15.5,
+      "h": 14.5
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 6.25,
+      "y": 2.5,
+      "w": 7.1,
+      "h": 7.1,
+      "purpose": "keycap"
+    }
+  },
+  "kicad": {
+    "symbol": "Switch:SW_Push",
+    "footprint": "Button_Switch_THT:SW_SPST_Omron_B3F-40xx",
+    "custom": false
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C84931",
+      "currency": "USD",
+      "unitPrice": 0.1391,
+      "quantity": 5,
+      "url": "https://www.lcsc.com/product-detail/C84931.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C84931",
+      "currency": "USD",
+      "unitPrice": 0.1125,
+      "quantity": 50,
+      "url": "https://www.lcsc.com/product-detail/C84931.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C84931",
+      "currency": "USD",
+      "unitPrice": 0.0989,
+      "quantity": 150,
+      "url": "https://www.lcsc.com/product-detail/C84931.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "cherry-mx2a-red"
+  ],
+  "evidence": [
+    {
+      "id": "b3f-datasheet",
+      "kind": "datasheet",
+      "title": "Tactile Switch B3F",
+      "publisher": "Omron",
+      "url": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "be9cf69e5f43fb7689448a2097c19858e5643c0e2e49cd77d018881543e27a1f",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Button_Switch_THT",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Switch",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "b3f-datasheet",
+      "locator": "12 x 12 mm type, terminal arrangement and internal connections",
+      "status": "verified",
+      "note": "Four legs, two contacts. The library gives both legs of a contact the same pad number, so the part has pins 1 and 2 with two pads each"
+    },
+    "mechanical.body": {
+      "evidence": "b3f-datasheet",
+      "locator": "B3F-4055 dimension drawing: 12 x 12, plunger top 7.3 mm",
+      "status": "verified",
+      "note": "z is the plunger top; the housing itself is 4.3 mm high"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "SW_SPST_Omron_B3F-40xx, F.CrtYd",
+      "status": "verified"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "b3f-datasheet",
+      "locator": "B3F-4055 dimension drawing: 7.1 mm ring around the plunger",
+      "status": "verified",
+      "note": "Opening for a finger or a printed button on the 3.8 mm plunger"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Button_Switch_THT:SW_SPST_Omron_B3F-40xx",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Switch:SW_Push",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "Rated 1 to 50 mA at 3 to 24 V DC. A weak GPIO pull-up drives less than 1 mA through the contact, which is below the printed minimum. This is common practice but outside the stated range.",
+    "panelZ is left out: the plunger is only 7.3 mm high, so a taller shell needs a printed button.",
+    "LCSC sells this part in fives.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

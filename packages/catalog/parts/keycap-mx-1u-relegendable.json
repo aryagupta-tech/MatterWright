@@ -1,0 +1,71 @@
+{
+  "id": "keycap-mx-1u-relegendable",
+  "status": "VERIFIED",
+  "category": "keycap",
+  "manufacturer": "Adafruit (sold by)",
+  "mpn": "5039",
+  "name": "Relegendable MX keycap, 1u",
+  "description": "Two-part 1u keycap with a clear top, so a paper label can go under it",
+  "lifecycle": "unknown",
+  "onBoard": false,
+  "tags": [
+    "mx-1u"
+  ],
+  "pins": [],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 18,
+      "h": 18,
+      "z": 8
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 18,
+      "h": 18
+    }
+  },
+  "assembly": "manual",
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "5039",
+      "currency": "USD",
+      "unitPrice": 0.495,
+      "quantity": 10,
+      "url": "https://www.adafruit.com/product/5039",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "adafruit-5039",
+      "kind": "distributor",
+      "title": "Relegendable Plastic Keycaps for MX Compatible Switches 10 pack",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/5039",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "fadf8d8e6cd134092c82ceb67c56e442daa26aa8fb29279f6a1253ae309914dd",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "mechanical.body": {
+      "evidence": "adafruit-5039",
+      "locator": "Technical Details",
+      "quote": "Product Dimensions: 18.0mm x 18.0mm x 8.0mm",
+      "status": "verified",
+      "note": "Body frame is centred on the stem; z is the cap height, not a height above the board"
+    }
+  },
+  "notes": [
+    "Sold in packs of 10 at 4.95 USD; the unit price is the pack price divided by 10.",
+    "The manufacturer is not named on the page, so the Adafruit product number is used.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

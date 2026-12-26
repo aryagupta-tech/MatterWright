@@ -1,0 +1,194 @@
+{
+  "id": "sensirion-sht40",
+  "status": "VERIFIED",
+  "category": "sensor",
+  "manufacturer": "Sensirion",
+  "mpn": "SHT40-AD1B-R2",
+  "name": "Sensirion SHT40 temperature and humidity sensor",
+  "description": "Digital temperature and humidity sensor, I2C, 1.5 x 1.5 mm DFN",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "i2c"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "SDA",
+      "type": "io",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "SCL",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "VDD",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "VSS",
+      "type": "ground",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 1.08,
+    "supplyMaxV": 3.6,
+    "currentTypMa": 0.32,
+    "currentMaxMa": 0.5,
+    "vihMinRatio": 0.7,
+    "i2cAddresses": [
+      68
+    ],
+    "i2cMaxHz": 1000000,
+    "hasI2cPullups": false
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 1.5,
+      "h": 1.5,
+      "z": 0.54
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 2.4,
+      "h": 2
+    }
+  },
+  "kicad": {
+    "symbol": "Sensor_Humidity:SHT4x",
+    "footprint": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
+    "custom": false
+  },
+  "assembly": "smd",
+  "firmware": {
+    "driver": "sht4x",
+    "params": {}
+  },
+  "pricing": [],
+  "evidence": [
+    {
+      "id": "sht4x-datasheet",
+      "kind": "datasheet",
+      "title": "Datasheet SHT4x",
+      "publisher": "Sensirion",
+      "url": "https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf",
+      "revision": "V7.3, June 2026",
+      "retrievedAt": "2026-12-26",
+      "sha256": "8db4a43f17149b76811cfb504caaeca4ef844ddc710cb9b45905c51c7ddfe3c2",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Sensor_Humidity",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Sensor_Humidity",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "sht4x-datasheet",
+      "locator": "Pin assignment, p17",
+      "status": "verified",
+      "note": "1 SDA, 2 SCL, 3 VDD, 4 VSS"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "sht4x-datasheet",
+      "locator": "p1 and electrical table p9",
+      "quote": "VDD = 1.08 V … 3.6 V",
+      "status": "verified"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "sht4x-datasheet",
+      "locator": "p1 and electrical table p9",
+      "quote": "VDD = 1.08 V … 3.6 V",
+      "status": "verified"
+    },
+    "electrical.currentTypMa": {
+      "evidence": "sht4x-datasheet",
+      "locator": "Electrical table p9, supply current while measuring",
+      "status": "verified"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "sht4x-datasheet",
+      "locator": "Electrical table p9, supply current while measuring",
+      "status": "verified",
+      "note": "Heater off. The heater draws up to 100 mA and must stay off with this budget"
+    },
+    "electrical.vihMinRatio": {
+      "evidence": "sht4x-datasheet",
+      "locator": "Electrical table p9, 0.7 x VDD",
+      "status": "verified"
+    },
+    "electrical.i2cAddresses": {
+      "evidence": "sht4x-datasheet",
+      "locator": "p1 and table 12 (p22)",
+      "quote": "base RH&T acc., 0x44 I2C addr.",
+      "status": "verified"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "sht4x-datasheet",
+      "locator": "I2C communication, p11",
+      "quote": "modes are standard, fast mode, and fast mode plus",
+      "status": "verified"
+    },
+    "electrical.hasI2cPullups": {
+      "evidence": "sht4x-datasheet",
+      "locator": "p9, external pull-up of at least 390 ohm",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "sht4x-datasheet",
+      "locator": "Figure 15, package outline 1.5 x 1.5 x 0.54 mm",
+      "status": "verified"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "Sensirion_DFN-4 SHT4x NoCentralPad, F.CrtYd",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Sensor_Humidity:SHT4x",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "No price is recorded. LCSC had no page for this part, JLCPCB showed no price, and other distributors refused automated access.",
+    "The pads are under the package, so it needs hot air, a hot plate or reflow; an iron alone will not do.",
+    "The library footprint without a central pad follows the datasheet advice not to solder the die pad.",
+    "Keep the sensor away from the controller and regulator, with air holes above it.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

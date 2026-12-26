@@ -1,0 +1,128 @@
+{
+  "id": "screw-pa2-3x8",
+  "status": "VERIFIED",
+  "category": "fastener",
+  "manufacturer": "Shuntian Hardware",
+  "mpn": "PA2.3X8",
+  "name": "PA2.3 x 8 mm self-tapping screw",
+  "description": "Pan head cross-recess self-tapping screw, 2.3 mm thread, 8 mm long, black nickel",
+  "lifecycle": "unknown",
+  "onBoard": false,
+  "tags": [
+    "enclosure-screw"
+  ],
+  "pins": [],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 3.6,
+      "h": 3.6,
+      "z": 9
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 3.8,
+      "h": 3.8
+    }
+  },
+  "assembly": "manual",
+  "firmware": {
+    "params": {
+      "threadDiameterMm": 2.3,
+      "pilotDiameterMm": 1.85,
+      "headDiameterMm": 3.6,
+      "headHeightMm": 1,
+      "lengthMm": 8
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C357465",
+      "currency": "USD",
+      "unitPrice": 0.0019,
+      "quantity": 100,
+      "url": "https://www.lcsc.com/product-detail/C357465.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "shuntian-spec",
+      "kind": "datasheet",
+      "title": "Product specification PA2.3X6 mm / PA2.3X(4-12 mm) series",
+      "publisher": "Shenzhen Shuntian Hardware",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/4a7301b4556e4d60405d2042cc4e05af.pdf?productCode=C357465",
+      "revision": "2019-03-23",
+      "retrievedAt": "2026-12-26",
+      "sha256": "69f5587c3ad57c04bef61c6eec6d752c270f3017e39302bca7ae256fc0227ef3",
+      "redistributable": false
+    },
+    {
+      "id": "westfield-pilot",
+      "kind": "standard",
+      "title": "Thread Forming Screws for Plastics, Phillips Pan Head with 30° Thread Angle",
+      "publisher": "Westfield Fasteners",
+      "url": "https://westfieldfasteners.co.uk/Standards/ThreadForming-PhilPan30.pdf",
+      "revision": "2025-08-08",
+      "retrievedAt": "2026-12-26",
+      "sha256": "b77015328978329824b6bcd16bd92c0ebddc97b656f5e0f69953e67d1407d274",
+      "redistributable": false
+    },
+    {
+      "id": "lcsc-c357465",
+      "kind": "distributor",
+      "title": "PA2.3X8",
+      "publisher": "LCSC",
+      "url": "https://www.lcsc.com/product-detail/C357465.html",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "firmware.params.threadDiameterMm": {
+      "evidence": "shuntian-spec",
+      "locator": "Row B: 2.30 mm, +0/-0.05",
+      "status": "verified"
+    },
+    "firmware.params.headDiameterMm": {
+      "evidence": "shuntian-spec",
+      "locator": "Row C: 3.60 ± 0.2 mm",
+      "status": "verified"
+    },
+    "firmware.params.headHeightMm": {
+      "evidence": "shuntian-spec",
+      "locator": "Row D: 1.0 ± 0.02 mm",
+      "status": "verified"
+    },
+    "firmware.params.lengthMm": {
+      "evidence": "lcsc-c357465",
+      "locator": "Product name PA2.3X8",
+      "status": "verified",
+      "note": "The specification sheet measures the 6 mm version and covers the 4 to 12 mm series"
+    },
+    "firmware.params.pilotDiameterMm": {
+      "evidence": "westfield-pilot",
+      "locator": "Table 2, ABS: hole 0.80 x d",
+      "status": "derived",
+      "note": "0.80 x 2.3 = 1.84, rounded to 1.85. That table is for 30 degree thread-forming screws; this screw has an ordinary self-tapping thread, and PETG or PLA is not in the table. Print a test boss first"
+    },
+    "mechanical.body": {
+      "evidence": "shuntian-spec",
+      "locator": "Rows A, C and D",
+      "status": "verified",
+      "note": "z is head height plus length"
+    }
+  },
+  "notes": [
+    "Table 2 of the Westfield document also asks for a boss of 2.0 x d (4.6 mm) and at least 2.0 x d (4.6 mm) of thread engagement in ABS.",
+    "The pilot hole is a starting value and was not tested in printed plastic.",
+    "LCSC sells this part from 100 pieces.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

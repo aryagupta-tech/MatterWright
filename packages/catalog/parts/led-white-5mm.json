@@ -1,0 +1,161 @@
+{
+  "category": "led",
+  "onBoard": true,
+  "lifecycle": "unknown",
+  "pins": [
+    {
+      "number": "1",
+      "name": "K",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "A",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "kicad": {
+    "symbol": "Device:LED",
+    "footprint": "LED_THT:LED_D5.0mm",
+    "custom": false
+  },
+  "assembly": "tht",
+  "id": "led-white-5mm",
+  "status": "VERIFIED",
+  "manufacturer": "Unbranded (sold by SparkFun)",
+  "mpn": "F5-W",
+  "name": "White 5 mm LED",
+  "description": "Clear 5 mm through-hole white LED, narrow beam",
+  "tags": [
+    "white"
+  ],
+  "electrical": {
+    "forwardVoltageV": 3.2,
+    "currentMaxMa": 20
+  },
+  "pricing": [
+    {
+      "supplier": "SparkFun",
+      "sku": "COM-00531",
+      "currency": "USD",
+      "unitPrice": 1.25,
+      "quantity": 1,
+      "url": "https://www.sparkfun.com/led-super-bright-white.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "led-green-5mm"
+  ],
+  "evidence": [
+    {
+      "id": "led-datasheet",
+      "kind": "datasheet",
+      "title": "F5-W super bright white LED, COM-531",
+      "publisher": "SparkFun",
+      "url": "https://cdn.sparkfun.com/assets/4/8/a/0/1/LED_-_Super_Bright_White_F5-W_15_Degree_COM-531.pdf",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "f0d3a5e94ce4003f9be7f21c0163a95814e0796caaca898feaffefeb122770fc",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library LED_THT",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "led-datasheet",
+      "locator": "Outline drawing, longer lead is the anode",
+      "status": "verified"
+    },
+    "electrical.forwardVoltageV": {
+      "evidence": "led-datasheet",
+      "locator": "Electrical table, forward voltage 3.0 min, 3.4 max at 20 mA",
+      "status": "derived",
+      "note": "Midpoint of the printed range"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "led-datasheet",
+      "locator": "Absolute maximum ratings, forward current 20 mA",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "led-datasheet",
+      "locator": "Outline drawing: 5 mm dome, 5.7 mm flange, 8.5 mm tall",
+      "status": "verified",
+      "note": "Height assumes the flange rests on the board"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "led-datasheet",
+      "locator": "Outline drawing: dome diameter 5 mm",
+      "status": "verified"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "LED_D5.0mm, F.CrtYd",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "LED_THT:LED_D5.0mm",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:LED, pin 1 K, pin 2 A",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "Poor match for a 3.3 V output: with 3.0 to 3.4 V across the LED there is almost nothing left for a resistor, so brightness varies widely between parts and may be very low.",
+    "The beam is narrow (15 degrees in the document title).",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ],
+  "mechanical": {
+    "body": {
+      "x": 1.27,
+      "y": 0,
+      "w": 5.7,
+      "h": 5.7,
+      "z": 8.5
+    },
+    "courtyard": {
+      "x": 1.275,
+      "y": 0,
+      "w": 6.43,
+      "h": 6.42
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 1.27,
+      "y": 0,
+      "w": 5,
+      "h": 5,
+      "purpose": "light"
+    }
+  }
+}

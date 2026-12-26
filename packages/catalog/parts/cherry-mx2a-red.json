@@ -1,0 +1,191 @@
+{
+  "id": "cherry-mx2a-red",
+  "status": "VERIFIED",
+  "category": "switch",
+  "manufacturer": "Cherry",
+  "mpn": "MX2A-L1NW",
+  "name": "Cherry MX2A Red key switch",
+  "description": "Linear mechanical key switch, 4 mm travel, 5-pin version that mounts straight into the board",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "mx"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "2",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": -2.54,
+      "y": 5.08,
+      "w": 15.6,
+      "h": 15.6,
+      "z": 11.6
+    },
+    "courtyard": {
+      "x": -2.54,
+      "y": 5.08,
+      "w": 20.8,
+      "h": 20.8
+    },
+    "panelOpening": {
+      "shape": "rect",
+      "x": -2.54,
+      "y": 5.08,
+      "w": 18,
+      "h": 18,
+      "purpose": "keycap"
+    },
+    "panelZ": 5
+  },
+  "kicad": {
+    "symbol": "Switch:SW_Push",
+    "footprint": "Button_Switch_Keyboard:SW_Cherry_MX_1.00u_PCB",
+    "custom": false
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "SparkFun",
+      "sku": "COM-31671",
+      "currency": "USD",
+      "unitPrice": 1.95,
+      "quantity": 1,
+      "url": "https://www.sparkfun.com/cherry-mx2a-keyswitch-red.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "omron-b3f-4055"
+  ],
+  "evidence": [
+    {
+      "id": "mx2a-datasheet",
+      "kind": "datasheet",
+      "title": "MX2A RED Datasheet",
+      "publisher": "Cherry",
+      "url": "https://cdn.sparkfun.com/assets/a/9/b/6/2/MX2A_RED-Datasheet-EN_US.pdf",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "edc84247bbff978d9c1f161c9060d46909c2542d838e30018eb56322a8752f3a",
+      "redistributable": false
+    },
+    {
+      "id": "mx2a-spec",
+      "kind": "datasheet",
+      "title": "Cherry MX2A Red Spec Sheet",
+      "publisher": "Cherry",
+      "url": "https://cdn.shopify.com/s/files/1/3099/8088/files/Cherry_MX2A_Red_Spec_Sheet.pdf",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "f925600b2fefa57a27b678a8d429e2b2f654cfa693e82e742958a27bd4065f36",
+      "redistributable": false
+    },
+    {
+      "id": "mx-catalog",
+      "kind": "datasheet",
+      "title": "Cherry MX Series keymodule catalog (archived copy)",
+      "publisher": "Cherry Americas",
+      "url": "https://web.archive.org/web/2016/http://cherryamericas.com/wp-content/uploads/2014/12/mx_cat.pdf",
+      "revision": "2014 upload",
+      "retrievedAt": "2026-12-26",
+      "sha256": "b8f2b296a30fcf825cc3b05fb6968412e291beabd02d05d7e3f9abf97e94b7e5",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-5039",
+      "kind": "distributor",
+      "title": "Relegendable Plastic Keycaps for MX Compatible Switches 10 pack",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/5039",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "fadf8d8e6cd134092c82ceb67c56e442daa26aa8fb29279f6a1253ae309914dd",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Button_Switch_Keyboard",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Switch",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "mx-catalog",
+      "locator": "PCB layout drawing",
+      "status": "verified",
+      "note": "One normally open contact; the two pins are interchangeable"
+    },
+    "mechanical.body": {
+      "evidence": "mx-catalog",
+      "locator": "Dimension drawing: housing 15.6 mm square, 11.6 mm from board to housing top",
+      "status": "verified",
+      "note": "The MX2A datasheet gives 15.63 mm and 18.5 mm overall, which matches 11.6 + 3.6 stem + 3.3 pins"
+    },
+    "mechanical.courtyard": {
+      "evidence": "adafruit-5039",
+      "locator": "Product Dimensions 18.0 x 18.0 x 8.0 mm",
+      "status": "derived",
+      "note": "Keycap plus 0.6 mm play on each side plus a 1.6 mm printed web between neighbouring openings. The KiCad courtyard (13.2 mm) is smaller than the housing and was not used"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "adafruit-5039",
+      "locator": "Product Dimensions 18.0 x 18.0 x 8.0 mm",
+      "status": "derived",
+      "note": "Keycap-sized opening before clearance, not the 14.0 mm plate cutout, because a flat shell above other parts sits higher than a switch plate"
+    },
+    "mechanical.panelZ": {
+      "evidence": "mx-catalog",
+      "locator": "Dimension drawing: collar underside 5.0 mm above the board",
+      "status": "verified",
+      "note": "Lowest useful height, where a switch plate would sit"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Button_Switch_Keyboard:SW_Cherry_MX_1.00u_PCB",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Switch:SW_Push",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "body.z is the top of the housing. The stem reaches 15.2 mm at rest and 11.2 mm when pressed.",
+    "An 8.0 mm cap covers most of the shell height range, so the shell face may sit anywhere between 5 mm and the lower edge of a pressed cap.",
+    "Board dimensions come from the older MX catalog; they match the KiCad footprint and the MX2A overall height.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

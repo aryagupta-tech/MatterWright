@@ -1,0 +1,234 @@
+{
+  "id": "alps-ec11e15244g1",
+  "status": "VERIFIED",
+  "category": "encoder",
+  "manufacturer": "Alps Alpine",
+  "mpn": "EC11E15244G1",
+  "name": "Alps EC11 rotary encoder with push switch",
+  "description": "30 detents, 15 pulses per turn, 6 mm flatted shaft, push switch",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "d-shaft-6mm"
+  ],
+  "pins": [
+    {
+      "number": "A",
+      "name": "A",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "B",
+      "name": "B",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "C",
+      "name": "C",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "S1",
+      "name": "S1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "S2",
+      "name": "S2",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "MP",
+      "name": "MP",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": 7.5,
+      "y": 2.5,
+      "w": 12,
+      "h": 11.7,
+      "z": 4.5
+    },
+    "courtyard": {
+      "x": 7.25,
+      "y": 2.5,
+      "w": 17.5,
+      "h": 14.2
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 7.5,
+      "y": 2.5,
+      "w": 7.2,
+      "h": 7.2,
+      "purpose": "shaft"
+    },
+    "accessoryDiameter": 20
+  },
+  "kicad": {
+    "symbol": "Device:RotaryEncoder_Switch_MP",
+    "footprint": "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm",
+    "custom": false
+  },
+  "assembly": "tht",
+  "firmware": {
+    "params": {
+      "detents": 30,
+      "pulsesPerTurn": 15,
+      "shaftTopMm": 24.5,
+      "bushingTopMm": 11.5,
+      "shaftDiameterMm": 6
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C370970",
+      "currency": "USD",
+      "unitPrice": 2.414,
+      "quantity": 1,
+      "url": "https://www.lcsc.com/product-detail/C370970.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C370970",
+      "currency": "USD",
+      "unitPrice": 2.0774,
+      "quantity": 10,
+      "url": "https://www.lcsc.com/product-detail/C370970.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C370970",
+      "currency": "USD",
+      "unitPrice": 1.8662,
+      "quantity": 30,
+      "url": "https://www.lcsc.com/product-detail/C370970.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ec11e-catalog",
+      "kind": "datasheet",
+      "title": "EC11E series catalog",
+      "publisher": "Alps Alpine",
+      "url": "https://tech.alpsalpine.com/cms.media/product_catalog_ec_01_ec11e_en_611f078659.pdf",
+      "revision": "Update 2510",
+      "retrievedAt": "2026-12-26",
+      "sha256": "08dae9fa97a2a97d9c9954e87455aff6f0cc557be1fb84fcb0f11608937ba241",
+      "redistributable": false
+    },
+    {
+      "id": "ec11e-page",
+      "kind": "product-page",
+      "title": "EC11E15244G1",
+      "publisher": "Alps Alpine",
+      "url": "https://tech.alpsalpine.com/e/products/detail/EC11E15244G1/",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-5529",
+      "kind": "distributor",
+      "title": "Anodized Aluminum Machined Knob - Blue - 20mm Diameter",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/5529",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "24f532f5b6f323938ce7310476e0481bde832ed9fb6eed7df039307ea639d6b4",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Rotary_Encoder",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "ec11e-catalog",
+      "locator": "Drawing 2, terminal layout",
+      "status": "verified",
+      "note": "The drawing calls the switch terminals D and E; the library calls them S1 and S2. MP is the two mounting tabs"
+    },
+    "mechanical.body": {
+      "evidence": "ec11e-catalog",
+      "locator": "Drawing 2: 11.7 x 12 mm, body 4.5 mm high",
+      "status": "verified",
+      "note": "z is the metal body only. The threadless bushing reaches 11.5 mm and the shaft 24.5 mm"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm, F.CrtYd",
+      "status": "verified"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "ec11e-catalog",
+      "locator": "Drawing 2",
+      "status": "derived",
+      "note": "The bushing diameter is not printed for this variant. Scaling the drawing gives 7.0 to 7.2 mm; 7.2 is used and the enclosure adds its own clearance"
+    },
+    "mechanical.accessoryDiameter": {
+      "evidence": "adafruit-5529",
+      "locator": "Technical Details",
+      "quote": "Overall diameter: 20mm",
+      "status": "verified"
+    },
+    "firmware.params": {
+      "evidence": "ec11e-catalog",
+      "locator": "Product line table and drawing 2",
+      "status": "verified",
+      "note": "Shaft top is 4.5 + 20 = 24.5 mm above the board"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:RotaryEncoder_Switch_MP",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "The H20mm in the footprint name is the shaft length above the 4.5 mm body, so the shaft ends 24.5 mm above the board, not 20 mm.",
+    "Rated 10 mA at 5 V DC. The library mounting slots sit 0.1 mm further out per side than the Alps drawing.",
+    "Keep the shell face at or below 11.5 mm if the bushing should be visible under the knob.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

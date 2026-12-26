@@ -1,0 +1,387 @@
+{
+  "id": "seeed-xiao-rp2040",
+  "status": "VERIFIED",
+  "category": "mcu-module",
+  "manufacturer": "Seeed Studio",
+  "mpn": "102010428",
+  "name": "Seeed Studio XIAO RP2040",
+  "description": "Small RP2040 board with 11 GPIO and USB-C",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "usb-c",
+    "rp2040"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "D0",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A",
+        "ADC0"
+      ],
+      "gpio": 26,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "2",
+      "name": "D1",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B",
+        "ADC1"
+      ],
+      "gpio": 27,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "3",
+      "name": "D2",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A",
+        "ADC2"
+      ],
+      "gpio": 28,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "4",
+      "name": "D3",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM6B",
+        "ADC3"
+      ],
+      "gpio": 29,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "5",
+      "name": "D4",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 6,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "6",
+      "name": "D5",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 7,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "7",
+      "name": "D6",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 0,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "8",
+      "name": "D7",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 1,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "9",
+      "name": "D8",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 2,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "10",
+      "name": "D9",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 4,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "11",
+      "name": "D10",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 3,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "12",
+      "name": "3V3",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "13",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "14",
+      "name": "5V",
+      "type": "power_out",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 100,
+    "gpioDriveMaxMa": 12,
+    "i2cMaxHz": 1000000
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": -0.063,
+      "w": 17.8,
+      "h": 20.975,
+      "z": 6.95
+    },
+    "courtyard": {
+      "x": 0,
+      "y": -0.05,
+      "w": 18.8,
+      "h": 21.5
+    },
+    "edgeConnector": {
+      "dir": "up",
+      "x": 0,
+      "y": -11.55,
+      "w": 8.94,
+      "h": 3.22,
+      "zCenter": 5.34
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:Seeed_XIAO_RP2040",
+    "footprint": "matterwright:Seeed_XIAO_RP2040_THT",
+    "custom": true
+  },
+  "firmware": {
+    "board": "seeed_xiao_rp2040",
+    "params": {}
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "keycapsss",
+      "sku": "KC10167-RP",
+      "currency": "EUR",
+      "unitPrice": 6.9,
+      "quantity": 1,
+      "url": "https://keycapsss.com/Seeed-Studio-XIAO-RP2040/KC10167-RP",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "raspberry-pi-pico"
+  ],
+  "evidence": [
+    {
+      "id": "xiao-wiki",
+      "kind": "product-page",
+      "title": "Getting Started with Seeed Studio XIAO RP2040",
+      "publisher": "Seeed Studio",
+      "url": "https://wiki.seeedstudio.com/XIAO-RP2040/",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "5713d5f6410d0c271a88c50dbea137692a116f65cd1c407b74a3c1ecf5f42ae9",
+      "redistributable": false
+    },
+    {
+      "id": "xiao-footprint",
+      "kind": "library",
+      "title": "XIAO-RP2040-DIP.kicad_mod",
+      "publisher": "Seeed Studio",
+      "url": "https://github.com/Seeed-Studio/OSHW-XIAO-Series",
+      "revision": "file commit 3be8215d3db652e2f62269913cb1fddd5e737d38 in OPL_Kicad_Library",
+      "retrievedAt": "2026-12-26",
+      "sha256": "b34d7c421b51480ff83f7672d1189d13cd3e1a5ca4df714270f72c0c5eef7fb5",
+      "license": "MIT (OSHW-XIAO-Series); CC-BY-SA-4.0 (OPL_Kicad_Library)",
+      "redistributable": true
+    },
+    {
+      "id": "xiao-symbol",
+      "kind": "library",
+      "title": "Seeed_Studio_XIAO_Series.kicad_sym, XIAO-RP2040-SMD",
+      "publisher": "Seeed Studio",
+      "url": "https://github.com/Seeed-Studio/OPL_Kicad_Library",
+      "revision": "as on the default branch on the retrieval date",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0",
+      "redistributable": true
+    },
+    {
+      "id": "xiao-step",
+      "kind": "reference-design",
+      "title": "Seeed Studio XIAO RP2040 3D model",
+      "publisher": "Seeed Studio",
+      "url": "https://files.seeedstudio.com/wiki/XIAO-RP2040/res/seeed-studio-xiao-rp2040-3d-model.zip",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "9ccbbd26b597f9d3e1917ee71b52018e0717554523beb4af07f8bd1362e3726f",
+      "redistributable": false
+    },
+    {
+      "id": "xiao-schematic",
+      "kind": "reference-design",
+      "title": "Seeed Studio XIAO RP2040 schematic",
+      "publisher": "Seeed Studio",
+      "url": "https://files.seeedstudio.com/wiki/XIAO-RP2040/res/Seeed-Studio-XIAO-RP2040-v1.3.pdf",
+      "revision": "v1.3",
+      "retrievedAt": "2026-12-26",
+      "sha256": "0da8a6c0cf1464c82ac3964b6a933b634761621a884ab1f498f61f777b42aeef",
+      "redistributable": false
+    },
+    {
+      "id": "rs3236",
+      "kind": "datasheet",
+      "title": "RS3236 500mA RF Linear Regulators",
+      "publisher": "Runic Technology",
+      "url": "https://run-ic.com/upload/goods/20240806/202408061619084619.pdf",
+      "revision": "C.7",
+      "retrievedAt": "2026-12-26",
+      "sha256": "473bbc4351f83ca399a12704968e5f981dd765ff2a16f3ceb1b516209759d450",
+      "redistributable": false
+    },
+    {
+      "id": "rp2040-datasheet",
+      "kind": "datasheet",
+      "title": "RP2040 Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-26",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "xiao-wiki",
+      "locator": "Pinout section",
+      "status": "verified",
+      "note": "Pad order 1 to 14 confirmed in Seeed's own KiCad symbol. Alternate functions from RP2040 datasheet table 2 (p14 to p15)"
+    },
+    "electrical.ioVoltage": {
+      "evidence": "xiao-wiki",
+      "locator": "Hardware overview",
+      "status": "verified",
+      "note": "Pins are 3.3 V only"
+    },
+    "electrical.outputs3v3MaxMa": {
+      "evidence": "rs3236",
+      "locator": "Absolute maximum ratings, thermal impedance 315 C/W (XDFN1X1-4), 500 mA rating (p1)",
+      "status": "derived",
+      "note": "Seeed states no budget for external loads. From 5 V the 3.3 V regulator drops 1.7 V, so 130 mA in total warms it by about 70 C. 100 mA is left for external parts after about 30 mA for the module itself. This is an engineering estimate, not a Seeed figure"
+    },
+    "electrical.gpioDriveMaxMa": {
+      "evidence": "rp2040-datasheet",
+      "locator": "PADS_BANK0 GPIO registers, field DRIVE, p293 onwards",
+      "quote": "3 12mA",
+      "status": "verified",
+      "note": "Highest selectable drive strength. All GPIO outputs together must stay under 50 mA (table 646, IIOVDD_MAX)"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Section 4.3, I2C",
+      "status": "verified",
+      "note": "Fast mode plus"
+    },
+    "mechanical.body": {
+      "evidence": "xiao-footprint",
+      "locator": "F.Fab outline 20.975 x 17.8 mm, rotated so USB faces up",
+      "status": "derived",
+      "note": "The wiki states 21 x 17.8 mm. Height assumes the board sits on the 2.54 mm plastic strip of pin headers: 2.54 + 4.41 (board underside to top of USB shell, STEP model) = 6.95"
+    },
+    "mechanical.courtyard": {
+      "evidence": "xiao-footprint",
+      "locator": "F.CrtYd plus margin",
+      "status": "derived",
+      "note": "Seeed's courtyard equals the board outline; 0.25 to 0.5 mm was added"
+    },
+    "mechanical.edgeConnector": {
+      "evidence": "xiao-step",
+      "locator": "USB-C shell solid",
+      "status": "derived",
+      "note": "Shell is 8.94 wide, its centre is 2.80 above the board underside and it overhangs the board edge by 1.0 mm. On 2.54 mm headers the centre is at 5.34"
+    },
+    "kicad.footprint": {
+      "evidence": "xiao-footprint",
+      "locator": "Through-hole pads 1 to 14",
+      "status": "derived",
+      "note": "Positions rotated with (x, y) to (y, -x) so USB faces up. Drill enlarged from 0.889 to 1.0 mm for 0.64 mm square pins"
+    },
+    "kicad.symbol": {
+      "evidence": "xiao-symbol",
+      "locator": "Pins 1 to 14",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "Stacking assumption: fitted on soldered 0.1 inch pin headers, so the underside is 2.54 mm above the main board.",
+    "The Seeed wiki labels GPIO6 and GPIO7 as I2C0. RP2040 datasheet table 2 lists them as I2C1, which is what the silicon does, so the catalog uses I2C1.",
+    "edgeConnector x,y is the centre of the USB mouth, w its width, h its height above the board plane.",
+    "The keycapsss price includes German VAT. The page showed the item as out of stock on the observation date. The Seeed store refused automated access, so its price was not read.",
+    "5V (pin 14) is USB power. Pads on the underside (SWD, EN, battery) are not brought to the main board.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "id": "oled-hs96l03w2c03",
+  "status": "REVIEW_REQUIRED",
+  "category": "display",
+  "manufacturer": "HS (Shenzhen Hansheng Industrial)",
+  "mpn": "HS96L03W2C03",
+  "name": "0.96 inch 128x64 OLED, 4-pin",
+  "description": "Low-cost white OLED module with SSD1315 controller and 4-pin I2C header",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "oled",
+    "i2c",
+    "ssd1315"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "VCC",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "SCL",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "SDA",
+      "type": "io",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 2.8,
+    "supplyMaxV": 3.3,
+    "currentTypMa": 25.6,
+    "currentMaxMa": 32,
+    "vihMinRatio": 0.8,
+    "i2cAddresses": [
+      60
+    ],
+    "i2cMaxHz": 400000
+  },
+  "mechanical": {
+    "body": {
+      "x": 3.81,
+      "y": 12.46,
+      "w": 27.3,
+      "h": 27.8,
+      "z": 5.14
+    },
+    "courtyard": {
+      "x": 3.81,
+      "y": 12.46,
+      "w": 28.3,
+      "h": 28.8
+    },
+    "panelOpening": {
+      "shape": "rect",
+      "x": 3.81,
+      "y": 10.36,
+      "w": 23.74,
+      "h": 12.86,
+      "purpose": "screen"
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:OLED_I2C_4pin_GND_VCC_SCL_SDA",
+    "footprint": "matterwright:OLED_HS96L03W2C03_0.96in",
+    "custom": true
+  },
+  "assembly": "tht",
+  "firmware": {
+    "driver": "ssd1306",
+    "params": {
+      "width": 128,
+      "height": 64
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C5248080",
+      "currency": "USD",
+      "unitPrice": 2.2312,
+      "quantity": 1,
+      "url": "https://www.lcsc.com/product-detail/C5248080.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C5248080",
+      "currency": "USD",
+      "unitPrice": 1.831,
+      "quantity": 10,
+      "url": "https://www.lcsc.com/product-detail/C5248080.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "LCSC",
+      "sku": "C5248080",
+      "currency": "USD",
+      "unitPrice": 1.6176,
+      "quantity": 30,
+      "url": "https://www.lcsc.com/product-detail/C5248080.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "oled-adafruit-326"
+  ],
+  "evidence": [
+    {
+      "id": "hs96-datasheet",
+      "kind": "datasheet",
+      "title": "HS96L03W2C03 product specification",
+      "publisher": "HS",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf?productCode=C5248080",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "370328a8c5a1df6181d15da916e4ac31b23f812cc093ccef79a9836794ec4c45",
+      "redistributable": false
+    },
+    {
+      "id": "ssd1315",
+      "kind": "datasheet",
+      "title": "SSD1315 Advance Information",
+      "publisher": "Solomon Systech",
+      "url": "https://files.waveshare.com/upload/f/f0/SSD1315_1.1.pdf",
+      "revision": "Rev 1.1",
+      "retrievedAt": "2026-12-26",
+      "sha256": "fe2752a1a03371f441842ebfaa612f49340f73672d93a1dcd0df71e5b5edaf2c",
+      "redistributable": false
+    },
+    {
+      "id": "ssd1306",
+      "kind": "datasheet",
+      "title": "SSD1306 Advance Information",
+      "publisher": "Solomon Systech",
+      "url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
+      "revision": "Rev 1.1, Apr 2008",
+      "retrievedAt": "2026-12-26",
+      "sha256": "d55f875357de96d8c0e92153a389acc57e8bab4db7a0687f2e0bd3362f0036f6",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "hs96-datasheet",
+      "locator": "Pin table and outline drawing: 1 GND, 2 VCC, 3 SCL, 4 SDA",
+      "status": "review_required",
+      "note": "The schematic page of the same document lists the connector as SDA, SCL, VDD, GND. Confirm on a real module; a swap would reverse the supply"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "hs96-datasheet",
+      "locator": "Electrical characteristics",
+      "status": "verified"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "hs96-datasheet",
+      "locator": "Electrical characteristics and absolute maximum ratings",
+      "status": "review_required",
+      "note": "3.3 V is both the top of the working range and the absolute maximum, so a nominal 3.3 V rail has no margin"
+    },
+    "electrical.currentTypMa": {
+      "evidence": "hs96-datasheet",
+      "locator": "Electrical characteristics",
+      "status": "verified"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "hs96-datasheet",
+      "locator": "Electrical characteristics",
+      "status": "verified"
+    },
+    "electrical.vihMinRatio": {
+      "evidence": "hs96-datasheet",
+      "locator": "Electrical characteristics, 0.8 x VDD",
+      "status": "verified"
+    },
+    "electrical.i2cAddresses": {
+      "evidence": "hs96-datasheet",
+      "locator": "I2C interface section, default address 0x3C",
+      "status": "verified"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "ssd1306",
+      "locator": "Table 13-6, clock cycle time min 2.5 us (p54)",
+      "status": "derived",
+      "note": "Taken from the SSD1306, which this module stands in for"
+    },
+    "mechanical.body": {
+      "evidence": "hs96-datasheet",
+      "locator": "Outline drawing: 27.3 x 27.8 mm, PCB 1.2, glass stack 1.4, tolerance 0.2",
+      "status": "derived",
+      "note": "2.54 mm header strip + 1.2 + 1.4 = 5.14"
+    },
+    "mechanical.courtyard": {
+      "evidence": "hs96-datasheet",
+      "locator": "Outline plus 0.5 mm per side",
+      "status": "derived",
+      "note": "Placement margin"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "hs96-datasheet",
+      "locator": "Outline drawing: active area 21.74 x 10.86",
+      "status": "derived",
+      "note": "Active area plus 1.0 mm per side"
+    },
+    "kicad.footprint": {
+      "evidence": "hs96-datasheet",
+      "locator": "Outline drawing",
+      "status": "derived",
+      "note": "Drawn for this project"
+    },
+    "kicad.symbol": {
+      "evidence": "hs96-datasheet",
+      "locator": "Pin table",
+      "status": "derived",
+      "note": "Drawn for this project"
+    },
+    "firmware.driver": {
+      "evidence": "ssd1315",
+      "locator": "Command table",
+      "status": "derived",
+      "note": "The controller is an SSD1315, not an SSD1306. Slave address, page layout, charge pump command 8Dh 14h, and commands 20h, A8h, D3h, D5h, DAh, D9h, AEh and AFh are present with the same meaning in the SSD1315 sheet. Not tested on hardware"
+    }
+  },
+  "notes": [
+    "Held at REVIEW_REQUIRED for two reasons: the document contradicts itself on pin order, and the supply limit leaves no margin on a 3.3 V rail.",
+    "hasI2cPullups is left out: the schematic draws R6 and R7 without values and the text asks for external pull-ups.",
+    "Stacking assumption: soldered on a 2.54 mm header strip. Parts under the module are up to 1.0 mm high and clear the board.",
+    "Mounting holes: (-7.84, 0.56), (15.46, 0.56), (-7.84, 24.36), (15.46, 24.36) in the footprint frame. The drawing prints both 2.5 and 3.0 mm for the diameter.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

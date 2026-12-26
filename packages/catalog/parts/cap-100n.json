@@ -1,0 +1,146 @@
+{
+  "id": "cap-100n",
+  "status": "VERIFIED",
+  "category": "capacitor",
+  "manufacturer": "Yageo",
+  "mpn": "CC0805KRX7R9BB104",
+  "name": "100 nF capacitor, 0805",
+  "description": "X7R ceramic capacitor, 50 V, 10 %, 0805 hand-solder pads",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "value": "100n",
+  "tags": [
+    "decoupling"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "2",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "capacitanceF": 1e-7,
+    "toleranceRatio": 0.1
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1.25,
+      "z": 1.45
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 3.76,
+      "h": 1.96
+    }
+  },
+  "kicad": {
+    "symbol": "Device:C",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+    "custom": false
+  },
+  "assembly": "smd",
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C49678",
+      "currency": "USD",
+      "unitPrice": 0.0123,
+      "quantity": 50,
+      "url": "https://www.lcsc.com/product-detail/C49678.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "cc-datasheet",
+      "kind": "datasheet",
+      "title": "Surface-Mount Ceramic Multilayer Capacitors, General Purpose and High Cap, X7R",
+      "publisher": "Yageo",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/23ccee80ee542e7cf156a772bb589942.pdf?productCode=C49678",
+      "revision": "V.26, 2024-11-19",
+      "retrievedAt": "2026-12-26",
+      "sha256": "61a606825ab314ea318cfb5362848a62fdffb851efa9818d642e9a541c56a648",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Capacitor_SMD",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "cc-datasheet",
+      "locator": "Outline figure",
+      "status": "verified",
+      "note": "Two interchangeable terminals"
+    },
+    "electrical.capacitanceF": {
+      "evidence": "cc-datasheet",
+      "locator": "Ordering information p2: 104 means 100 nF",
+      "status": "verified"
+    },
+    "electrical.toleranceRatio": {
+      "evidence": "cc-datasheet",
+      "locator": "Ordering information p2",
+      "quote": "K = ± 10%",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "cc-datasheet",
+      "locator": "Dimension table, 0805: 2.0 x 1.25 mm, thickness up to 1.25 ± 0.2",
+      "status": "derived",
+      "note": "The largest 0805 thickness in the sheet is used, whichever thickness code this value has"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "C_0805 HandSolder, F.CrtYd",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:C",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "The LCSC page listed a price from 50 pieces but showed zero stock on the observation date.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

@@ -1,0 +1,646 @@
+{
+  "id": "raspberry-pi-pico",
+  "status": "VERIFIED",
+  "category": "mcu-module",
+  "manufacturer": "Raspberry Pi",
+  "mpn": "SC0915",
+  "name": "Raspberry Pi Pico",
+  "description": "RP2040 board with 26 usable GPIO, micro-USB and two 20-pin rows",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "micro-usb",
+    "rp2040"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "GP0",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 0,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "2",
+      "name": "GP1",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 1,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "GP2",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 2,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "5",
+      "name": "GP3",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 3,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "6",
+      "name": "GP4",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 4,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "7",
+      "name": "GP5",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 5,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "8",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "9",
+      "name": "GP6",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 6,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "10",
+      "name": "GP7",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 7,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "11",
+      "name": "GP8",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM4A"
+      ],
+      "gpio": 8,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "12",
+      "name": "GP9",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM4B"
+      ],
+      "gpio": 9,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "13",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "14",
+      "name": "GP10",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A"
+      ],
+      "gpio": 10,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "15",
+      "name": "GP11",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B"
+      ],
+      "gpio": 11,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "16",
+      "name": "GP12",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A"
+      ],
+      "gpio": 12,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "17",
+      "name": "GP13",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM6B"
+      ],
+      "gpio": 13,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "18",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "19",
+      "name": "GP14",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM7A"
+      ],
+      "gpio": 14,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "20",
+      "name": "GP15",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM7B"
+      ],
+      "gpio": 15,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "21",
+      "name": "GP16",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 16,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "22",
+      "name": "GP17",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 17,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "23",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "24",
+      "name": "GP18",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 18,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "25",
+      "name": "GP19",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 19,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "26",
+      "name": "GP20",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 20,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "27",
+      "name": "GP21",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 21,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "28",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "29",
+      "name": "GP22",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 22,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "30",
+      "name": "RUN",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "31",
+      "name": "GP26",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A",
+        "ADC0"
+      ],
+      "gpio": 26,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "32",
+      "name": "GP27",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B",
+        "ADC1"
+      ],
+      "gpio": 27,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "33",
+      "name": "AGND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "34",
+      "name": "GP28",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A",
+        "ADC2"
+      ],
+      "gpio": 28,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "35",
+      "name": "ADC_VREF",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "36",
+      "name": "3V3",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "37",
+      "name": "3V3_EN",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "38",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "39",
+      "name": "VSYS",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "40",
+      "name": "VBUS",
+      "type": "power_out",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 1.8,
+    "supplyMaxV": 5.5,
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 300,
+    "gpioDriveMaxMa": 12,
+    "i2cMaxHz": 1000000
+  },
+  "mechanical": {
+    "body": {
+      "x": 8.89,
+      "y": 24.13,
+      "w": 21,
+      "h": 51,
+      "z": 6.27
+    },
+    "courtyard": {
+      "x": 8.89,
+      "y": 23.755,
+      "w": 23.08,
+      "h": 53.85
+    },
+    "edgeConnector": {
+      "dir": "up",
+      "x": 8.89,
+      "y": -2.67,
+      "w": 7.58,
+      "h": 2.52,
+      "zCenter": 4.8
+    }
+  },
+  "kicad": {
+    "symbol": "MCU_Module:RaspberryPi_Pico",
+    "footprint": "Module:RaspberryPi_Pico_Common_THT",
+    "custom": false
+  },
+  "firmware": {
+    "board": "pico",
+    "params": {}
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "4864",
+      "currency": "USD",
+      "unitPrice": 4,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/4864",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    },
+    {
+      "supplier": "SparkFun",
+      "sku": "DEV-17829",
+      "currency": "USD",
+      "unitPrice": 4.6,
+      "quantity": 1,
+      "url": "https://www.sparkfun.com/raspberry-pi-pico.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "seeed-xiao-rp2040"
+  ],
+  "evidence": [
+    {
+      "id": "pico-datasheet",
+      "kind": "datasheet",
+      "title": "Raspberry Pi Pico Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
+      "revision": "Release 22, build 2026-11-19",
+      "retrievedAt": "2026-12-26",
+      "sha256": "bc6c12c43cba947c61e76331fc6c0a9f979545ff50699b8934adcbc39d4410eb",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "rp2040-datasheet",
+      "kind": "datasheet",
+      "title": "RP2040 Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-26",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "pico-step",
+      "kind": "reference-design",
+      "title": "Raspberry Pi Pico R3 STEP model",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/pico/Pico-R3-step.zip",
+      "revision": "R3",
+      "retrievedAt": "2026-12-26",
+      "sha256": "4008e557bd80d75119872d10460d9f30f2e0faf210606d058bbe78cd6598c931",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Module",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library MCU_Module",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "pico-datasheet",
+      "locator": "Figure 2 (p5) and section 2.1",
+      "status": "verified",
+      "note": "Alternate functions from RP2040 datasheet table 2 (p14 to p15)"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "pico-datasheet",
+      "locator": "p9, VSYS",
+      "status": "verified",
+      "note": "Range on the VSYS pin"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "pico-datasheet",
+      "locator": "p9, VSYS",
+      "status": "verified",
+      "note": "Range on the VSYS pin"
+    },
+    "electrical.ioVoltage": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Table 646, IOVDD 3.3 V",
+      "status": "verified"
+    },
+    "electrical.outputs3v3MaxMa": {
+      "evidence": "pico-datasheet",
+      "locator": "p9, 3V3 pin",
+      "status": "verified",
+      "note": "Recommended limit for external load"
+    },
+    "electrical.gpioDriveMaxMa": {
+      "evidence": "rp2040-datasheet",
+      "locator": "PADS_BANK0 GPIO registers, field DRIVE, p293 onwards",
+      "quote": "3 12mA",
+      "status": "verified",
+      "note": "Highest selectable drive strength. All GPIO outputs together must stay under 50 mA (table 646, IIOVDD_MAX)"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Section 4.3, I2C",
+      "status": "verified",
+      "note": "Fast mode plus"
+    },
+    "mechanical.body": {
+      "evidence": "pico-datasheet",
+      "locator": "Figure 3 (p7): 51 x 21 mm board, 1 mm thick",
+      "status": "derived",
+      "note": "Height assumes the board sits on the 2.54 mm plastic strip of pin headers soldered to the main board: 2.54 + 3.73 (Pico underside to top of USB shell, STEP model) = 6.27. Soldered flat it would be 3.73"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "RaspberryPi_Pico_Common_THT, F.CrtYd",
+      "status": "verified"
+    },
+    "mechanical.edgeConnector": {
+      "evidence": "pico-step",
+      "locator": "USB shell solid",
+      "status": "derived",
+      "note": "Shell is 7.58 wide and 2.52 tall, starts at the top of the Pico board and overhangs its edge by 1.3 mm (datasheet figure 3). Centre height 2.54 + 1.00 + 1.26 = 4.80 on headers; 2.26 if soldered flat"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Module:RaspberryPi_Pico_Common_THT",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "MCU_Module:RaspberryPi_Pico",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "Stacking assumption: fitted on soldered 0.1 inch pin headers, so the underside is 2.54 mm above the main board. Change body.z and edgeConnector.zCenter together if the board is soldered flat.",
+    "edgeConnector x,y is the centre of the USB mouth, w its width, h its height above the board plane.",
+    "GPIO23, 24, 25 and 29 are used on the module and are not on the header pins.",
+    "3V3_EN and RUN have pull-ups on the module and may be left open.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

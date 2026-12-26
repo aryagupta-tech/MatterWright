@@ -1,0 +1,272 @@
+{
+  "id": "oled-adafruit-938",
+  "status": "REVIEW_REQUIRED",
+  "category": "display",
+  "manufacturer": "Adafruit",
+  "mpn": "938",
+  "name": "Adafruit 1.3 inch 128x64 OLED",
+  "description": "Larger SSD1306 monochrome OLED module with 8-pin header, onboard regulator and level shifting",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "oled",
+    "i2c"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "SDA",
+      "type": "io",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "SCL",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "DC",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "RST",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "5",
+      "name": "CS",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "6",
+      "name": "3V3_OUT",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "7",
+      "name": "VCC",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "8",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 3.3,
+    "supplyMaxV": 5,
+    "currentTypMa": 40,
+    "i2cAddresses": [
+      61,
+      60
+    ],
+    "i2cMaxHz": 400000,
+    "hasI2cPullups": true
+  },
+  "mechanical": {
+    "body": {
+      "x": 8.89,
+      "y": 13.97,
+      "w": 35.56,
+      "h": 33.02,
+      "z": 6.5
+    },
+    "courtyard": {
+      "x": 8.89,
+      "y": 13.97,
+      "w": 36.56,
+      "h": 34.02
+    },
+    "panelOpening": {
+      "shape": "rect",
+      "x": 8.89,
+      "y": 11.857,
+      "w": 31.42,
+      "h": 16.7,
+      "purpose": "screen"
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:OLED_Adafruit_128x64_8pin",
+    "footprint": "matterwright:OLED_Adafruit_938_1.3in",
+    "custom": true
+  },
+  "assembly": "tht",
+  "firmware": {
+    "driver": "ssd1306",
+    "params": {
+      "width": 128,
+      "height": 64
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "938",
+      "currency": "USD",
+      "unitPrice": 19.95,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/938",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "oled-adafruit-326"
+  ],
+  "evidence": [
+    {
+      "id": "adafruit-938",
+      "kind": "product-page",
+      "title": "Monochrome 1.3 inch 128x64 OLED graphic display - STEMMA QT / Qwiic",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/938",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "492e18c5006632fe9e1d0d46dfe4e5f05195956fece065cf526e6e12f0e06342",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-938-pcb",
+      "kind": "reference-design",
+      "title": "Adafruit 1.3in 128x64 OLED STEMMA QT.brd",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit-1.3inch-128x64-Mono-OLED-PCB",
+      "revision": "commit 02c953af3a9c7c53d0c33faaa98a8aa1bffca5be",
+      "retrievedAt": "2026-12-26",
+      "sha256": "72d99dc9f01c49627118bfe6c99eacb47e53f53da4530d2bff626d753e065722",
+      "license": "CC-BY-SA-3.0",
+      "redistributable": true
+    },
+    {
+      "id": "panel",
+      "kind": "datasheet",
+      "title": "UG-2864KSWLG01 Product Specification",
+      "publisher": "Univision Technology",
+      "url": "https://cdn-learn.adafruit.com/assets/assets/000/100/779/original/2011241005_UG-Univision-Semicon-UG-2864KSWLG01_C113322.pdf?1616084674",
+      "revision": "SAS1-09091-A",
+      "retrievedAt": "2026-12-26",
+      "sha256": "13b7b3879ee50435cbb278ebf4b12320463bb28e08defbb39d9018ac5bf09eed",
+      "redistributable": false
+    },
+    {
+      "id": "ssd1306",
+      "kind": "datasheet",
+      "title": "SSD1306 Advance Information",
+      "publisher": "Solomon Systech",
+      "url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
+      "revision": "Rev 1.1, Apr 2008",
+      "retrievedAt": "2026-12-26",
+      "sha256": "d55f875357de96d8c0e92153a389acc57e8bab4db7a0687f2e0bd3362f0036f6",
+      "redistributable": false
+    },
+    {
+      "id": "jst-sh",
+      "kind": "datasheet",
+      "title": "SH Connector",
+      "publisher": "JST",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/40c649e22fa9bda892cfec952005fd51.pdf?productCode=C160404",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "27aaa74dc8ee840dff5e50ea387ed777e097f2b23182036c7368604da7e73a6e",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "Header JP1 with net names",
+      "status": "verified"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "adafruit-938",
+      "locator": "Description",
+      "quote": "we include a 3.3V regulator and all pins are fully level shifted so you can use with 3V or 5V devices",
+      "status": "verified"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "adafruit-938",
+      "locator": "Description",
+      "quote": "we include a 3.3V regulator and all pins are fully level shifted so you can use with 3V or 5V devices",
+      "status": "verified"
+    },
+    "electrical.currentTypMa": {
+      "evidence": "adafruit-938",
+      "locator": "Description",
+      "quote": "on average the display uses about 40mA from the 3.3V supply",
+      "status": "verified"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "panel",
+      "locator": "Section 3.2: ICC max 31.1 mA at VCC = 12 V, whole display on",
+      "status": "review_required",
+      "note": "Not filled in. The panel sheet only gives the current from an external 12 V supply. With the onboard charge pump the 3.3 V current is higher by an unstated factor and must be measured or found before release"
+    },
+    "electrical.i2cAddresses": {
+      "evidence": "adafruit-938",
+      "locator": "Technical Details",
+      "quote": "This board/chip uses I2C 7-bit address between 0x3C-0x3D",
+      "status": "verified",
+      "note": "SA0 is pulled up on the board, so 0x3D is listed first"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "ssd1306",
+      "locator": "Table 13-6, clock cycle time min 2.5 us (p54)",
+      "status": "verified"
+    },
+    "electrical.hasI2cPullups": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "10 k network on SDA and SCL",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "Outline 35.56 x 33.02 mm",
+      "status": "derived",
+      "note": "Product page: 35.6 x 33 x 6.2 mm over everything. Same 3.2 mm gap as the 0.96 inch module"
+    },
+    "mechanical.courtyard": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "Outline plus 0.5 mm per side",
+      "status": "derived",
+      "note": "Placement margin"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "panel",
+      "locator": "Mechanical drawing: viewing area 31.42 x 16.7, active area 29.42 x 14.7",
+      "status": "derived",
+      "note": "Centred on the active area position in the board file"
+    },
+    "kicad.footprint": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "Header, outline, holes and glass",
+      "status": "derived",
+      "note": "Drawn for this project from the board file, mirrored to the display side"
+    },
+    "kicad.symbol": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "Header JP1",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Held at REVIEW_REQUIRED because no source states the maximum supply current, which the 3.3 V budget needs.",
+    "Pins 3, 4, 5 and 6 may be left unconnected in I2C mode. Pin 6 is the output of the module's own regulator and must not be tied to the 3.3 V rail.",
+    "Address is 0x3D as shipped because SA0 has a pull-up. A solder jumper on the back selects 0x3C.",
+    "Stacking assumption: the header is soldered so the module underside is 3.2 mm above the main board. The two STEMMA QT connectors under the module are 2.95 mm high, so the usual 2.54 mm header strip cannot sit flat; leave about 0.7 mm of pin showing.",
+    "The SSD1306 needs an I2C clock of 400 kHz or less.",
+    "Mounting holes, 2.5 mm: (-6.35, 0), (24.13, 0), (-6.35, 27.94), (24.13, 27.94) in the footprint frame, drawn on F.Fab and not drilled.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

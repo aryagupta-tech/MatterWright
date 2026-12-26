@@ -1,0 +1,73 @@
+{
+  "id": "knob-aluminium-20mm-blue",
+  "status": "VERIFIED",
+  "category": "knob",
+  "manufacturer": "Adafruit (sold by)",
+  "mpn": "5529",
+  "name": "Machined aluminium knob, 20 mm, blue",
+  "description": "20 mm knurled aluminium knob with set screw for 6 mm shafts",
+  "lifecycle": "unknown",
+  "onBoard": false,
+  "tags": [
+    "encoder-knob",
+    "d-shaft-6mm"
+  ],
+  "pins": [],
+  "electrical": {},
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 20,
+      "h": 20,
+      "z": 12.5
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 20,
+      "h": 20
+    }
+  },
+  "assembly": "manual",
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "5529",
+      "currency": "USD",
+      "unitPrice": 2.95,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/5529",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "adafruit-5529",
+      "kind": "distributor",
+      "title": "Anodized Aluminum Machined Knob - Blue - 20mm Diameter",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/5529",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-26",
+      "sha256": "24f532f5b6f323938ce7310476e0481bde832ed9fb6eed7df039307ea639d6b4",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "mechanical.body": {
+      "evidence": "adafruit-5529",
+      "locator": "Technical Details",
+      "quote": "Overall diameter: 20mm Inner diameter: 15mm Shaft hole: 6mm diameter with set screw Height: 12.5mm",
+      "status": "verified",
+      "note": "z is the knob height, not a height above the board"
+    }
+  },
+  "notes": [
+    "The page says it works with T18 or D-shaft up to 6 mm, which fits the 6 mm flatted shaft of the Alps encoder.",
+    "Needs a 2 mm hex wrench. The depth of the shaft hole is not stated.",
+    "The same knob in black (5527) was out of stock on the observation date.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

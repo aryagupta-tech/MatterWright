@@ -1,0 +1,151 @@
+{
+  "id": "res-4k7",
+  "status": "VERIFIED",
+  "category": "resistor",
+  "manufacturer": "Yageo",
+  "mpn": "RC0805FR-074K7L",
+  "name": "4.7 kΩ resistor, 0805",
+  "description": "Thick film chip resistor, 1 %, 1/8 W, 0805 hand-solder pads",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "value": "4.7k",
+  "tags": [
+    "i2c-pullup"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "2",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "resistanceOhm": 4700,
+    "toleranceRatio": 0.01,
+    "powerRatingW": 0.125
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1.25,
+      "z": 0.5
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 3.7,
+      "h": 1.9
+    }
+  },
+  "kicad": {
+    "symbol": "Device:R",
+    "footprint": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+    "custom": false
+  },
+  "assembly": "smd",
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C60816",
+      "currency": "USD",
+      "unitPrice": 0.0029,
+      "quantity": 100,
+      "url": "https://www.lcsc.com/product-detail/C60816.html",
+      "observedAt": "2026-12-26",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "rc-datasheet",
+      "kind": "datasheet",
+      "title": "Chip Resistor Surface Mount, RC_L series",
+      "publisher": "Yageo",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/b426be3ce22c6de3e0c3a2248e49159e.pdf?productCode=C60816",
+      "revision": "V.12, 2022-08-02",
+      "retrievedAt": "2026-12-26",
+      "sha256": "e7dbabb0611925227ccfc429c14c8833a7b1f2c755684444124446f20b22a229",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Resistor_SMD",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-26",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "rc-datasheet",
+      "locator": "Figure 9, outline",
+      "status": "verified",
+      "note": "Two interchangeable terminals"
+    },
+    "electrical.resistanceOhm": {
+      "evidence": "rc-datasheet",
+      "locator": "Ordering information p2: 4K7 means 4700 ohm",
+      "status": "verified"
+    },
+    "electrical.toleranceRatio": {
+      "evidence": "rc-datasheet",
+      "locator": "Ordering information p2",
+      "quote": "F = ± 1.0%",
+      "status": "verified"
+    },
+    "electrical.powerRatingW": {
+      "evidence": "rc-datasheet",
+      "locator": "Electrical characteristics, RC0805, 1/8 W",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "rc-datasheet",
+      "locator": "Table 1, RC0805: 2.00 x 1.25 x 0.50 mm",
+      "status": "verified"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "R_0805 HandSolder, F.CrtYd",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:R",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "LCSC sells this part from 100 pieces. One reel cut covers many builds.",
+    "Reviewed on 2026-12-26 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}
