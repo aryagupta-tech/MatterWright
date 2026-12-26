@@ -261,6 +261,7 @@ export const mockApi: Api = {
   reject: async (prid) => { const pr = need(proposals.get(prid), "change"); pr.status = "rejected"; return later(pr); },
   duplicate: async (pid) => { const p = structuredClone(need(projects.get(pid), "project")); p.id = id("prj"); p.name += ", copy"; p.updatedAt = now(); projects.set(p.id, p); return later(p); },
   members: () => later(members),
+  removeMember: async (_, u) => { const i = members.findIndex((m) => m.id === u); if (i >= 0) members.splice(i, 1); return later(undefined); },
   addMember: async (_, b) => { members.push({ id: id("u"), email: b.email, role: b.role }); return later(members); },
   revision: (rid) => later(need(revisions.get(rid), "version"), 80),
   build: (rid) => later(need(revisions.get(rid), "version")),

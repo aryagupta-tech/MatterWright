@@ -72,7 +72,15 @@ describe("release gate", () => {
   test("every mandatory check matters", () => { for (const m of mandatoryChecks(base)) assert.equal(gate({ evidence: full().filter((e) => e.checkId !== m.checkId) }).level, "DRAFT", m.checkId); });
   test("a failure nobody listed still blocks", () => assert.equal(gate({ evidence: [...full(), rec("extra.check", "verify.drc", { result: "FAIL" })] }).level, "DRAFT"));
   test("approval by software or for another revision is ignored", () => { assert.equal(gate({ approvals: [{ ...yes, byHuman: false }] }).level, "DESIGN_CHECKED"); assert.equal(gate({ approvals: [{ ...yes, revisionHash: "x" }] }).level, "DESIGN_CHECKED"); });
-  const phys = (r: Partial<GateInput["physical"]["results"][number]>) => gate({ approvals: [yes], physical: { requiredProcedures: [{ id: "p", title: "Probe" }], results: [{ procedureId: "p", origin: "physical", pass: true, revisionHash: "h", exclusionReason: null, ...r }] } }).level;
+  const phys = (r: Partial<GateInput["physical"]["results"][number]>) => gate({ approvals: [yes], physical: { requiredProcedures: [{ id: "p", title: "Probe" }], results: [{ prototypeId: "u1", procedureId: "p", origin: "physical", pass: true, revisionHash: "h", exclusionReason: null, ...r }] } }).level;
+  test("one prototype has to pass every step, and a failure on another one still blocks", () => {
+    const r = (prototypeId: string, procedureId: string, pass = true) => ({ prototypeId, procedureId, origin: "physical" as const, pass, revisionHash: "h", exclusionReason: null });
+    const level = (...results: ReturnType<typeof r>[]) => gate({ approvals: [yes], physical: { requiredProcedures: [{ id: "p", title: "P" }, { id: "q", title: "Q" }], results } }).level;
+    assert.equal(level(r("u1", "p"), r("u2", "q")), "PROTOTYPE_APPROVED");
+    assert.equal(level(r("u1", "p"), r("u1", "q")), "PHYSICALLY_TESTED");
+    assert.equal(level(r("u1", "p"), r("u1", "q"), r("u2", "p", false)), "PROTOTYPE_APPROVED");
+    assert.equal(level(r("u1", "p", false), r("u1", "p"), r("u1", "q")), "PHYSICALLY_TESTED");
+  });
   test("only a passing physical result on this revision counts, and production stays closed", () => {
     assert.equal(phys({}), "PHYSICALLY_TESTED");
     for (const r of [{ origin: "synthetic" as const }, { pass: false }, { revisionHash: "x" }, { exclusionReason: "expired" }]) assert.equal(phys(r), "PROTOTYPE_APPROVED");

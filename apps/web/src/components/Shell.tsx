@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { mutate } from "swr";
 import { call, MOCK } from "../lib/api";
-import { useMe } from "../lib/hooks";
+import { useMe, useOffline } from "../lib/hooks";
 import { Icon } from "./icons";
 import s from "./Shell.module.css";
 
@@ -19,11 +19,11 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 
 /** Labels that must never be missed: made-up data, and AI that is not running. */
 export function ModeTags() {
-  const { data: me } = useMe();
+  const offline = useOffline();
   return (
     <>
       {MOCK && <span className="tag tag-mark" title="Everything on this screen is made-up development data">Sample data</span>}
-      {me?.ai.mode === "offline" && <span className="tag" title="No AI service is connected. Briefs are read with built-in rules, in English, and voice is off.">AI offline</span>}
+      {offline && <span className="tag" title="No AI service is connected. Briefs are read with built-in rules, in English, and voice is off.">AI offline</span>}
     </>
   );
 }

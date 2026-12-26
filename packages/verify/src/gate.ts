@@ -35,7 +35,7 @@ export interface GateInput {
   incomplete: { kind: NodeKind; title: string; reason: string }[];
   approvals: { level: ReleaseLevel; revisionHash: string; reviewer: string; byHuman: boolean }[];
   /** Results of the physical test plan for this exact revision. */
-  physical: { requiredProcedures: { id: string; title: string }[]; results: { procedureId: string; origin: "physical" | "synthetic"; pass: boolean; revisionHash: string; exclusionReason: string | null }[] };
+  physical: { requiredProcedures: { id: string; title: string }[]; results: { prototypeId: string; procedureId: string; origin: "physical" | "synthetic"; pass: boolean; revisionHash: string; exclusionReason: string | null }[] };
 }
 
 /** Pure decision over the exact revision and its evidence. It cannot be told to pass. */
@@ -76,6 +76,12 @@ export function evaluateGate(g: GateInput): GateView {
     if (!real.length) phys.push({ code: rs.some((r) => r.origin === "synthetic") ? "synthetic" : "missing", message: rs.some((r) => r.origin === "synthetic") ? `${p.title}: only simulated data was recorded, which cannot stand in for a physical test` : `${p.title}: not measured on a physical prototype` });
     else if (!real.at(-1)!.pass) phys.push({ code: "fail", message: `${p.title}: failed on the physical prototype` });
   }
+  // One device has to pass everything. Passes spread over several devices do not add up to a tested one.
+  const units = new Set(g.physical.results.map((r) => r.prototypeId));
+  const last = (unit: string, procedure: string) => g.physical.results.filter((r) => r.prototypeId === unit && r.procedureId === procedure && r.revisionHash === g.revisionHash && r.origin === "physical" && !r.exclusionReason).at(-1);
+  const failed = g.physical.requiredProcedures.filter((p) => [...units].some((u) => last(u, p.id)?.pass === false));
+  if (!phys.length && failed.length) phys.push({ code: "fail", message: `${failed[0]!.title}: failed on one of the prototypes of this version` });
+  if (!phys.length && ![...units].some((u) => g.physical.requiredProcedures.every((p) => last(u, p.id)?.pass))) phys.push({ code: "missing", message: "No single prototype has passed every step of the test plan" });
   if (!g.physical.requiredProcedures.length) phys.push({ code: "missing", message: "There is no physical test plan for this revision" });
   if (phys.length) return { level: "PROTOTYPE_APPROVED", next: "PHYSICALLY_TESTED", blockers: phys };
   return { level: "PHYSICALLY_TESTED", next: "PRODUCTION_RELEASED", blockers: [{ code: "unsupported", message: "Production release needs manufacturing, safety and regulatory approvals that this platform does not provide yet" }] };

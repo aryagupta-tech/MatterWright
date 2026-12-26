@@ -9,6 +9,7 @@ import { z } from "zod";
 import { actorFromKey, actorFromSession, createAccount, createKey, hashToken, login, openSession, type Actor, type Scope } from "./auth.ts";
 import { newId, type Config } from "./config.ts";
 import type { Db, Row } from "./db.ts";
+import { countPages } from "./pdf.ts";
 import { ApiFailure, forbidden, notFound } from "./errors.ts";
 import { Make, PROVIDERS } from "./make.ts";
 import { MODULES } from "./modules.ts";
@@ -64,7 +65,12 @@ export function createApp(d: Deps): Hono<Env> {
   app.get("/healthz", async (c) => { await db.query("select 1"); return c.json({ ok: true }); });
 
   const api = new Hono<Env>();
-  api.use(bodyLimit({ maxSize: 12 * 1024 * 1024, onError: () => { throw new ApiFailure(413, "too_large", "That is too large to upload"); } }));
+  const tooLarge = () => { throw new ApiFailure(413, "too_large", "That is too large to upload"); };
+  const small = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge }), large = bodyLimit({ maxSize: 11 * 1024 * 1024, onError: tooLarge });
+  /** Files are read only after sign-in, and only a few at a time, so strangers cannot fill the memory. */
+  const isUpload = (c: Context) => c.req.method === "POST" && /\/(datasheets|voice\/(transcribe|note))$/.test(c.req.path);
+  let uploads = 0;
+  api.use((c, next) => (isUpload(c) ? next() : small(c, next)));
   /** Cookie requests that change something must come from the studio's own origin. */
   api.use(async (c, next) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.header("authorization")) {
@@ -122,7 +128,14 @@ export function createApp(d: Deps): Hono<Env> {
     if (!actor.scopes.includes(need)) throw forbidden(`This key does not have the "${need}" permission`);
     c.set("actor", actor);
 
-    const idem = write ? c.req.header("idempotency-key") : undefined;
+    if (isUpload(c)) {
+      limit.take(`upload:${actor.orgId}`, 30, 60_000);
+      if (uploads >= 6) throw new ApiFailure(503, "busy", "Several files are being received right now. Try again in a moment.");
+      uploads++;
+      try { return await large(c, next) as never; } finally { uploads--; }
+    }
+    // The reply to a new key holds the key itself, so it is never kept.
+    const idem = write && !/\/keys(\/|$)/.test(c.req.path) ? c.req.header("idempotency-key") : undefined;
     if (!idem) return next();
     if (idem.length > 100) throw new ApiFailure(400, "bad_idempotency_key", "The idempotency key is too long");
     const key = hashToken(`${actor.userId}\n${c.req.method}\n${c.req.path}\n${idem}`);
@@ -174,11 +187,13 @@ export function createApp(d: Deps): Hono<Env> {
     if (f.size > 8_000_000) throw new ApiFailure(413, "too_large", "Keep the PDF under 8 MB");
     const bytes = new Uint8Array(await f.arrayBuffer());
     if (new TextDecoder("latin1").decode(bytes.subarray(0, 5)) !== "%PDF-") throw new ApiFailure(422, "not_pdf", "This file is not a PDF");
-    // An upper estimate for the budget check; the real charge uses the pages that were read.
-    const pages = (new TextDecoder("latin1").decode(bytes).match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length || 10;
+    const pages = countPages(bytes);
+    if (!pages) throw new ApiFailure(422, "unreadable_pdf", "The pages of this PDF cannot be counted. Print it to a new PDF and try that one.");
     if (pages > 12) throw new ApiFailure(422, "too_many_pages", `This file has ${pages} pages. Upload only the pages with electrical characteristics, at most 12.`);
     const part = typeof partId === "string" && partId ? d.catalog.get(partId) : null;
     if (part === undefined) throw notFound("part");
+    if ((await db.query("select count(*)::int as n from datasheets where org_id = $1", [a.orgId]))[0]!.n >= (a.guest ? 5 : 100)) throw new ApiFailure(429, "quota", "This workspace has reached its datasheet limit");
+    await d.ai.canSpend(pages * 0.5, { orgId: a.orgId });
     const did = newId("dsh"), sha = await d.store.put(bytes), name = f.name.replace(/[^\w .()-]/g, "_").slice(0, 120) || "datasheet.pdf";
     await db.query("insert into datasheets (id, org_id, part_id, name, sha256, status, created_by) values ($1,$2,$3,$4,$5,'reading',$6)", [did, a.orgId, part?.id ?? null, name, sha, a.name]);
     projects.run(readDatasheet(bytes, "datasheet.pdf", pages, part, d.ai, { orgId: a.orgId }).then(
@@ -207,6 +222,8 @@ export function createApp(d: Deps): Hono<Env> {
   });
 
   // ---- voice --------------------------------------------------------------
+  /** The longest clip accepted. Budgets count every clip as this long, because its real length is only known to the caller. */
+  const CLIP_S = 30;
   api.post("/voice/transcribe", async (c) => {
     const a = who(c);
     limit.take(`voice:${a.orgId}`, 30, 60_000);
@@ -216,8 +233,7 @@ export function createApp(d: Deps): Hono<Env> {
     if (f.size > 10_000_000) throw new ApiFailure(413, "too_large", "Keep recordings under 30 seconds");
     if (!/^(audio|video)\/(webm|ogg|wav|x-wav|wave|mpeg|mp3|mp4|m4a|x-m4a|aac|flac)/.test(f.type)) throw new ApiFailure(422, "bad_audio", "This kind of recording is not supported");
     const bytes = new Uint8Array(await f.arrayBuffer());
-    const secs = Math.min(30, Math.max(1, Number(form.get("seconds")) || 15));
-    const t = await d.ai.transcribe(bytes, f.type, typeof lang === "string" && lang && lang !== "auto" ? Lang.parse(lang) : null, secs, { orgId: a.orgId });
+    const t = await d.ai.transcribe(bytes, f.type, typeof lang === "string" && lang && lang !== "auto" ? Lang.parse(lang) : null, CLIP_S, { orgId: a.orgId });
     if (!t.text) throw new ApiFailure(422, "no_speech", "No words were recognised. Try again a little closer to the microphone.");
     const english = t.language === "en-IN" ? t.text : (await d.ai.translate(t.text, t.language, "en-IN", { orgId: a.orgId })).text;
     return c.json({ text: t.text, language: t.language, english });
@@ -234,14 +250,14 @@ export function createApp(d: Deps): Hono<Env> {
     const a = who(c), form = await c.req.formData(), f = form.get("audio");
     limit.take(`voice:${a.orgId}`, 30, 60_000);
     if (!(f instanceof Blob) || !f.size || f.size > 10_000_000) throw new ApiFailure(422, "no_audio", "No usable recording was received");
-    const r = await d.ai.dictate(new Uint8Array(await f.arrayBuffer()), f.type, 'Write one JSON object with key "value" (the measured number, or null if none was spoken). Never invent a number.', Math.min(30, Number(form.get("seconds")) || 15), { orgId: a.orgId });
+    const r = await d.ai.dictate(new Uint8Array(await f.arrayBuffer()), f.type, 'Write one JSON object with key "value" (the measured number, or null if none was spoken). Never invent a number.', CLIP_S, { orgId: a.orgId });
     let value: number | null = null;
     try { const o = JSON.parse((r.output ?? "").replace(/^```(json)?|```$/g, "")) as { value?: unknown }; if (typeof o.value === "number") value = o.value; } catch { /* the plain text still stands */ }
     return c.json({ transcript: r.text, observation: r.text, value, note: "Check the number before you save it." });
   });
 
   // ---- projects -----------------------------------------------------------
-  api.get("/projects", async (c) => c.json({ projects: await projects.list(who(c)) }));
+  api.get("/projects", async (c) => { limit.take(`list:${who(c).userId}`, 60, 60_000); return c.json({ projects: await projects.list(who(c)) }); });
   api.post("/projects", async (c) => { limit.take(`create:${who(c).orgId}`, 20, 600_000); const b = await json(c, z.object({ text: Text(3000), language: Lang.optional(), channel: z.enum(["text", "voice"]).optional(), english: z.string().max(4000).optional() })); return c.json(await projects.create(who(c), { text: b.text, ...(b.language ? { language: b.language } : {}), ...(b.english ? { english: b.english } : {}), channel: who(c).via === "key" ? "api" : (b.channel ?? "text") }), 201); });
   api.get("/projects/:id", async (c) => c.json(await projects.view(who(c), id(c))));
   api.delete("/projects/:id", async (c) => { const { row, role } = await projects.access(who(c), id(c), "edit"); if (role !== "owner" || row.org_id !== who(c).orgId) throw forbidden("Only the owner can delete a project"); if (row.head_revision_id) await d.orch.cancel(row.head_revision_id); await db.query("delete from projects where id = $1", [id(c)]); await projects.audit(who(c), "project.delete", id(c)); return c.body(null, 204); });
@@ -270,8 +286,8 @@ export function createApp(d: Deps): Hono<Env> {
   api.post("/projects/:id/candidates/:cid/select", async (c) => { building(c); return c.json(await projects.select(who(c), id(c), id(c, "cid")), 201); });
   api.post("/projects/:id/messages", async (c) => { limit.take(`chat:${who(c).orgId}`, 30, 60_000); const b = await json(c, z.object({ text: Text(1500), language: Lang.default("en-IN") })); return c.json(await projects.message(who(c), id(c), b.text, b.language)); });
   api.post("/projects/:id/proposals", async (c) => { const b = await json(c, z.object({ operations: z.array(Operation).min(1).max(20), expectedHead: z.string() })); return c.json(await projects.propose(who(c), id(c), b.operations, b.expectedHead, who(c).via === "key" ? "api" : "control"), 201); });
-  api.post("/projects/:id/duplicate", async (c) => c.json(await projects.duplicate(who(c), id(c)), 201));
-  const members = async (c: Context<Env>) => { await projects.access(who(c), id(c)); return c.json({ members: await db.query("select u.name, u.email, m.role from project_members m join users u on u.id = m.user_id where m.project_id = $1 order by u.name", [id(c)]) }); };
+  api.post("/projects/:id/duplicate", async (c) => { building(c); return c.json(await projects.duplicate(who(c), id(c)), 201); });
+  const members = async (c: Context<Env>) => { await projects.access(who(c), id(c)); return c.json({ members: await db.query("select u.id, u.name, u.email, m.role from project_members m join users u on u.id = m.user_id where m.project_id = $1 order by u.name", [id(c)]) }); };
   api.get("/projects/:id/members", members);
   api.post("/projects/:id/members", async (c) => {
     const { row, role } = await projects.access(who(c), id(c), "edit");
@@ -284,8 +300,17 @@ export function createApp(d: Deps): Hono<Env> {
     return members(c);
   });
 
+  /** The owner can remove anyone; anyone can leave. */
+  api.delete("/projects/:id/members/:user", async (c) => {
+    const { row, role } = await projects.access(who(c), id(c)), user = id(c, "user");
+    if (who(c).via !== "session" || (role !== "owner" && user !== who(c).userId)) throw forbidden("Only the owner can remove other people");
+    await db.query("delete from project_members where project_id = $1 and user_id = $2", [row.id, user]);
+    await projects.audit(who(c), "project.unshare", row.id, { user });
+    return c.body(null, 204);
+  });
+
   const Decide = z.object({ expectedHead: z.string().optional() }).default({});
-  const body = async (c: Context) => (c.req.header("content-length") && c.req.header("content-length") !== "0" ? c.req.json() : {});
+  const body = async (c: Context) => { const t = await c.req.text(); return t.trim() ? JSON.parse(t) as unknown : {}; };
   api.get("/proposals/:id", async (c) => { const p = (await db.query("select * from proposals where id = $1", [id(c)]))[0]; if (!p) throw notFound("change"); await projects.access(who(c), p.project_id); return c.json({ ...p.body, id: p.id, status: p.status }); });
   api.post("/proposals/:id/accept", async (c) => { building(c); return c.json((await projects.decide(who(c), id(c), true, Decide.parse(await body(c)).expectedHead)).revision, 201); });
   api.post("/proposals/:id/reject", async (c) => c.json((await projects.decide(who(c), id(c), false)).proposal));

@@ -103,7 +103,7 @@ export class Make {
       pass = input.pass;
     }
     if (proc.instrument && !input.instrument) throw new ApiFailure(422, "instrument_required", `Name the instrument you used (${proc.instrument.toLowerCase()})`);
-    const reason = origin === "synthetic" ? "Simulated data never counts as a physical test" : input.calibrationDue && new Date(input.calibrationDue).getTime() < Date.now() ? "The instrument's calibration had expired" : null;
+    const reason = origin === "synthetic" ? "Simulated data never counts as a physical test" : proc.instrument && !input.calibrationDue ? "No calibration date was given for the instrument" : input.calibrationDue && new Date(input.calibrationDue).getTime() < Date.now() ? "The instrument's calibration had expired" : null;
     const body = { value: input.value ?? null, observation: input.observation, instrument: input.instrument ?? null, calibrationDue: input.calibrationDue ?? null, conditions: input.conditions, evidenceArtifactId: null };
     await this.db.query("insert into test_results (id, prototype_id, procedure_id, origin, body, pass, exclusion_reason, operator) values ($1,$2,$3,$4,$5,$6,$7,$8)", [newId("res"), prototypeId, input.procedureId, origin, JSON.stringify(body), pass, reason, origin === "synthetic" ? "Simulated lab" : actor.name]);
     await this.p.audit(actor, "test.record", prototypeId, { procedureId: input.procedureId, origin, pass });

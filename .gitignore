@@ -15,3 +15,5 @@ __pycache__/
 coverage/
 test-results/
 playwright-report/
+matterwright.dump
+objects.tgz

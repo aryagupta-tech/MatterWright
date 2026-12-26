@@ -2,7 +2,7 @@
 
 Base path `/api/v1`. Authenticate with the `mw_session` cookie (studio) or `Authorization: Bearer mwk_…` (agents).
 Response types are in [`packages/ir/src/api.ts`](../packages/ir/src/api.ts). Errors are `{ "error": { code, message, details? } }`.
-Every mutating call accepts `Idempotency-Key`. Calls that build on a revision take `expectedHead` and return `409 stale_head` if it moved.
+Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls that build on a revision take `expectedHead` and return `409 stale_head` if it moved.
 
 | Method and path | Body → Response |
 | --- | --- |
@@ -35,6 +35,7 @@ Every mutating call accepts `Idempotency-Key`. Calls that build on a revision ta
 | `POST /proposals/:id/accept` · `/reject` | `{expectedHead}` → `RevisionView` · `ProposalView` |
 | `POST /projects/:id/duplicate` | → `ProjectView` |
 | `GET·POST /projects/:id/members` | `{email, role}` → `{members}` |
+| `DELETE /projects/:id/members/:user` | → `204`; the owner removes anyone, everyone else only themselves (signed-in people only) |
 | `GET /revisions/:id` | → `RevisionView` |
 | `POST /revisions/:id/build` · `/cancel` | resume or cancel → `RevisionView` |
 | `POST /revisions/:id/repair` | → `{proposals: ProposalView[], unrepairable: string[]}` |
@@ -61,7 +62,11 @@ Every mutating call accepts `Idempotency-Key`. Calls that build on a revision ta
 | Chat messages | 30 a minute per workspace |
 | Builds started | 60 an hour per account, 20 for a guest |
 | Datasheets | 10 per 10 minutes per workspace |
-| Upload size | 12 MB, or 8 MB for a datasheet |
+| Datasheets kept | 100 per workspace, 5 for a guest |
+| Uploads | 30 a minute per workspace, 6 at once for the whole site |
+| Project lists | 60 a minute per account |
+| Builds running together | 3 per workspace; more wait their turn |
+| Request size | 64 KB; 11 MB for recordings and datasheets, and at most 8 MB for the datasheet itself |
 
 Over a limit the answer is `429` with code `rate_limited`.
 

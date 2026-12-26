@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { call } from "../lib/api";
 import { when } from "../lib/format";
-import { ensureSession, useAction, useMe, usePref } from "../lib/hooks";
+import { ensureSession, useAction, useMe, useOffline, usePref } from "../lib/hooks";
 import { htmlLang, languageName, LANGUAGES, textDir } from "../lib/languages";
 import type { Transcript } from "../lib/types";
 import { useRecorder } from "../lib/voice";
@@ -71,7 +71,7 @@ export function Start() {
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
-  const offline = me?.ai.mode === "offline";
+  const offline = useOffline();
   const ready = text.trim().length > 7 && !make.busy;
   return (
     <div className={s.start}>
@@ -109,7 +109,7 @@ export function Start() {
         <ul>
           {EXAMPLES.map((x) => (
             <li key={x.lang}>
-              <button type="button" onClick={() => { setText(x.text); setHeard(null); setLang(x.lang); box.current?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+              <button type="button" onClick={() => { setText(offline ? x.english ?? x.text : x.text); setHeard(null); setLang(offline ? "en-IN" : x.lang); box.current?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                 <DeviceSketch spec={x.sketch} lang={htmlLang(x.lang)} />
                 <span className={s.say} lang={htmlLang(x.lang)}>{x.text}</span>
                 {x.english && <span className={s.gloss}>{x.english}</span>}

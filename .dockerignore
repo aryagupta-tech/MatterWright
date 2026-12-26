@@ -8,3 +8,5 @@ data
 docs
 tmp
 **/.DS_Store
+matterwright.dump
+objects.tgz

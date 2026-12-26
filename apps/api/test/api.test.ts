@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { rm, symlink, writeFile } from "node:fs/promises";
+import { readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
+import { deflateSync } from "node:zlib";
 import type { NodeView, ProposalView } from "@matterwright/ir";
 import { unzipSync } from "fflate";
+import { countPages } from "../src/pdf.ts";
 import { outcome } from "./fake-engine.ts";
 import { boot, Client, type Box } from "./harness.ts";
 
@@ -277,5 +279,152 @@ describe("access", () => {
   test("prohibited requests stop before any design work", async () => {
     const p = await ann.project("a heater controller switching 230V mains");
     assert.equal(p.stage, "rejected"); assert.equal(p.candidates.length, 0);
+  });
+});
+
+/** Problems an independent review found, each kept as a test. */
+describe("limits, money and sharing", () => {
+  const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+  let jobs = 0;
+  const sarvam = (async (u: string | URL) => {
+    const p = new URL(String(u)).pathname;
+    if (p === "/v2/dictate") return json({ text: "note", output: { text: '{"value":1}' } });
+    if (p.endsWith("/job/parse")) { jobs++; return json({ job_id: `j${jobs}` }); }
+    if (p.endsWith("/status")) return json({ status: "completed" });
+    if (p.endsWith("/results")) return json({ usage: { pages_processed: 10 }, documents: [{ pages: [{ page_num: 1, blocks: [{ text: "nothing" }] }] }] });
+    return new Response("{}", { status: 400 });
+  }) as typeof fetch;
+  const send = async (c: Client, path: string, f: FormData) => { const r = await c.app.request(`/api/v1${path}`, { method: "POST", headers: { cookie: c.cookie }, body: f }); return { status: r.status, body: await r.json() as any }; };
+  const spent = async (b: Box) => Number((await b.db.query("select coalesce(sum(cost_inr), 0) as s from ai_calls"))[0]!.s);
+  const pdf = (n: number, note: string) => new File([`%PDF-1.4\n%${note}\n${"<< /Type /Page >>\n".repeat(n)}<< /Type /Pages /Count ${n} >>\n%%EOF${" ".repeat(200)}`], "a.pdf", { type: "application/pdf" });
+  const doc = (f: File) => { const d = new FormData(); d.set("file", f); return d; };
+
+  test("a caller cannot make a recording cost nothing or less", async () => {
+    const box = await boot({ key: "k", fetch: sarvam });
+    try {
+      const a = await new Client(box).signup("ann"), f = new FormData();
+      f.set("audio", new Blob([new Uint8Array(2000).fill(1)], { type: "audio/webm" })); f.set("seconds", "-1000000");
+      assert.equal((await send(a, "/voice/note", f)).status, 200);
+      assert.ok(await spent(box) > 0);
+    } finally { await box.close(); }
+  });
+  test("datasheets sent together cannot spend more than the site ceiling, and unreadable ones are refused", async () => {
+    const box = await boot({ key: "k", fetch: sarvam }); box.config.aiDailyInr = 12; jobs = 0;
+    try {
+      const a = await new Client(box).signup("bob");
+      const hidden = await send(a, "/datasheets", doc(new File([`%PDF-1.7\n<</Type/ObjStm/N 100/Filter/FlateDecode>>stream\n${"x".repeat(300)}\nendstream`], "a.pdf")));
+      assert.equal(hidden.body.error.code, "unreadable_pdf");
+      await Promise.all(Array.from({ length: 8 }, (_, i) => send(a, "/datasheets", doc(pdf(10, `sheet ${i}`)))));
+      await Promise.allSettled([...box.projects.background]);
+      assert.ok(jobs >= 1 && jobs <= 2, `${jobs} paid jobs of 5 rupees under a ceiling of 12`);
+      assert.ok(await spent(box) <= 12);
+    } finally { await box.close(); }
+  });
+  test("a new API key is never written down, even when the request can be repeated", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("ann");
+      const k = (await a.call("POST", "/keys", { name: "agent", scopes: ["read"] }, { "idempotency-key": "u-1" })).body;
+      assert.match(k.key, /^mwk_/);
+      assert.equal((await box.db.query("select body from idempotency")).some((r) => String(r.body).includes(k.key)), false);
+    } finally { await box.close(); }
+  });
+  test("large bodies are refused, and strangers cannot send files at all", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("ann");
+      assert.equal((await a.call("POST", "/projects", { text: "x".repeat(70_000) })).status, 413);
+      assert.equal((await send(new Client(box), "/voice/note", doc(pdf(1, "x")))).status, 401);
+    } finally { await box.close(); }
+  });
+  test("copies count toward the limit, and one busy workspace does not hold up another", async () => {
+    const box = await boot();
+    try {
+      const g = new Client(box); await g.call("POST", "/auth/guest");
+      const p = await g.project(), c = p.candidates.find((x) => x.recommended)!;
+      await g.call("POST", `/projects/${p.id}/candidates/${c.id}/select`);
+      const made = []; for (let i = 0; i < 12; i++) made.push((await g.call("POST", `/projects/${p.id}/duplicate`)).status);
+      assert.equal(made.filter((s) => s === 201).length, 9, "ten projects for a guest");
+      const v = await new Client(box).signup("vic"), q = await v.project("A small lamp with two LEDs");
+      const r = (await v.call("POST", `/projects/${q.id}/candidates/${(q.candidates.find((x) => x.recommended) ?? q.candidates[0])!.id}/select`)).body;
+      await box.orch.tick();
+      assert.ok((await v.rev(r.id)).nodes.some((n) => n.status !== "waiting"), "the second workspace gets a turn in the first pass");
+    } finally { await box.close(); }
+  });
+  test("a cancel that lands while a step is being prepared leaves nothing running", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("cara"), p = await a.project(), c = p.candidates.find((x) => x.recommended)!;
+      const r = (await a.call("POST", `/projects/${p.id}/candidates/${c.id}/select`)).body;
+      await box.orch.tick(); await box.engines.step();
+      const get = box.store.get.bind(box.store); let fired = false;
+      box.store.get = async (s: string) => { if (!fired) { fired = true; await a.call("POST", `/revisions/${r.id}/cancel`); } return get(s); };
+      await box.orch.tick();
+      assert.ok(fired);
+      assert.deepEqual((await a.rev(r.id)).nodes.filter((n) => ["queued", "running"].includes(n.status)).map((n) => n.kind), []);
+    } finally { await box.close(); }
+  });
+  test("results nobody will collect are removed from the spool", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("gil"), p = await a.project(), c = p.candidates.find((x) => x.recommended)!;
+      await a.call("POST", `/projects/${p.id}/candidates/${c.id}/select`);
+      await box.orch.tick(); await box.engines.step();
+      await a.call("DELETE", `/projects/${p.id}`);
+      const left = async () => (await Promise.all(["eda", "cad", "firmware"].map((e) => readdir(join(box.config.spoolRoot, e, "out"))))).flat();
+      const old = new Date(Date.now() - 2 * 3_600_000);
+      for (const e of ["eda", "cad", "firmware"]) for (const n of await readdir(join(box.config.spoolRoot, e, "out"))) await utimes(join(box.config.spoolRoot, e, "out", n), old, old);
+      assert.ok((await left()).length > 0);
+      await box.orch.sweep();
+      assert.deepEqual(await left(), []);
+    } finally { await box.close(); }
+  });
+  test("people can be removed or leave, and nobody else can remove them", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("dan"), p = await a.project();
+      const eve = await new Client(box).signup("eve"), fay = await new Client(box).signup("fay");
+      await a.call("POST", `/projects/${p.id}/members`, { email: "eve@example.com", role: "viewer" });
+      const list = (await a.call("POST", `/projects/${p.id}/members`, { email: "fay@example.com", role: "engineer" })).body.members as { id: string; email: string }[];
+      const id = (n: string) => list.find((m) => m.email === `${n}@example.com`)!.id;
+      assert.equal((await eve.call("DELETE", `/projects/${p.id}/members/${id("fay")}`)).status, 403);
+      assert.equal((await eve.call("DELETE", `/projects/${p.id}/members/${id("eve")}`)).status, 204);
+      assert.equal((await eve.call("GET", `/projects/${p.id}`)).status, 404);
+      assert.equal((await fay.call("GET", `/projects/${p.id}`)).status, 200);
+      assert.equal((await a.call("DELETE", `/projects/${p.id}/members/${id("fay")}`)).status, 204);
+      assert.equal((await fay.call("GET", `/projects/${p.id}`)).status, 404);
+    } finally { await box.close(); }
+  });
+  test("a measurement without a calibration date is kept but does not count", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("hal"), { project, revision } = await a.built();
+      await a.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed schematic, board and enclosure files", scope: "one" });
+      const p = (await a.call("POST", `/projects/${project.id}/prototypes`, { serial: "MW-001", revisionId: revision.id })).body;
+      const base = { procedureId: "rail-voltage", observation: "Read on the bench", instrument: "Multimeter", conditions: "22 °C", value: 3.3 };
+      assert.equal((await a.call("POST", `/prototypes/${p.id}/results`, base)).body.results.at(-1).countsTowardRelease, false);
+      assert.equal((await a.call("POST", `/prototypes/${p.id}/results`, { ...base, calibrationDue: "2099-01-01" })).body.results.at(-1).countsTowardRelease, true);
+    } finally { await box.close(); }
+  });
+  test("without AI, English is read whatever language is selected, and other scripts get a clear answer", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("ivy");
+      const ask = async (text: string) => { const p = (await a.call("POST", "/projects", { text, language: "hi-IN" })).body; await Promise.allSettled([...box.projects.background]); return (await a.call("GET", `/projects/${p.id}`)).body; };
+      assert.equal((await ask("A macro pad with six keys")).stage, "choosing");
+      const no = await ask("मुझे चार बटन चाहिए");
+      assert.equal(no.stage, "error"); assert.match(no.stageDetail, /only be read in English/);
+    } finally { await box.close(); }
+  });
+});
+
+describe("counting pages", () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  test("plain, escaped and compressed page objects are counted, and what cannot be read is zero", () => {
+    assert.equal(countPages(bytes("%PDF-1.4 << /Type /Page >> << /Type/Page/Parent 1 0 R >> << /Type /Pages >>")), 2);
+    assert.equal(countPages(bytes("%PDF-1.4 << /Type /P#61ge >>")), 1);
+    const packed = deflateSync(Buffer.from("<</Type/Page>><</Type/Page>><</Type/Page>>"));
+    assert.equal(countPages(Buffer.concat([Buffer.from("%PDF-1.7\n5 0 obj <</Type/ObjStm/Filter/FlateDecode>>stream\n"), packed, Buffer.from("\nendstream endobj")])), 3);
+    assert.equal(countPages(bytes("%PDF-1.7\n5 0 obj <</Type/ObjStm/Filter/LZWDecode>>stream\nabc\nendstream")), 0);
   });
 });

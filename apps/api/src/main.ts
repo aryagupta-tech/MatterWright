@@ -14,8 +14,21 @@ const s = wire(config, db);
 await s.store.ready();
 // Requests that were being read when the process stopped are read again; cached model answers are not paid for twice.
 for (const p of await db.query("select id from projects where stage = 'compiling'")) void s.projects.compile(p.id);
+// A reply that was cut off by a crash must not block the retry it exists for.
+await db.query("delete from idempotency where status = 0 or body like '%\"key\":\"mwk\\_%'");
+const tidy = async () => {
+  await db.query("delete from idempotency where created_at < now() - interval '24 hours'");
+  await db.query("delete from sessions where expires_at < now()");
+  const swept = await s.orch.sweep();
+  if (swept) log("spool_swept", { swept });
+};
+const tidying = setInterval(() => void tidy().catch((e) => log("tidy_failed", { message: (e as Error).message }, "error")), 3_600_000);
+tidying.unref();
+void tidy().catch((e) => log("tidy_failed", { message: (e as Error).message }, "error"));
 s.orch.start();
 const server = serve({ fetch: s.app.fetch, port: config.port, hostname: "0.0.0.0" });
+// Slow or unfinished uploads are dropped. Open event streams are replies, so this does not touch them.
+(server as import("node:http").Server).requestTimeout = 60_000;
 log("api_ready", { port: config.port, ai: s.ai.live ? "live" : "offline", migrations: applied, parts: s.catalog.size });
 
 let stopping = false;

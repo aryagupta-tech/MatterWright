@@ -7,7 +7,7 @@
 | Draft | nothing | |
 | Design checked | Every mandatory check passed on this exact version | That it works when built |
 | Prototype approved | A person with the reviewer or owner role approved this version in a signed-in session | That it was tested |
-| Physically tested | Every step of the test plan recorded as a real measurement on a prototype of this version | That it may be sold |
+| Physically tested | One prototype of this version passed every step of the test plan with real measurements, and no other prototype of it failed one | That it may be sold |
 | Production released | Not available. The platform has no manufacturing, safety or regulatory approval process | |
 
 The gate is a pure function ([`packages/verify/src/gate.ts`](../packages/verify/src/gate.ts)) over the version, its evidence, approvals and physical results. It has no override. It blocks on missing, stale, failed, unsupported and synthetic evidence, and on any failure even in a check that is not mandatory. API keys cannot approve.
@@ -30,7 +30,7 @@ Compiling is recorded, but it is not counted as working. A 3D model is not count
 
 ## Physical tests
 
-The test plan is made from the requirements of the version. Each result needs a prototype serial, the exact version, an observation, the conditions and, where it applies, a value, an instrument and its calibration date. The simulated run exists to show the workflow. Its results are stored as synthetic, shown as simulated, and the gate names them as the reason it stays closed.
+The test plan is made from the requirements of the version. Each result needs a prototype serial, the exact version, an observation, the conditions and, where it applies, a value, an instrument and its calibration date. A reading from an instrument with no valid calibration date is kept but does not count. The simulated run exists to show the workflow. Its results are stored as synthetic, shown as simulated, and the gate names them as the reason it stays closed.
 
 ## When a check fails
 

@@ -77,6 +77,12 @@ export class Spool {
     return { result, files };
   }
   async discard(e: RemoteEngine, jobId: string): Promise<void> { await rm(this.dir(e, "out", jobId), { recursive: true, force: true }); }
+  /** Job ids whose results have been lying there since before a time. */
+  async finishedBefore(e: RemoteEngine, ms: number): Promise<string[]> {
+    const names = (await readdir(this.dir(e, "out")).catch(() => [] as string[])).filter((n) => /^[a-z0-9-]{8,64}$/.test(n));
+    const old = await Promise.all(names.map(async (n) => ((await stat(this.dir(e, "out", n)).catch(() => null))?.mtimeMs ?? Infinity) < ms));
+    return names.filter((_, i) => old[i]);
+  }
   async cancel(e: RemoteEngine, jobId: string): Promise<void> {
     await rm(this.dir(e, "in", jobId), { recursive: true, force: true });
     if (await stat(this.dir(e, "work", jobId)).then(() => true, () => false)) await writeFile(this.dir(e, "cancel", jobId), "");

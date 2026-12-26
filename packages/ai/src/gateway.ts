@@ -13,8 +13,8 @@ export interface GatewayHooks {
   cacheGet(key: string): Promise<unknown | undefined>;
   cacheSet(key: string, service: SarvamService, value: unknown): Promise<void>;
   record(call: CallRecord, scope: Scope): Promise<void>;
-  /** Rupees this scope may still spend. */
-  remainingInr(scope: Scope): Promise<number>;
+  /** Rupees this scope may still spend, after what running calls have been promised. */
+  remainingInr(scope: Scope, held: { org: number; all: number }): Promise<number>;
 }
 export interface Scope { orgId: string; projectId?: string }
 
@@ -74,6 +74,10 @@ export class SarvamGateway {
   /** Collapses identical concurrent requests into one paid call. */
   private readonly inflight = new Map<string, Promise<unknown>>();
 
+  /** Money promised to calls that are still running, so parallel calls cannot all spend the same rupee. */
+  private readonly held = new Map<string, number>();
+  private heldAll = 0;
+
   constructor(opts: { apiKey: string | null; hooks: GatewayHooks; baseUrl?: string; fetch?: typeof fetch }) {
     this.key = opts.apiKey || null;
     this.hooks = opts.hooks;
@@ -81,6 +85,17 @@ export class SarvamGateway {
     this.fetchImpl = opts.fetch ?? fetch;
   }
   get live(): boolean { return this.key !== null; }
+
+  private hold(scope: Scope, inr: number): void { this.heldAll += inr; this.held.set(scope.orgId, (this.held.get(scope.orgId) ?? 0) + inr); }
+  private release(scope: Scope, inr: number): void {
+    this.heldAll -= inr;
+    const left = (this.held.get(scope.orgId) ?? 0) - inr;
+    if (left > 1e-9) this.held.set(scope.orgId, left); else this.held.delete(scope.orgId);
+  }
+  /** Throws when the budget cannot cover this much on top of what is already running. */
+  async canSpend(inr: number, scope: Scope): Promise<void> {
+    if ((await this.hooks.remainingInr(scope, { org: this.held.get(scope.orgId) ?? 0, all: this.heldAll })) < inr) throw new AiError("budget", "The AI budget is used up for now. The visual controls still work without it");
+  }
 
   private async request(path: string, init: RequestInit, timeoutMs: number): Promise<{ body: unknown; requestId: string | null }> {
     if (!this.key) throw new AiError("offline", "No Sarvam API key is configured");
@@ -118,19 +133,23 @@ export class SarvamGateway {
     const pending = this.inflight.get(key);
     if (pending) return pending as Promise<T>;
     const task = (async () => {
-      if ((await this.hooks.remainingInr(scope)) < estimateInr) throw new AiError("budget", "The AI budget is used up for now. The visual controls still work without it");
+      await this.canSpend(estimateInr, scope);
+      this.hold(scope, estimateInr);
       const t = performance.now();
       try {
+        // Checked again now that this call is counted: of several that started together, only those that fit go on.
+        if (this.heldAll > estimateInr) { this.release(scope, estimateInr); try { await this.canSpend(estimateInr, scope); } finally { this.hold(scope, estimateInr); } }
         const r = await run();
         await this.hooks.record({ service, model, costInr: r.costInr, cached: false, ok: true, latencyMs: Math.round(performance.now() - t), units: r.units, requestId: r.requestId }, scope);
         await this.hooks.cacheSet(key, service, r.value);
         return r.value;
       } catch (e) {
+        if (e instanceof AiError && e.code === "budget") throw e;
         // An unusable answer was still paid for, and counts toward the budget.
         const paid = e as { costInr?: number; units?: Record<string, number>; requestId?: string | null };
         await this.hooks.record({ service, model, costInr: paid.costInr ?? 0, cached: false, ok: false, latencyMs: Math.round(performance.now() - t), units: paid.units ?? {}, requestId: paid.requestId ?? null, error: (e as Error).message }, scope);
         throw e;
-      }
+      } finally { this.release(scope, estimateInr); }
     })();
     this.inflight.set(key, task);
     try { return await task; } finally { this.inflight.delete(key); }

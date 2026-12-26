@@ -203,12 +203,14 @@ function Rejected({ p }: { p: ProjectView }) {
 }
 function Stopped({ p }: { p: ProjectView }) {
   const again = useAction(async () => { await mutate(["project", p.id], await call((a) => a.retry(p.id)), { revalidate: false }); });
+  // Trying the same words again cannot help when they are in a language that cannot be read right now.
+  const english = p.stageDetail?.startsWith("AI is offline, so requests") ?? false;
   return (
     <section className={s.part}>
       <h2>This stopped before a design was ready</h2>
       <p className={s.lead}>{p.stageDetail ?? "The brief could not be turned into a specification."}</p>
       <Trouble error={again.error} />
-      <div className="row wrap">{canEdit(p.role) && <button type="button" className="btn btn-main" disabled={again.busy} onClick={() => void again.run()}>{again.busy ? <><Spinner /> Trying again</> : "Try again"}</button>}<a className="btn" href="/">Write a new brief</a></div>
+      <div className="row wrap">{english && <a className="btn btn-main" href="/">Write it in English</a>}{canEdit(p.role) && <button type="button" className={english ? "btn" : "btn btn-main"} disabled={again.busy} onClick={() => void again.run()}>{again.busy ? <><Spinner /> Trying again</> : "Try again"}</button>}{!english && <a className="btn" href="/">Write a new brief</a>}</div>
     </section>
   );
 }

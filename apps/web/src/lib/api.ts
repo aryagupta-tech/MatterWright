@@ -45,6 +45,7 @@ export interface Api {
   duplicate(id: string): Promise<ProjectView>;
   members(id: string): Promise<Member[]>;
   addMember(id: string, b: { email: string; role: Role }): Promise<Member[]>;
+  removeMember(id: string, userId: string): Promise<void>;
   revision(id: string): Promise<RevisionView>;
   build(id: string): Promise<RevisionView>;
   cancel(id: string): Promise<RevisionView>;
@@ -133,6 +134,7 @@ export const http: Api = {
   reject: (id, expectedHead) => post(`/proposals/${enc(id)}/reject`, { expectedHead }),
   duplicate: (id) => post(`/projects/${enc(id)}/duplicate`),
   members: async (id) => (await get<{ members: Member[] }>(`/projects/${enc(id)}/members`)).members,
+  removeMember: async (id, u) => { await send("DELETE", `/projects/${enc(id)}/members/${enc(u)}`); },
   addMember: async (id, b) => (await post<{ members: Member[] }>(`/projects/${enc(id)}/members`, b)).members,
   revision: (id) => get(`/revisions/${enc(id)}`),
   build: (id) => post(`/revisions/${enc(id)}/build`),

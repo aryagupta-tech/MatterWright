@@ -6,6 +6,13 @@ import { ApiFailure, call, getApi, type StreamState } from "./api";
 
 export const useMe = () => useSWR<Me | null, ApiFailure>("me", () => call((a) => a.me()), { revalidateOnFocus: false, shouldRetryOnError: false });
 
+/** Whether AI is off. A visitor without a session is told too, from the public description of this server. */
+export function useOffline(): boolean {
+  const { data: me } = useMe();
+  const { data: cap } = useSWR(me === null ? "capabilities" : null, () => call((a) => a.capabilities()), { revalidateOnFocus: false, shouldRetryOnError: false });
+  return (me?.ai.mode ?? cap?.ai?.mode) === "offline";
+}
+
 /** Anyone can begin. If there is no session yet, start a guest one quietly. */
 export async function ensureSession(): Promise<Me> {
   const me = await call((a) => a.me());

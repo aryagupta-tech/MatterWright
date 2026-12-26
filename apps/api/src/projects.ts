@@ -43,7 +43,7 @@ export class Projects {
 
   // ---- views --------------------------------------------------------------
   async list(actor: Actor): Promise<ProjectCard[]> {
-    const rows = await this.db.query("select p.id, p.name, p.stage, p.updated_at, p.intent, p.spec, r.number, r.id as rid from projects p left join revisions r on r.id = p.head_revision_id where p.org_id = $1 or p.id in (select project_id from project_members where user_id = $2) order by p.updated_at desc limit 100", [actor.orgId, actor.userId]);
+    const rows = await this.db.query("select p.id, p.name, p.stage, p.updated_at, p.intent, p.spec, r.number, r.id as rid from projects p left join revisions r on r.id = p.head_revision_id where p.org_id = $1 or p.id in (select project_id from project_members where user_id = $2) order by (p.org_id = $1) desc, p.updated_at desc limit 100", [actor.orgId, actor.userId]);
     return Promise.all(rows.map(async (r) => ({ id: r.id, name: r.name, stage: r.stage, updatedAt: r.updated_at, summary: r.spec?.summary ?? r.intent.english ?? r.intent.text, revisionNumber: r.number ?? null, level: r.rid ? (await this.gate(r.rid)).level : null })));
   }
   async view(actor: Actor, id: string): Promise<ProjectView> {
@@ -90,14 +90,17 @@ export class Projects {
       currentKeys: Object.fromEntries(nodes.filter((n) => n.status === "succeeded").map((n) => [n.kind, n.input_key])) as Partial<Record<NodeKind, string>>,
       incomplete: nodes.filter((n) => n.status !== "succeeded").map((n) => ({ kind: n.kind, title: GRAPH.find((g) => g.kind === n.kind)!.title, reason: n.error?.message ?? { waiting: "not started", queued: "waiting for its engine", running: "still running", cancelled: "cancelled" }[n.status as string] ?? n.status })),
       approvals: approvals.map((a) => ({ level: a.level as ReleaseLevel, revisionHash: a.revision_hash, reviewer: a.reviewer_name, byHuman: a.by_human })),
-      physical: { requiredProcedures: testPlan(rev.design).map((p) => ({ id: p.id, title: p.title })), results: results.map((r) => ({ procedureId: r.procedure_id, origin: r.origin, pass: r.pass, revisionHash: r.revision_hash, exclusionReason: r.exclusion_reason })) },
+      physical: { requiredProcedures: testPlan(rev.design).map((p) => ({ id: p.id, title: p.title })), results: results.map((r) => ({ prototypeId: r.prototype_id, procedureId: r.procedure_id, origin: r.origin, pass: r.pass, revisionHash: r.revision_hash, exclusionReason: r.exclusion_reason })) },
     });
   }
 
   // ---- specification ------------------------------------------------------
-  async create(actor: Actor, input: { text: string; language?: string; channel: "text" | "voice" | "api"; english?: string }): Promise<ProjectView> {
+  private async room(actor: Actor): Promise<void> {
     const n = (await this.db.query("select count(*)::int as n from projects where org_id = $1", [actor.orgId]))[0]!.n;
     if (n >= (actor.guest ? 10 : 200)) throw new ApiFailure(429, "quota", "This workspace has reached its project limit");
+  }
+  async create(actor: Actor, input: { text: string; language?: string; channel: "text" | "voice" | "api"; english?: string }): Promise<ProjectView> {
+    await this.room(actor);
     const id = newId("prj");
     const intent = { text: input.text, language: input.language ?? "en-IN", english: input.english ?? "", channel: input.channel };
     await this.db.query("insert into projects (id, org_id, name, stage, intent, created_by) values ($1,$2,$3,'compiling',$4,$5)", [id, actor.orgId, "New device", JSON.stringify(intent), actor.userId]);
@@ -114,9 +117,10 @@ export class Projects {
     try {
       const intent = row.intent as ProjectView["intent"];
       if (!intent.english) {
-        const isEnglish = intent.language === "en-IN" && !/[^\u0000-ɏ‐-₿]/.test(intent.text);
-        if (isEnglish) intent.english = intent.text;
-        else if (!this.ai.live) throw new AiError("offline", "Offline mode reads English only. Add a Sarvam API key to use other languages.");
+        const latin = !/[^\u0000-ɏ‐-₿]/.test(intent.text);
+        // Without a translator, text in Latin letters is read as English whatever language is selected.
+        if (latin && (intent.language === "en-IN" || !this.ai.live)) intent.english = intent.text;
+        else if (!this.ai.live) throw new AiError("offline", "AI is offline, so requests can only be read in English. Write it in English, or add a Sarvam API key to use other languages.");
         else { const t = await this.ai.translate(intent.text, intent.language, "en-IN", scope); intent.english = t.text; if (t.source && t.source !== "auto") intent.language = t.source; }
         await this.db.query("update projects set intent = $2 where id = $1", [id, JSON.stringify(intent)]);
       }
@@ -280,6 +284,7 @@ export class Projects {
       proposal = await this.propose(actor, projectId, operations, rev.id, "chat");
       reply = describeProposal(proposal);
     } else if (r.goal) reply = `This is already the ${r.goal === "cheaper" ? "cheapest" : "smallest"} design with verified parts that keeps everything you asked for. To go further, take something out, such as a button or the screen, or change one of your limits.`;
+    else if (!this.ai.live && /[^\u0000-ɏ‐-₿]/.test(text)) reply = "AI is offline, so I can only read English. Write the change in English, or use the controls.";
     else if (r.intent === "change") reply = r.problems.length ? `I could not turn that into a valid change. ${r.problems[0]}.` : "I am not sure what to change. Can you say it another way?";
     // The reply is composed from computed numbers, then translated; the model does not get to state results.
     const shown = lang !== "en-IN" && this.ai.live ? (await this.ai.translate(reply, "en-IN", lang, scope)).text : reply;
@@ -303,6 +308,7 @@ export class Projects {
   }
   async duplicate(actor: Actor, id: string): Promise<ProjectView> {
     const { row } = await this.access(actor, id);
+    await this.room(actor);
     const nid = newId("prj");
     await this.db.tx(async (t) => {
       await t.query("insert into projects (id, org_id, name, stage, intent, extraction, envelope, spec, questions, device, candidates, selected_candidate_id, copied_from, created_by) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",

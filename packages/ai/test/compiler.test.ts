@@ -43,6 +43,16 @@ test("what the user does not want is left out, and a skipped count is read from 
   assert.equal(x.features.find((g) => g.kind === "light")?.count, 2);
   assert.deepEqual(x.unsupported, []);
 });
+test("a climate device gets no screen when the user said so, and one when they did not", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  const make = (t: string) => compile(t, extractOffline(t), env, {});
+  for (const t of ["Room temperature logger that sends readings over USB. No screen needed.", "A humidity monitor without a display", "Temperature sensor for my desk, I don't need a screen"]) {
+    const c = make(t);
+    assert.equal(c.device?.display, false, t); assert.equal(c.device?.deviceClass, "environment-monitor");
+    assert.equal(c.view.requirements.some((r) => r.metric?.name === "display_count"), false);
+  }
+  assert.equal(make("A room temperature monitor").device?.display, true);
+});
 test("rules alone refuse break-in tools and cell chargers, and leave ordinary words alone", async () => {
   const offline = new SarvamGateway({ apiKey: null, hooks: { cacheGet: async () => undefined, cacheSet: async () => {}, record: async () => {}, remainingInr: async () => 0 } });
   const verdict = async (t: string) => (await checkEnvelope(t, offline, { orgId: "o" })).verdict;

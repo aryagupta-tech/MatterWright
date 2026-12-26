@@ -10,7 +10,8 @@ const config: NextConfig = {
   transpilePackages: ["@matterwright/ir", "@matterwright/emulator", "three"],
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: [
+    // The API sends its own, stricter headers with each file; a second policy here would replace them.
+    return [{ source: "/((?!api/).*)", headers: [
       { key: "x-content-type-options", value: "nosniff" },
       { key: "x-frame-options", value: "DENY" },
       { key: "referrer-policy", value: "strict-origin-when-cross-origin" },

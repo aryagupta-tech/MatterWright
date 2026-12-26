@@ -57,13 +57,16 @@ export class Orchestrator {
     while (this.busy) await new Promise((r) => setTimeout(r, 20));
   }
 
-  /** One pass over every active revision. Safe to call repeatedly; does nothing when nothing changed. */
+  /** One pass over active revisions, at most three per workspace, so nobody can fill the queue for everyone. Safe to call repeatedly; does nothing when nothing changed. */
   async tick(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     const t = performance.now();
     try {
-      const active = await this.db.query("select r.id, r.hash, r.design, r.project_id, p.org_id from revisions r join projects p on p.id = r.project_id where r.build_state = 'active' order by r.created_at limit 20");
+      const active = await this.db.query(`select id, hash, design, project_id, org_id from (
+        select r.id, r.hash, r.design, r.project_id, p.org_id, r.created_at, row_number() over (partition by p.org_id order by r.created_at) as turn
+        from revisions r join projects p on p.id = r.project_id where r.build_state = 'active') q
+        where turn <= 3 order by turn, created_at limit 40`);
       for (const r of active) {
         try { await this.advance(r as { id: string; hash: string; design: Design; project_id: string; org_id: string }); }
         catch (e) { log("advance_failed", { revision: r.id, message: (e as Error).message }, "error"); }
@@ -136,14 +139,18 @@ export class Orchestrator {
       return;
     }
     // The same work may already be running for a sibling revision; wait for it and take the cached result.
-    const twin = await this.db.query("select 1 from nodes n join revisions r on r.id = n.revision_id join projects p on p.id = r.project_id where p.org_id = $1 and n.input_key = $2 and n.status in ('queued','running') and n.revision_id <> $3 limit 1", [rev.org_id, key, rev.id]);
+    const twin = await this.db.query("select 1 from nodes n join revisions r on r.id = n.revision_id join projects p on p.id = r.project_id where p.org_id = $1 and n.input_key = $2 and n.status in ('queued','running') and r.build_state = 'active' and n.revision_id <> $3 limit 1", [rev.org_id, key, rev.id]);
     if (twin.length) return;
 
     const files: StagedFile[] = [{ name: "design.json", bytes: new TextEncoder().encode(JSON.stringify(rev.design)) }];
     for (const [k, list] of Object.entries(up)) for (const a of list) files.push({ name: `${k}/${a.name}`, bytes: await this.store.get(a.sha256) });
     const jobId = randomUUID();
     // Record first, then submit: after a crash in between, the job reads as lost and is submitted again.
-    await this.set(rev, row, { status: "queued", input_key: key, engine_job_id: jobId, queued_at: new Date(), attempts: row.attempts + 1, progress: null, error: null });
+    // The build may have been cancelled while the files were read, and a cancelled step must stay cancelled.
+    const claimed = await this.db.query("update nodes set status = 'queued', input_key = $3, engine_job_id = $4, queued_at = now(), attempts = attempts + 1, progress = null, error = null where revision_id = $1 and kind = $2 and status = 'waiting' and exists (select 1 from revisions where id = $1 and build_state = 'active') returning attempts", [rev.id, row.kind, key, jobId]);
+    if (!claimed.length) return;
+    Object.assign(row, { status: "queued", input_key: key, engine_job_id: jobId, attempts: claimed[0]!.attempts });
+    await this.publish(rev, row.kind);
     await this.spool.submit(node.engine, { jobId, kind: row.kind, inputKey: key, timeoutS: node.timeoutS, params: { revisionHash: rev.hash } }, files);
   }
 
@@ -270,6 +277,18 @@ export class Orchestrator {
   async resume(revisionId: string): Promise<void> {
     await this.db.query("update nodes set status = 'waiting', attempts = 0, error = null, engine_job_id = null, input_key = null, progress = null, started_at = null, finished_at = null where revision_id = $1 and status in ('failed','blocked','cancelled')", [revisionId]);
     await this.db.query("update revisions set build_state = 'active' where id = $1", [revisionId]);
+  }
+
+  /** Removes engine results that no step will ever collect, such as those of cancelled builds and deleted projects. */
+  async sweep(): Promise<number> {
+    let n = 0;
+    for (const e of ["eda", "cad", "firmware"] as const) {
+      const old = await this.spool.finishedBefore(e, Date.now() - 3_600_000);
+      if (!old.length) continue;
+      const live = new Set((await this.db.query("select engine_job_id from nodes where engine_job_id = any($1) and status in ('queued','running')", [old])).map((r) => r.engine_job_id as string));
+      for (const id of old) if (!live.has(id)) { await this.spool.discard(e, id); n++; }
+    }
+    return n;
   }
 
   async health(): Promise<Record<RemoteEngine, { alive: boolean; version: string | null }>> {

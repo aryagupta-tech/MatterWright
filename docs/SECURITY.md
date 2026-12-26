@@ -15,7 +15,8 @@ Private designs, accounts, the Sarvam key, the machine that runs the engines, an
 | A model invents a part, price or number | Parts and prices come from the catalog. Numbers not present in the request are dropped. Datasheet values must be found in the text of the page they cite, and a person confirms them | AI and catalog tests |
 | Simulated results used as proof | Origin is stored with the result and the gate ignores anything not live or physical | Gate tests, drill |
 | An agent releases or buys something | API keys cannot approve, record physical tests or order. Ordering needs a person, an approved quote and the typed word ORDER | API tests |
-| Someone runs up the AI bill | Budget per workspace, optional ceiling per day for the whole site, rate limits, cache by content | AI tests |
+| Someone runs up the AI bill | Budget per workspace, optional ceiling per day for the whole site, money set aside before each call so parallel calls cannot share it, sizes measured by the server and not taken from the caller, rate limits, cache by content | AI and API tests |
+| Someone fills the memory or the build queue | Small body limit, files read only after sign-in and few at a time, a time limit on requests, three builds at a time per workspace taken in turn, project and datasheet limits | API tests |
 | Cross-site requests | `SameSite=Lax`, HTTP-only cookie, origin check on every change | API tests |
 | Stolen database | Passwords use scrypt. Sessions and API keys are stored only as hashes | |
 | Password guessing | Limits per address and per account; the same work is done for unknown accounts | API tests |

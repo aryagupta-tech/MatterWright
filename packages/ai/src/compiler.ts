@@ -47,10 +47,18 @@ Reply: {"title":"Button box","summary":"A black box with two buttons and a dial.
 Request: "I need something tiny that shows how hot and humid my shop is, less than 1500 rupees, 8 cm wide at most"
 Reply: {"title":"Shop climate display","summary":"A tiny display for temperature and humidity.","features":[{"kind":"temperature","count":1,"optional":false,"quote":"shows how hot"},{"kind":"humidity","count":1,"optional":false,"quote":"humid"},{"kind":"display","count":1,"optional":false,"quote":"shows"}],"limits":[{"metric":"cost","value":1500,"unit":"INR","quote":"less than 1500 rupees"},{"metric":"width","value":8,"unit":"cm","quote":"8 cm wide at most"}],"controls":[],"look":{"style":null,"color":null,"quote":null},"priorities":{"cost":1,"size":2,"simplicity":0},"quantity":null,"unsupported":[]}`;
 
+/** True when the words are there to say what the user does not want: "no screen", "without any lights". */
+function isNegated(english: string, quote: string): boolean {
+  if (/^\s*(no|not|without)\b/i.test(quote)) return true;
+  const i = english.toLowerCase().indexOf(quote.toLowerCase());
+  return i > 0 && /\b(no|not|without|don't (want|need)( an?| any)?|except)\s+(\w+\s+)?$/i.test(english.slice(0, i));
+}
+const NO_SCREEN = /\b(no|without|don't (?:want|need)|do not (?:want|need))\s+(?:an?\s+|any\s+|the\s+)?(?:\w+\s+)?(displays?|screens?|oleds?)\b/i;
+
 /** Words the model may have skipped are added back from the text itself, so nothing the user said is lost. */
 export function crossCheck(english: string, x: Extraction): { extraction: Extraction; added: string[] } {
   const rules = extractOffline(english);
-  const negated = (quote: string) => /^\s*(no|not|without)\b/i.test(quote) || (() => { const i = english.toLowerCase().indexOf(quote.toLowerCase()); return i > 0 && /\b(no|not|without|don't want( a| any)?|except)\s+(\w+\s+)?$/i.test(english.slice(0, i)); })();
+  const negated = (quote: string) => isNegated(english, quote);
   // "No screen" is neither a screen nor a missing part. A count the model left out is read from the text.
   x = { ...x, unsupported: x.unsupported.filter((u) => !negated(u.quote)), features: x.features.filter((f) => f.count !== 0 && !negated(f.quote)).map((f) => ({ ...f, count: f.count ?? rules.features.find((r) => r.kind === f.kind)?.count ?? null })) };
   const features = rules.features.filter((f) => !x.features.some((g) => g.kind === f.kind) && !negated(f.quote) && f.kind !== "computer_control");
@@ -101,7 +109,7 @@ export function extractOffline(text: string): Extraction {
     // A counted phrase wins over an uncounted one, and a count never reaches across "with", "and" or another count.
     const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
     const m = new RegExp(`\\b(\\d+|${COUNTS})\\s+${between}\\b(?:${noun})\\b`, "i").exec(text) ?? new RegExp(`()${between}\\b(?:${noun})\\b`, "i").exec(text);
-    if (!m) return;
+    if (!m || isNegated(text, m[0].trim())) return;
     const n = m[1] ? (WORDS[m[1].toLowerCase()] ?? Number(m[1])) : null;
     features.push({ kind, count: n ?? (single ? 1 : null), optional: false, quote: m[0].trim() });
   };
@@ -247,6 +255,8 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   if (want.display) {
     if ((want.display.count ?? 1) > 1) unsupported.push({ need: "more than one display", quote: want.display.quote });
     req({ kind: "interface", statement: "A small OLED display", priority: want.display.optional ? "should" : "must", source: said(want.display, ""), metric: { name: "display_count", op: "==", value: 1, unit: "count" }, acceptance: ["fw.display"] });
+  } else if (envSensor && NO_SCREEN.test(english)) {
+    assumptions.push("No screen, as you asked. The readings are sent to the computer as text over USB.");
   } else if (envSensor) {
     display = true;
     assumptions.push("A small OLED display shows the readings, because you did not name another way to see them.");

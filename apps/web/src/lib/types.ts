@@ -17,7 +17,7 @@ export interface Provider { id: string; name: string; mode: "mock" | "manual" | 
 export interface Usage { byService: { service: string; model: string; calls: number; cached: number; cost_inr: number | string; failed: number }[] }
 export interface BenchNote { transcript: string; observation: string; value: number | null; note: string }
 export type KeyScope = "read" | "design" | "quote";
-export interface Member { id?: string; userId?: string; email: string | null; name?: string; role: Role }
+export interface Member { id: string; userId?: string; email: string | null; name?: string; role: Role }
 export interface ApiKeyView { id: string; name: string; scopes: string[]; createdAt?: string; lastUsedAt?: string | null; prefix?: string; key?: string }
 export interface Transcript { text: string; language: string; english: string }
 export interface Comparison {
