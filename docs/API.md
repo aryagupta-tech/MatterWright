@@ -11,18 +11,27 @@ Every mutating call accepts `Idempotency-Key`. Calls that build on a revision ta
 | `POST /auth/guest` | → `Me` (isolated workspace, expires) |
 | `POST /auth/logout` | → `204` |
 | `GET /me` | → `Me` |
+| `GET /usage` | → AI calls and cost of this workspace, by service |
+| `GET /status` | → engines, queue and counters |
+| `GET /healthz` (no `/api/v1`) | public → `{ok}` |
 | `GET /capabilities` | public → supported device classes, blocks, limits, tools, prohibited categories, languages, approval rules |
 | `GET /catalog/parts?q=` · `GET /catalog/parts/:id` | → `{parts: Part[]}` · `Part` |
+| `GET /catalog/parts/:id/alternatives` | → verified parts of the same kind |
+| `GET·POST /datasheets` · `GET /datasheets/:id` | multipart `file` (PDF, ≤12 pages), `partId?` → `DatasheetView` (status `reading`, then `review` or `failed`) |
+| `POST /datasheets/:id/facts/:fact/review` | `{decision: "confirmed" \| "rejected"}` → `DatasheetView` (signed-in people only) |
 | `GET /modules` | → `{modules}` |
 | `POST /voice/transcribe` | multipart `audio` (≤30 s) → `{text, language, english}` |
-| `POST /voice/speak` | `{text, language}` → `audio/wav`; `text` is English and is translated first when `language` is not `en-IN` |
+| `POST /voice/speak` | `{text, language}` → `audio/mpeg`; `text` is English and is translated first when `language` is not `en-IN` |
+| `POST /voice/note` | multipart `audio` → `{transcript, observation, value, note}` for a bench result |
 | `GET /projects` · `POST /projects` | → `{projects: ProjectCard[]}` · `{text, language?, channel?}` → `ProjectView` (stage `compiling`) |
-| `GET /projects/:id` | → `ProjectView` |
+| `GET /projects/:id` · `DELETE` | → `ProjectView` · `204` (owner) |
+| `POST /projects/:id/retry` | → `ProjectView`; reads the request again after a failure |
 | `GET /projects/:id/events` | Server-sent events, `data:` = `ProjectEvent` |
 | `POST /projects/:id/answers` | `{answers:[{questionId,value}]}` → `ProjectView` |
 | `POST /projects/:id/candidates/:candidateId/select` | → `RevisionView` (starts the build) |
 | `POST /projects/:id/messages` | `{text, language?}` → `{message: MessageView, proposal: ProposalView \| null}` |
 | `POST /projects/:id/proposals` | `{operations: Operation[], expectedHead}` → `ProposalView` (preview only) |
+| `GET /proposals/:id` | → `ProposalView` |
 | `POST /proposals/:id/accept` · `/reject` | `{expectedHead}` → `RevisionView` · `ProposalView` |
 | `POST /projects/:id/duplicate` | → `ProjectView` |
 | `GET·POST /projects/:id/members` | `{email, role}` → `{members}` |
@@ -37,7 +46,35 @@ Every mutating call accepts `Idempotency-Key`. Calls that build on a revision ta
 | `POST /prototypes/:id/results` | `{procedureId, value?, observation, pass?, instrument?, calibrationDue?, conditions}` → `PrototypeView` |
 | `POST /prototypes/:id/synthetic-run` | → `PrototypeView`; results are marked synthetic and never count |
 | `GET·POST /revisions/:id/quotes` | `{quantity, providerId}` → `{quotes}` · `QuoteView` |
+| `POST /quotes/:id/record` | the supplier's real answer, entered by a person → `QuoteView` |
 | `POST /quotes/:id/request` · `/approve` | → `QuoteView` |
 | `GET /projects/:id/orders` · `POST /quotes/:id/order` | `{confirm: "ORDER"}` → `OrderView` |
 | `POST /orders/:id/transition` | `{to, note}` → `OrderView` |
 | `GET·POST /keys` · `DELETE /keys/:id` | `{name, scopes}` → key shown once |
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| Any signed-in caller | 1200 requests a minute |
+| New projects | 20 per 10 minutes per workspace |
+| Chat messages | 30 a minute per workspace |
+| Builds started | 60 an hour per account, 20 for a guest |
+| Datasheets | 10 per 10 minutes per workspace |
+| Upload size | 12 MB, or 8 MB for a datasheet |
+
+Over a limit the answer is `429` with code `rate_limited`.
+
+## Example: an agent designs something
+
+Make a key in Settings, then:
+
+```sh
+H="authorization: Bearer $MW_KEY"; B=http://localhost:8787/api/v1
+P=$(curl -s -H "$H" -H 'content-type: application/json' -d '{"text":"A USB pad with 6 buttons and a knob"}' $B/projects | jq -r .id)
+curl -s -H "$H" $B/projects/$P | jq '.stage, .candidates[] | {id,name,feasible}?'   # until the stage is "choosing"
+curl -s -H "$H" -X POST $B/projects/$P/candidates/$CANDIDATE/select | jq '.id, .status'
+curl -s -H "$H" $B/revisions/$REVISION | jq '.level, .gate.blockers'
+```
+
+A key can design. It cannot change what was asked for, approve, record a physical test or order.

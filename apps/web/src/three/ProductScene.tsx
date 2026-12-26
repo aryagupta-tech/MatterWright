@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { call } from "../lib/api";
+import { DevicePlan } from "../components/DevicePlan";
 import { mm } from "../lib/format";
 import { disposeModel, indexModel, ownerOf, refOfNode, type Model } from "./model";
 import { buildSketch } from "./sketch";
@@ -292,7 +293,18 @@ function Rig({ box, angle, angleKey, spread, locked }: { box: THREE.Box3; angle:
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12} enablePan={false} enableZoom={!locked} minDistance={1.2} maxDistance={14} maxPolarAngle={Math.PI * 0.93} onStart={() => { goal.current = null; }} />;
 }
 
+let webgl: boolean | null = null;
+const canDraw3d = () => {
+  if (webgl === null) { const gl = document.createElement("canvas").getContext("webgl2"); webgl = !!gl; gl?.getExtension("WEBGL_lose_context")?.loseContext(); }
+  return webgl;
+};
+
 export default function ProductScene(props: SceneProps) {
+  if (canDraw3d()) return <Scene {...props} />;
+  return <div className={s.flat}><DevicePlan design={props.design} {...(props.selected === undefined ? {} : { selected: props.selected })} {...(props.onSelect ? { onSelect: props.onSelect } : {})} /><p className="muted small">This browser cannot show 3D, so this is the top view, to scale.</p></div>;
+}
+
+function Scene(props: SceneProps) {
   const ink = useInk();
   const { model, sketch } = useModel(props.design, props.glbUrl, props.onLoadError);
   const root = useMemo(() => {

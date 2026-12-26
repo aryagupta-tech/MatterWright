@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compile, extractOffline, isGrounded, parseAction } from "../src/index.ts";
+import { compile, extractOffline, isGrounded, parseAction, saysNumber } from "../src/index.ts";
 
 const count = (t: string, kind: string) => extractOffline(t).features.find((f) => f.kind === kind)?.count;
 test("counts are read across adjectives but not across clauses", () => {
@@ -27,4 +27,11 @@ test("mechanical keys are a requirement, not decoration", () => {
   const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
   const has = (t: string) => compile(t, extractOffline(t), env, {}).view.requirements.some((r) => r.metric?.name === "mechanical_keys");
   assert.ok(has("a macro pad with 6 mechanical keys")); assert.ok(!has("a pad with 6 keys"));
+});
+test("a limit needs its number in the quoted words", () => {
+  for (const [q, v] of [["under $45", 45], ["Rs. 2,500", 2500], ["fifty dollars", 50], ["a hundred and twenty mm", 120], ["two thousand five hundred rupees", 2500], ["below 60 dollars", 60], ["3k rupees", 3000]] as const) assert.ok(saysNumber(q, v), q);
+  for (const [q, v] of [["tiny screen", 1], ["plugged into USB", 0], ["under $45", 40], ["one button under fifty dollars", 51]] as const) assert.ok(!saysNumber(q, v), q);
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false }, text = "Show humidity on a tiny screen";
+  const x = { ...extractOffline(text), limits: [{ metric: "width" as const, value: 1, unit: "cm" as const, quote: "tiny screen" }] }, c = compile(text, x, env, {});
+  assert.deepEqual(c.device?.limits, {}); assert.match(c.dropped.join(), /not in the request/);
 });

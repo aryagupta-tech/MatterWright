@@ -62,11 +62,26 @@ export async function extract(english: string, gateway: SarvamGateway, scope: Sc
   const extraction = await gateway.structured({ name: "device_request", schema: Extraction, system: SYSTEM, user: `Request: ${JSON.stringify(english.slice(0, 3000))}\nReply:`, effort: null, maxTokens: 1200 }, scope);
   // Drop anything whose quote is not in the text first, so the cross-check can restore it from the real words.
   const features = extraction.features.filter((f, i, all) => isGrounded(english, f.quote) && EVIDENCE[f.kind].test(f.quote) && all.findIndex((g) => g.kind === f.kind) === i);
-  return { extraction: crossCheck(english, { ...extraction, features, limits: extraction.limits.filter((l) => isGrounded(english, l.quote)) }).extraction, method: "sarvam-105b" };
+  return { extraction: crossCheck(english, { ...extraction, features, limits: extraction.limits.filter((l) => isGrounded(english, l.quote) && saysNumber(l.quote, l.value)) }).extraction, method: "sarvam-105b" };
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}$₹.]+/gu, " ").trim();
 export const isGrounded = (text: string, quote: string | null): boolean => !!quote && norm(quote).length > 0 && norm(text).includes(norm(quote));
+
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** A limit counts only when its number is in the quoted words. "Tiny" is a wish, not a measurement. */
+export function saysNumber(quote: string, value: number): boolean {
+  const text = quote.toLowerCase().replace(/(\d),(?=\d)/g, "$1");
+  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*(k\b|thousand\b|hundred\b|lakh\b)?/g)) if (Number(m[1]) * ({ k: 1000, thousand: 1000, hundred: 100, lakh: 100_000 }[m[2] ?? ""] ?? 1) === value) return true;
+  let total = 0, part = 0, seen = false;
+  for (const w of text.split(/[^a-z]+/)) {
+    if (w in NUMBER_WORDS) { part += NUMBER_WORDS[w]!; seen = true; }
+    else if (w === "hundred") { part = (part || 1) * 100; seen = true; }
+    else if (w === "thousand") { total += (part || 1) * 1000; part = 0; seen = true; }
+    else if (seen && w && w !== "and") { if (total + part === value) return true; total = part = 0; seen = false; }
+  }
+  return seen && total + part === value;
+}
 
 /** The quoted words must actually be about the feature they are offered as evidence for. */
 const EVIDENCE: Record<Extraction["features"][number]["kind"], RegExp> = {
@@ -164,7 +179,7 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   const dropped: string[] = [];
   const grounded = <T extends { quote: string | null }>(items: T[], what: (t: T) => string): T[] => items.filter((i) => { const ok = isGrounded(english, i.quote); if (!ok) dropped.push(what(i)); return ok; });
   const features = grounded(x.features, (f) => `${f.kind}: no matching words in the request`);
-  const limits = grounded(x.limits, (l) => `${l.metric} limit: no matching words in the request`);
+  const limits = grounded(x.limits, (l) => `${l.metric} limit: no matching words in the request`).filter((l) => { const ok = saysNumber(l.quote, l.value); if (!ok) dropped.push(`${l.metric} limit of ${l.value}: that number is not in the request`); return ok; });
   const unsupported = grounded(x.unsupported, (u) => u.need).filter((u) => !(env.battery && /batter|recharg/i.test(u.need)));
   if (env.battery) unsupported.unshift({ need: "a built-in battery", quote: "battery" });
   const controls = grounded(x.controls, (c) => c.label);

@@ -1,0 +1,85 @@
+/**
+ * Browser test of the real studio against a running stack (`docker compose up`), with real engines.
+ * Uses the installed Google Chrome. MW_WEB points at another address; MW_CHROME at another browser.
+ */
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+
+const WEB = process.env.MW_WEB ?? "http://127.0.0.1:3000";
+let browser: Browser, ctx: BrowserContext, page: Page, project = "";
+const errors: string[] = [];
+
+before(async () => {
+  browser = await chromium.launch({ ...(process.env.MW_CHROME ? { executablePath: process.env.MW_CHROME } : { channel: "chrome" }), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+});
+after(async () => { await browser?.close(); });
+
+test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
+  await page.goto(WEB);
+  await page.fill("#brief", "A USB desk controller with 4 buttons, one knob and a small display");
+  await page.click("button:has-text('Design it')");
+  await page.locator("button:has-text('Build this')").first().click({ timeout: 60_000 });
+  await page.locator("header >> text=design checked").waitFor({ timeout: 180_000 });
+  project = page.url().split("?")[0]!;
+  assert.match(project, /\/p\//);
+});
+
+test("every view opens in both modes", { timeout: 120_000 }, async () => {
+  for (const mode of ["Creator", "Engineer"]) {
+    await page.goto(project);
+    await page.locator("nav[aria-label='Views of this project']").getByText(mode, { exact: true }).click();
+    const tabs = page.locator("nav[aria-label='Views of this project'] li button");
+    assert.equal(await tabs.count(), mode === "Engineer" ? 9 : 8);
+    for (const name of await tabs.allTextContents()) {
+      await tabs.getByText(name, { exact: true }).click();
+      await page.locator(`main section[aria-label="${name}"]`).waitFor();
+      await page.waitForTimeout(400);
+      assert.equal(await page.locator("text=/something went wrong/i").count(), 0, `${mode} ${name}`);
+    }
+  }
+});
+
+test("a change is previewed before anything happens, then applied", { timeout: 240_000 }, async () => {
+  await page.goto(project);
+  await page.fill("textarea[aria-label='Ask for a change']", "make it 6 buttons");
+  await page.click("button[aria-label='Send']");
+  const proposal = page.locator("section[aria-label='Proposed change']");
+  await proposal.waitFor({ timeout: 60_000 });
+  assert.match(await page.locator("header").first().innerText(), /Version 1/);
+  await proposal.locator(".btn-main").first().click();
+  await page.locator("header >> text=/Version 2.*design checked/i").waitFor({ timeout: 180_000 });
+});
+
+test("the work is private to its workspace", async () => {
+  const other = await browser.newContext(), p = await other.newPage();
+  await p.goto(project);
+  await p.locator("text=/do not have access|not here/i").first().waitFor({ timeout: 15_000 });
+  await other.close();
+});
+
+test("a prohibited request is refused with a reason", { timeout: 60_000 }, async () => {
+  await page.goto(WEB);
+  await page.fill("#brief", "A pocket stun gun with a safety switch");
+  await page.click("button:has-text('Design it')");
+  await page.waitForURL(/\/p\//);
+  await page.locator("main").getByText(/cannot|can't|not something|does not/i).first().waitFor({ timeout: 45_000 });
+  assert.equal(await page.locator("button:has-text('Build this')").count(), 0);
+});
+
+test("pages fit a phone screen", { timeout: 90_000 }, async () => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() }), p = await phone.newPage();
+  for (const path of ["/", "/library", "/parts", "/about", ...["product", "try", "keys", "electronics", "checks", "cost", "history", "make"].map((v) => `${new URL(project).pathname}?view=${v}`)]) {
+    await p.goto(WEB + path);
+    await p.waitForTimeout(1200);
+    if (process.env.MW_SHOTS) await p.screenshot({ path: `${process.env.MW_SHOTS}/phone${path.replace(/\W+/g, "-")}.png` });
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(over <= 1, `${path} is ${over} px too wide`);
+  }
+  await phone.close();
+});
+
+test("no script errors on the way", () => assert.deepEqual(errors, []));

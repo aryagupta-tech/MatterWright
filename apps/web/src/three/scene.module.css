@@ -5,3 +5,6 @@
 .size span { position: absolute; translate: -50% -50%; background: var(--stage-a); padding: 1px 5px; font-size: 0.9063rem; font-weight: 500; white-space: nowrap; color: var(--ink); }
 .size small { color: var(--ink-2); font-size: 0.75rem; }
 .callout span { position: absolute; translate: -2px -100%; background: var(--mark); color: var(--on-mark); border: 1px solid var(--on-mark); padding: 2px 8px; font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+
+.flat { height: 100%; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 32px; }
+.flat > :first-child { width: min(100%, 640px); }

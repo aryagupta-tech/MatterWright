@@ -50,6 +50,8 @@ describe("one design from request to order", () => {
     assert.equal((await bot.call("GET", `/revisions/${revId}`)).status, 200);
     assert.equal((await bot.call("POST", `/revisions/${revId}/approvals`, { statement: "I looked at all of it carefully", scope: "all" })).status, 403);
     assert.equal((await bot.call("POST", "/keys", { name: "x", scopes: ["read"] })).status, 403);
+    const head = (await bot.call("GET", `/projects/${projectId}`)).body.headRevisionId;
+    assert.equal((await bot.call("POST", `/projects/${projectId}/proposals`, { operations: [{ op: "set_requirement_value", requirementId: "R1", value: 1 }], expectedHead: head })).status, 403);
     const ro = (await ann.call("POST", "/keys", { name: "reader", scopes: ["read"] })).body;
     const reader = new Client(box); reader.key = ro.key;
     assert.equal((await reader.call("POST", `/projects/${projectId}/duplicate`)).status, 403);

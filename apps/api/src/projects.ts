@@ -205,6 +205,7 @@ export class Projects {
     const { row } = await this.access(actor, projectId, "edit");
     if (!row.head_revision_id) throw conflict("wrong_stage", "Choose a design first");
     if (row.head_revision_id !== expectedHead) throw conflict("stale_head", "The design changed since you opened it. Look at the latest version and try again.", { head: row.head_revision_id });
+    if (actor.via === "key" && operations.some((o) => o.op === "set_requirement_value")) throw forbidden("Only a signed-in person can change what was asked for");
     if (!operations.length || operations.length > 20) throw new ApiFailure(422, "bad_operations", "Send between 1 and 20 changes");
     const base = (await this.db.query("select design from revisions where id = $1", [expectedHead]))[0]!.design as Design;
     const p = preview(base, operations, this.catalog);
