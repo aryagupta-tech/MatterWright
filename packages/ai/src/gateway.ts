@@ -113,7 +113,9 @@ export class SarvamGateway {
         await this.hooks.cacheSet(key, service, r.value);
         return r.value;
       } catch (e) {
-        await this.hooks.record({ service, model, costInr: 0, cached: false, ok: false, latencyMs: Math.round(performance.now() - t), units: {}, requestId: null, error: (e as Error).message }, scope);
+        // An unusable answer was still paid for, and counts toward the budget.
+        const paid = e as { costInr?: number; units?: Record<string, number>; requestId?: string | null };
+        await this.hooks.record({ service, model, costInr: paid.costInr ?? 0, cached: false, ok: false, latencyMs: Math.round(performance.now() - t), units: paid.units ?? {}, requestId: paid.requestId ?? null, error: (e as Error).message }, scope);
         throw e;
       }
     })();
@@ -153,7 +155,7 @@ export class SarvamGateway {
         problem = ok.error.issues.slice(0, 4).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
         messages.push({ role: "assistant", content }, { role: "user", content: `That did not match the schema (${problem}). Send the corrected JSON only.` });
       }
-      throw new AiError("bad_output", `The model's answer could not be used: ${problem}`, true);
+      throw Object.assign(new AiError("bad_output", `The model's answer could not be used: ${problem}`, true), { costInr, units, requestId });
     });
   }
 
@@ -237,7 +239,7 @@ export class SarvamGateway {
   }
 
   /** Datasheet pages to Markdown blocks for the catalog review queue. */
-  async parseDocument(pdf: Uint8Array, name: string, pages: number, scope: Scope): Promise<unknown> {
+  async parseDocument(pdf: Uint8Array, name: string, pages: number, scope: Scope): Promise<{ page: number; text: string }[]> {
     return this.cached("document", "sarvam-vision-v1", { d: sha256Hex(pdf) }, scope, pages * PRICES.documentParsePerPage, async () => {
       const form = new FormData();
       form.set("file", new Blob([pdf as BlobPart], { type: "application/pdf" }), name);
@@ -250,7 +252,11 @@ export class SarvamGateway {
         const st = z.object({ status: z.string() }).loose().parse((await this.request(`/doc-ai/v1/job/${id}/status`, { method: "GET" }, 30_000)).body);
         if (st.status === "completed" || st.status === "partially_completed") {
           const res = await this.request(`/doc-ai/v1/job/${id}/results`, { method: "GET" }, 60_000);
-          return { value: { status: st.status, results: res.body }, costInr: pages * PRICES.documentParsePerPage, units: { pages }, requestId: job.job_id };
+          // Keep the text only. The reply also carries signed links to the uploaded file, which must not reach our cache.
+          const doc = DocResult.parse(res.body);
+          const value = doc.documents.flatMap((d) => d.pages.map((p) => ({ page: p.page_num, text: p.blocks.map((b) => b.text).join("\n") })));
+          const n = doc.usage?.pages_processed ?? pages;
+          return { value, costInr: n * PRICES.documentParsePerPage, units: { pages: n }, requestId: job.job_id };
         }
         if (st.status === "failed" || st.status === "rejected") throw new AiError("rejected", `Document AI could not read the file (${st.status})`);
       }
@@ -258,6 +264,8 @@ export class SarvamGateway {
     });
   }
 }
+
+const DocResult = z.object({ usage: z.object({ pages_processed: z.number() }).optional(), documents: z.array(z.object({ pages: z.array(z.object({ page_num: z.number(), blocks: z.array(z.object({ text: z.string().default("") })) })) })) });
 
 /** Drop keywords that only cost tokens or that constrained decoding may not support; Zod still enforces them. */
 function plainSchema(s: unknown): unknown {

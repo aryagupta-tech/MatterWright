@@ -40,7 +40,7 @@ export class Projects {
   async audit(actor: Actor, action: string, subject: string, detail: object = {}): Promise<void> {
     await this.db.query("insert into audit_log (org_id, actor, action, subject, detail) values ($1,$2,$3,$4,$5)", [actor.orgId, actor.via === "key" ? `key:${actor.keyId}` : actor.userId, action, subject, JSON.stringify(detail)]);
   }
-  private run(p: Promise<unknown>): void { const t = p.catch((e) => log("background_failed", { message: (e as Error).message }, "error")).finally(() => this.background.delete(t)); this.background.add(t); }
+  run(p: Promise<unknown>): void { const t = p.catch((e) => log("background_failed", { message: (e as Error).message }, "error")).finally(() => this.background.delete(t)); this.background.add(t); }
   private changed(id: string) { this.orch.emit(id, { type: "project", projectId: id }); }
 
   // ---- views --------------------------------------------------------------

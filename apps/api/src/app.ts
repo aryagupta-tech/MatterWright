@@ -1,4 +1,4 @@
-import { MODELS, PROHIBITED, SarvamGateway, TEXT_LANGUAGES, VOICE_LANGUAGES, AiError, isVoiceLanguage } from "@matterwright/ai";
+import { MODELS, PROHIBITED, SarvamGateway, TEXT_LANGUAGES, VOICE_LANGUAGES, AiError, isVoiceLanguage, readDatasheet, type DatasheetReading } from "@matterwright/ai";
 import { ENGINE_PROTOCOL, IR_VERSION, Operation, type Me, type Part, type ProjectEvent } from "@matterwright/ir";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -7,8 +7,8 @@ import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { actorFromKey, actorFromSession, createAccount, createKey, hashToken, login, openSession, type Actor, type Scope } from "./auth.ts";
-import type { Config } from "./config.ts";
-import type { Db } from "./db.ts";
+import { newId, type Config } from "./config.ts";
+import type { Db, Row } from "./db.ts";
 import { ApiFailure, forbidden, notFound } from "./errors.ts";
 import { Make, PROVIDERS } from "./make.ts";
 import { MODULES } from "./modules.ts";
@@ -160,6 +160,49 @@ export function createApp(d: Deps): Hono<Env> {
     const p = d.catalog.get(id(c));
     if (!p) throw notFound("part");
     return c.json({ parts: [...d.catalog.values()].filter((x) => x.category === p.category && x.id !== p.id && x.status === "VERIFIED"), note: "A swap is always previewed and checked again before it becomes part of a design." });
+  });
+
+  // ---- datasheets ---------------------------------------------------------
+  /** Reads a component datasheet for the review queue. Results never change the catalog by themselves. */
+  api.post("/datasheets", async (c) => {
+    const a = who(c);
+    if (!d.ai.live) throw new ApiFailure(503, "ai_offline", "Reading datasheets needs a Sarvam API key");
+    limit.take(`datasheet:${a.orgId}`, 10, 600_000);
+    const form = await c.req.formData(), f = form.get("file"), partId = form.get("partId");
+    if (!(f instanceof File) || f.size < 100) throw new ApiFailure(422, "no_file", "Choose a PDF file");
+    if (f.size > 8_000_000) throw new ApiFailure(413, "too_large", "Keep the PDF under 8 MB");
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (new TextDecoder("latin1").decode(bytes.subarray(0, 5)) !== "%PDF-") throw new ApiFailure(422, "not_pdf", "This file is not a PDF");
+    // An upper estimate for the budget check; the real charge uses the pages that were read.
+    const pages = (new TextDecoder("latin1").decode(bytes).match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length || 10;
+    if (pages > 12) throw new ApiFailure(422, "too_many_pages", `This file has ${pages} pages. Upload only the pages with electrical characteristics, at most 12.`);
+    const part = typeof partId === "string" && partId ? d.catalog.get(partId) : null;
+    if (part === undefined) throw notFound("part");
+    const did = newId("dsh"), sha = await d.store.put(bytes), name = f.name.replace(/[^\w .()-]/g, "_").slice(0, 120) || "datasheet.pdf";
+    await db.query("insert into datasheets (id, org_id, part_id, name, sha256, status, created_by) values ($1,$2,$3,$4,$5,'reading',$6)", [did, a.orgId, part?.id ?? null, name, sha, a.name]);
+    projects.run(readDatasheet(bytes, "datasheet.pdf", pages, part, d.ai, { orgId: a.orgId }).then(
+      (r) => db.query("update datasheets set status = 'review', result = $2 where id = $1", [did, JSON.stringify(r)]),
+      (e) => db.query("update datasheets set status = 'failed', error = $2 where id = $1", [did, e instanceof AiError ? e.message : "The file could not be read"]),
+    ));
+    await projects.audit(a, "datasheet.upload", did, { part: part?.id ?? null, sha256: sha });
+    return c.json(await sheet(a, did), 201);
+  });
+  const sheetView = (r: Row) => ({ id: r.id, partId: r.part_id, name: r.name, sha256: r.sha256, status: r.status, error: r.error, createdBy: r.created_by, createdAt: r.created_at, reading: r.result as DatasheetReading | null, note: "Reviewed values support a catalog change. They do not verify a part by themselves." });
+  const sheet = async (a: Actor, sid: string) => { const r = (await db.query("select * from datasheets where id = $1 and org_id = $2", [sid, a.orgId]))[0]; if (!r) throw notFound("datasheet"); return sheetView(r); };
+  api.get("/datasheets", async (c) => c.json({ datasheets: (await db.query("select * from datasheets where org_id = $1 order by created_at desc limit 50", [who(c).orgId])).map(sheetView) }));
+  api.get("/datasheets/:id", async (c) => c.json(await sheet(who(c), id(c))));
+  api.post("/datasheets/:id/facts/:fact/review", async (c) => {
+    const a = who(c), b = await json(c, z.object({ decision: z.enum(["confirmed", "rejected"]) }));
+    if (a.via !== "session" || a.role === "viewer") throw forbidden("Values have to be reviewed by a signed-in person");
+    await db.tx(async (t) => {
+      const r = (await t.query("select result from datasheets where id = $1 and org_id = $2 for update", [id(c), a.orgId]))[0];
+      const reading = r?.result as DatasheetReading | null | undefined, fact = reading?.facts.find((x) => x.id === id(c, "fact"));
+      if (!reading || !fact) throw notFound("value");
+      Object.assign(fact, { review: b.decision, reviewer: a.name, reviewedAt: new Date().toISOString() });
+      await t.query("update datasheets set result = $2 where id = $1", [id(c), JSON.stringify(reading)]);
+    });
+    await projects.audit(a, "datasheet.review", id(c), { fact: id(c, "fact"), decision: b.decision });
+    return c.json(await sheet(a, id(c)));
   });
 
   // ---- voice --------------------------------------------------------------
