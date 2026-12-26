@@ -22,7 +22,7 @@ Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackath
 5. **Change.** Ask by chat, voice or direct controls. You see what a change does to cost, size and files before you accept it, and only what depends on it is rebuilt.
 6. **Take it away.** Download a KiCad project, Gerbers, STEP, STL, UF2 firmware, source code and the evidence for every check.
 
-A checked design usually takes under half a minute.
+A checked design takes about a minute on the live site, and under half a minute on a laptop.
 
 ![Asking for a change in Tamil and seeing its effect before accepting](docs/media/x2-change.png)
 
