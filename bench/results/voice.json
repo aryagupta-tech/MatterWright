@@ -1,0 +1,42 @@
+{
+ "ran": "2026-12-26T14:48:21.859Z",
+ "note": "Synthetic speech, clean audio. Real voices in a room are harder.",
+ "spoken": "I want a desk controller with four buttons, one knob and a small screen.",
+ "cases": [
+  {
+   "language": "en-IN",
+   "heardAs": "en-IN",
+   "text": "I want a desk controller with 4 buttons, one knob and a small screen.",
+   "english": "I want a desk controller with 4 buttons, one knob and a small screen.",
+   "kept": true
+  },
+  {
+   "language": "hi-IN",
+   "heardAs": "hi-IN",
+   "text": "मुझे 4 बटन, एक खुंडी और एक छोटी स्क्रीन वाला एक डेस्क कंट्रोलर चाहिए।",
+   "english": "I need a desk controller with 4 buttons, a knob, and a small screen.",
+   "kept": true
+  },
+  {
+   "language": "ta-IN",
+   "heardAs": "ta-IN",
+   "text": "எனக்கு 4 பொத்தான்கள், ஒரு குமிழ் மற்றும் ஒரு சிறிய திரை கொண்ட ஒரு மேசையை கட்டுப்படுத்த வேண்டும்.",
+   "english": "I need to control a table with 4 buttons, a knob, and a small screen.",
+   "kept": true
+  },
+  {
+   "language": "bn-IN",
+   "heardAs": "bn-IN",
+   "text": "আমি 4টি বোতাম, একটি নব এবং একটি ছোট স্ক্রিন সহ একটি ডেস্ক কন্ট্রোলার চাই।",
+   "english": "I want a desk controller with 4 buttons, a knob, and a small screen.",
+   "kept": true
+  },
+  {
+   "language": "kn-IN",
+   "heardAs": "kn-IN",
+   "text": "ನನಗೆ ನಾಲ್ಕು ಗುಂಡಿಗಳು, ಒಂದು ನಾಬ್ ಮತ್ತು ಒಂದು ಸಣ್ಣ ಪರದೆ ಇರುವ ಡೆಸ್ಕ್ ಕಂಟ್ರೋಲರ್ ಬೇಕು.",
+   "english": "I need a desk controller with four buttons, a knob, and a small screen.",
+   "kept": true
+  }
+ ]
+}

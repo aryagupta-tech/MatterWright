@@ -234,10 +234,10 @@ export function createApp(d: Deps): Hono<Env> {
     const a = who(c), form = await c.req.formData(), f = form.get("audio");
     limit.take(`voice:${a.orgId}`, 30, 60_000);
     if (!(f instanceof Blob) || !f.size || f.size > 10_000_000) throw new ApiFailure(422, "no_audio", "No usable recording was received");
-    const r = await d.ai.dictate(new Uint8Array(await f.arrayBuffer()), f.type, 'Write one JSON object with keys "observation" (one short English sentence) and "value" (the measured number, or null if none was spoken). Never invent a number.', Math.min(30, Number(form.get("seconds")) || 15), { orgId: a.orgId });
-    let value: number | null = null, observation = r.text;
-    try { const o = JSON.parse((r.output ?? "").replace(/^```(json)?|```$/g, "")) as { value?: unknown; observation?: unknown }; if (typeof o.value === "number") value = o.value; if (typeof o.observation === "string") observation = o.observation; } catch { /* the plain text still stands */ }
-    return c.json({ transcript: r.text, observation, value, note: "Check the number before you save it." });
+    const r = await d.ai.dictate(new Uint8Array(await f.arrayBuffer()), f.type, 'Write one JSON object with key "value" (the measured number, or null if none was spoken). Never invent a number.', Math.min(30, Number(form.get("seconds")) || 15), { orgId: a.orgId });
+    let value: number | null = null;
+    try { const o = JSON.parse((r.output ?? "").replace(/^```(json)?|```$/g, "")) as { value?: unknown }; if (typeof o.value === "number") value = o.value; } catch { /* the plain text still stands */ }
+    return c.json({ transcript: r.text, observation: r.text, value, note: "Check the number before you save it." });
   });
 
   // ---- projects -----------------------------------------------------------

@@ -71,14 +71,15 @@ test("a prohibited request is refused with a reason", { timeout: 60_000 }, async
 });
 
 test("pages fit a phone screen", { timeout: 90_000 }, async () => {
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() }), p = await phone.newPage();
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() }), p = await phone.newPage(), wide: string[] = [];
   for (const path of ["/", "/library", "/parts", "/about", ...["product", "try", "keys", "electronics", "checks", "cost", "history", "make"].map((v) => `${new URL(project).pathname}?view=${v}`)]) {
     await p.goto(WEB + path);
     await p.waitForTimeout(1200);
     if (process.env.MW_SHOTS) await p.screenshot({ path: `${process.env.MW_SHOTS}/phone${path.replace(/\W+/g, "-")}.png` });
     const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    assert.ok(over <= 1, `${path} is ${over} px too wide`);
+    if (over > 1) wide.push(`${path} is ${over} px too wide`);
   }
+  assert.deepEqual(wide, []);
   await phone.close();
 });
 

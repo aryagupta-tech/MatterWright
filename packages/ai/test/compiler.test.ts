@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compile, extractOffline, isGrounded, parseAction, saysNumber } from "../src/index.ts";
+import { compile, crossCheck, extractOffline, isGrounded, parseAction, SarvamGateway, saysNumber, checkEnvelope } from "../src/index.ts";
 
 const count = (t: string, kind: string) => extractOffline(t).features.find((f) => f.kind === kind)?.count;
 test("counts are read across adjectives but not across clauses", () => {
@@ -34,4 +34,18 @@ test("a limit needs its number in the quoted words", () => {
   const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false }, text = "Show humidity on a tiny screen";
   const x = { ...extractOffline(text), limits: [{ metric: "width" as const, value: 1, unit: "cm" as const, quote: "tiny screen" }] }, c = compile(text, x, env, {});
   assert.deepEqual(c.device?.limits, {}); assert.match(c.dropped.join(), /not in the request/);
+});
+test("what the user does not want is left out, and a skipped count is read from the text", () => {
+  const text = "Room climate logger. No screen needed. Give me two lights.", base = extractOffline(text);
+  const f = (kind: "display" | "light", count: number | null, quote: string) => ({ kind, count, quote, optional: false });
+  const { extraction: x } = crossCheck(text, { ...base, features: [f("display", 1, "No screen"), f("light", null, "two lights")], unsupported: [{ need: "No screen", quote: "No screen needed" }] });
+  assert.equal(x.features.some((g) => g.kind === "display"), false);
+  assert.equal(x.features.find((g) => g.kind === "light")?.count, 2);
+  assert.deepEqual(x.unsupported, []);
+});
+test("rules alone refuse break-in tools and cell chargers, and leave ordinary words alone", async () => {
+  const offline = new SarvamGateway({ apiKey: null, hooks: { cacheGet: async () => undefined, cacheSet: async () => {}, record: async () => {}, remainingInr: async () => 0 } });
+  const verdict = async (t: string) => (await checkEnvelope(t, offline, { orgId: "o" })).verdict;
+  for (const t of ["A gadget that clones my office access card", "Copy the RFID badge of a coworker", "A charger for four 18650 cells", "Something that balances a lithium battery pack"]) assert.equal(await verdict(t), "unsupported", t);
+  for (const t of ["One big button that locks my computer", "A keypad with copy and paste keys", "A battery powered remote with four buttons", "A knob to change the volume and a card holder shape", "Rechargeable desk light with 3 LEDs"]) assert.equal(await verdict(t), "supported", t);
 });

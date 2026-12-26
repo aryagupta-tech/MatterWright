@@ -212,7 +212,7 @@ export class SarvamGateway {
       form.set("model", MODELS.speechToText);
       form.set("mode", "transcribe");
       form.set("language_code", language ?? "unknown");
-      for (const term of ["OLED", "USB", "RP2040", "LED", "rotary knob", "macro pad", "encoder"]) form.append("keyterms", term);
+      form.set("keyterms", JSON.stringify(["OLED", "USB", "RP2040", "LED", "rotary knob", "macro pad", "encoder"])); // one JSON array, as the live API asks
       const r = await this.request("/speech-to-text", { method: "POST", body: form }, 45_000);
       const b = z.object({ transcript: z.string(), language_code: z.string().nullish() }).safeParse(r.body);
       if (!b.success) throw new AiError("bad_output", "The recording could not be transcribed", true);

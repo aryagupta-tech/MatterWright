@@ -50,7 +50,9 @@ Reply: {"title":"Shop climate display","summary":"A tiny display for temperature
 /** Words the model may have skipped are added back from the text itself, so nothing the user said is lost. */
 export function crossCheck(english: string, x: Extraction): { extraction: Extraction; added: string[] } {
   const rules = extractOffline(english);
-  const negated = (quote: string) => { const i = english.toLowerCase().indexOf(quote.toLowerCase()); return i > 0 && /\b(no|not|without|don't want( a| any)?|except)\s+(\w+\s+)?$/i.test(english.slice(0, i)); };
+  const negated = (quote: string) => /^\s*(no|not|without)\b/i.test(quote) || (() => { const i = english.toLowerCase().indexOf(quote.toLowerCase()); return i > 0 && /\b(no|not|without|don't want( a| any)?|except)\s+(\w+\s+)?$/i.test(english.slice(0, i)); })();
+  // "No screen" is neither a screen nor a missing part. A count the model left out is read from the text.
+  x = { ...x, unsupported: x.unsupported.filter((u) => !negated(u.quote)), features: x.features.filter((f) => f.count !== 0 && !negated(f.quote)).map((f) => ({ ...f, count: f.count ?? rules.features.find((r) => r.kind === f.kind)?.count ?? null })) };
   const features = rules.features.filter((f) => !x.features.some((g) => g.kind === f.kind) && !negated(f.quote) && f.kind !== "computer_control");
   const limits = rules.limits.filter((l) => !x.limits.some((m) => m.metric === l.metric));
   const unsupported = rules.unsupported.filter((u) => !negated(u.quote) && !x.unsupported.some((v) => v.need.toLowerCase().includes(u.need) || v.quote.toLowerCase().includes(u.need)));
