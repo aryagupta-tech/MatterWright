@@ -61,12 +61,18 @@ export async function extract(english: string, gateway: SarvamGateway, scope: Sc
   if (!gateway.live) return { extraction: extractOffline(english), method: "offline-rules" };
   const extraction = await gateway.structured({ name: "device_request", schema: Extraction, system: SYSTEM, user: `Request: ${JSON.stringify(english.slice(0, 3000))}\nReply:`, effort: null, maxTokens: 1200 }, scope);
   // Drop anything whose quote is not in the text first, so the cross-check can restore it from the real words.
-  const features = extraction.features.filter((f, i, all) => isGrounded(english, f.quote) && all.findIndex((g) => g.kind === f.kind) === i);
+  const features = extraction.features.filter((f, i, all) => isGrounded(english, f.quote) && EVIDENCE[f.kind].test(f.quote) && all.findIndex((g) => g.kind === f.kind) === i);
   return { extraction: crossCheck(english, { ...extraction, features, limits: extraction.limits.filter((l) => isGrounded(english, l.quote)) }).extraction, method: "sarvam-105b" };
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}$₹.]+/gu, " ").trim();
 export const isGrounded = (text: string, quote: string | null): boolean => !!quote && norm(quote).length > 0 && norm(text).includes(norm(quote));
+
+/** The quoted words must actually be about the feature they are offered as evidence for. */
+const EVIDENCE: Record<Extraction["features"][number]["kind"], RegExp> = {
+  button: /button|key|switch|pad/i, knob: /knob|dial|encoder|wheel|rotat|rotary/i, display: /display|screen|oled|show|monitor|read/i, light: /light|led|lamp|glow|illuminat/i,
+  temperature: /temperature|climate|hot|warm|cold|cool|heat|degree|thermo/i, humidity: /humid|climate|moist|damp|dry/i, computer_control: /./,
+};
 
 const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, single: 1, two: 2, both: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
@@ -275,7 +281,7 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   }
 
   const view: SpecView = {
-    title: cleanTitle(x.title), summary: x.summary.slice(0, 240), requirements, assumptions, conflicts,
+    title: cleanTitle(x.title), summary: x.summary.slice(0, 240), requirements: env.verdict === "unsupported" ? [] : requirements, assumptions, conflicts,
     unsupported: unsupported.map((u) => { const alt = alternatives.find(([re]) => re.test(u.need))?.[1]; return { message: u.need, ...(alt ? { alternative: alt } : {}) }; }),
     envelope: { verdict: env.verdict, reasons: env.reasons, decidedBy: env.decidedBy },
   };

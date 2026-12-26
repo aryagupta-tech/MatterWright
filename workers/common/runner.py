@@ -177,10 +177,20 @@ def recover() -> None:
         print(json.dumps({"event": "requeued", "job": work.name, "attempt": attempts + 1}), flush=True)
 
 
+def identity(module: str) -> str:
+    """Digest of everything under the app directory: a changed engine invalidates cached results by itself."""
+    h = hashlib.sha256(os.environ.get("MW_TOOLCHAIN", "").encode())
+    root = Path(__file__).resolve().parent
+    for p in sorted(q for q in root.rglob("*") if q.is_file() and "__pycache__" not in q.parts and "tests" not in q.parts):
+        h.update(str(p.relative_to(root)).encode() + b"\0" + sha256(p).encode())
+    return f"{module}@{h.hexdigest()[:16]}"
+
+
 def main() -> None:
     module = sys.argv[1]
     for d in ("in", "work", "out", "cancel", "tmp"):
         (SPOOL / d).mkdir(parents=True, exist_ok=True)
+    write_json(SPOOL / "engine.json", {"engine": module, "version": identity(module), "startedAt": now()})
     recover()
     stop = False
 

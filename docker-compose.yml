@@ -1,0 +1,129 @@
+# Complete local stack: docker compose up --build
+# The credentials below only protect services on private container networks of a
+# local machine. Set your own for any other deployment (docs/DEPLOYMENT.md).
+name: matterwright
+
+x-engine: &engine
+  # No network at all. An engine sees one spool volume and nothing else.
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 5s
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: matterwright
+      POSTGRES_PASSWORD: ${MW_DB_PASSWORD:-local-only-db}
+      POSTGRES_DB: matterwright
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30", "-c", "work_mem=4MB"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    networks: [backend]
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matterwright"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  objects:
+    image: versity/versitygw:v1.12.0
+    command: ["--port", ":7070", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: ${MW_S3_KEY:-matterwright}
+      ROOT_SECRET_KEY: ${MW_S3_SECRET:-local-only-objects}
+    volumes: ["objects:/data"]
+    networks: [backend]
+    mem_limit: 128m
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: matterwright/api
+    environment:
+      DATABASE_URL: postgres://matterwright:${MW_DB_PASSWORD:-local-only-db}@db:5432/matterwright
+      S3_ENDPOINT: http://objects:7070
+      S3_ACCESS_KEY_ID: ${MW_S3_KEY:-matterwright}
+      S3_SECRET_ACCESS_KEY: ${MW_S3_SECRET:-local-only-objects}
+      # Empty means a clearly labelled offline mode.
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      MW_OFFLINE: ${MW_OFFLINE:-}
+      MW_ALLOWED_ORIGINS: ${MW_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      MW_COOKIE_SECURE: ${MW_COOKIE_SECURE:-}
+    volumes:
+      - spool-eda:/spool/eda
+      - spool-cad:/spool/cad
+      - spool-firmware:/spool/firmware
+    networks: [backend, edge]
+    ports: ["127.0.0.1:8787:8787"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db: { condition: service_healthy }
+      objects: { condition: service_started }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: matterwright/web
+    environment:
+      MW_API_URL: http://api:8787
+    networks: [edge]
+    ports: ["127.0.0.1:3000:3000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    restart: unless-stopped
+    init: true
+    depends_on:
+      api: { condition: service_healthy }
+
+  engine-eda:
+    <<: *engine
+    build: { context: workers, dockerfile: eda/Dockerfile }
+    image: matterwright/engine-eda
+    volumes: ["spool-eda:/spool"]
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    mem_limit: 1600m
+    cpus: 3
+    pids_limit: 256
+
+  engine-cad:
+    <<: *engine
+    build: { context: workers, dockerfile: cad/Dockerfile }
+    image: matterwright/engine-cad
+    volumes: ["spool-cad:/spool"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    mem_limit: 1400m
+    cpus: 2
+    pids_limit: 128
+
+  engine-firmware:
+    <<: *engine
+    build: { context: ., dockerfile: workers/firmware/Dockerfile }
+    image: matterwright/engine-firmware
+    volumes: ["spool-firmware:/spool"]
+    tmpfs: ["/tmp:size=512m,mode=1777,exec"]
+    mem_limit: 1400m
+    cpus: 3
+    pids_limit: 256
+
+networks:
+  backend: { internal: true }
+  edge: {}
+
+volumes:
+  db:
+  objects:
+  spool-eda:
+  spool-cad:
+  spool-firmware:

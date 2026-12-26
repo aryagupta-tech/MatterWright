@@ -1,0 +1,10 @@
+/** Reviewed building blocks the synthesizer composes. Verifying a module never verifies a whole device. */
+export const MODULES = [
+  { id: "mw/rp2040-module", version: 1, name: "Controller and USB", kind: "controller", provides: ["3.3 V rail", "USB device", "GPIO"], requires: [], license: "MIT", owner: "MatterWright", constraints: ["Uses a finished module, so USB, flash and regulator are the module maker's design"], checks: ["elec.power_budget", "fw.boot"] },
+  { id: "mw/button-direct", version: 1, name: "Button on its own pin", kind: "button", provides: ["press event"], requires: ["1 GPIO each"], license: "MIT", owner: "MatterWright", constraints: ["Internal pull-up", "Software debounce"], checks: ["fw.buttons", "sim.button_settle"] },
+  { id: "mw/encoder-ec11", version: 1, name: "Rotary knob with push", kind: "encoder", provides: ["turn and press events"], requires: ["3 GPIO"], license: "MIT", owner: "MatterWright", constraints: ["Internal pull-ups"], checks: ["fw.encoder"] },
+  { id: "mw/oled-i2c", version: 1, name: "Small OLED display", kind: "display", provides: ["128 × 64 pixels"], requires: ["I2C bus", "3.3 V"], license: "MIT", owner: "MatterWright", constraints: ["Module on a pin header"], checks: ["elec.i2c", "fw.display", "mech.openings"] },
+  { id: "mw/sht4x", version: 1, name: "Temperature and humidity", kind: "env-sensor", provides: ["temperature", "relative humidity"], requires: ["I2C bus", "3.3 V"], license: "MIT", owner: "MatterWright", constraints: ["Local decoupling", "Accuracy depends on placement and airflow"], checks: ["fw.sensor"] },
+  { id: "mw/i2c-pullups", version: 1, name: "I2C pull-ups", kind: "i2c-bus", provides: ["I2C bus bias"], requires: ["3.3 V"], license: "MIT", owner: "MatterWright", constraints: [], checks: ["sim.i2c_rise"] },
+  { id: "mw/led-gpio", version: 1, name: "Light with series resistor", kind: "led", provides: ["light"], requires: ["1 GPIO each"], license: "MIT", owner: "MatterWright", constraints: ["Current limited by resistor"], checks: ["sim.led_current", "fw.leds"] },
+];
