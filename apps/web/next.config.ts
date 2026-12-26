@@ -19,7 +19,7 @@ const config: NextConfig = {
       { key: "referrer-policy", value: "strict-origin-when-cross-origin" },
       { key: "permissions-policy", value: "camera=(), geolocation=(), microphone=(self)" },
       { key: "content-security-policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
-    ] }];
+    ] }, { source: "/devices/:file*", headers: [{ key: "cache-control", value: "public, max-age=86400" }] }];
   },
   devIndicators: false,
   agentRules: false,

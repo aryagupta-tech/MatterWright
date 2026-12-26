@@ -11,7 +11,7 @@
 .safety { font-size: var(--t-sm); font-weight: 500; padding: 2px 8px; background: var(--mark); color: var(--on-mark); }
 .lab > section:last-child, .orders > section { display: grid; gap: 14px; }
 .protos { display: flex; flex-wrap: wrap; gap: 8px; }
-.protos button { display: grid; text-align: left; padding: 9px 13px; border: 1px solid var(--line-2); border-radius: 3px; background: none; }
+.protos button { display: grid; text-align: left; padding: 9px 13px; border: 1px solid var(--line-2); border-radius: var(--r); background: none; }
 .protos button:hover { border-color: var(--ink); }
 .protos button[aria-pressed="true"] { border-color: var(--ink); background: var(--sheet); box-shadow: inset 4px 0 var(--mark); }
 .add { display: flex; gap: 8px; align-items: end; }

@@ -23,6 +23,7 @@ const P = {
   talk: "M2 2.5h12v8H7l-3 3v-3H2z",
   adjust: "M2 4.5h6M12 4.5h2M2 11.5h2M8 11.5h6M10 2.5v4M6 9.5v4",
   check: "M3 8.5l3.5 3.5L13 4.5",
+  layers: "M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3",
   copy: "M5.5 5.5v-3h8v8h-3M2.5 5.5h8v8h-8z",
 } as const;
 export type IconName = keyof typeof P;

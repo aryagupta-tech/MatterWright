@@ -18,6 +18,20 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
+test("the start page shows a real device that opens up, changes colour and follows the example", { timeout: 60_000 }, async () => {
+  await page.goto(WEB);
+  const piece = page.locator("figure");
+  await piece.locator("[data-ready]").waitFor({ timeout: 45_000 });
+  await piece.locator("input[type=range]").fill("1");
+  assert.equal(await piece.locator("output").textContent(), "100%");
+  await piece.locator("button[aria-label='Slate and yellow']").click();
+  await piece.getByText("Reset").click();
+  assert.equal(await piece.locator("output").textContent(), "0%");
+  await page.locator("section[aria-labelledby=ex] li button").nth(3).click();
+  await piece.getByText("Macro pad").waitFor();
+  assert.match(await page.inputValue("#brief"), /six keys/);
+});
+
 test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   await page.goto(WEB);
   await page.fill("#brief", "A USB desk controller with 4 buttons, one knob and a small display");

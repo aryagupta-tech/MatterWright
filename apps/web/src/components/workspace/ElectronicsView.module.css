@@ -1,22 +1,22 @@
 .view { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .pick { position: absolute; z-index: 5; left: 14px; top: 14px; }
 .none { flex: 1; display: grid; place-items: center; padding: 24px; }
-.frame { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #f7f9fa; cursor: grab; touch-action: none; }
+.frame { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(circle, #0f23331f 1px, transparent 1.3px) center / 20px 20px, #f7f9fa; cursor: grab; touch-action: none; }
 .frame:active { cursor: grabbing; }
 .frame:focus-visible { outline-offset: -3px; outline-color: #0f2333; }
 .frame .none { position: absolute; inset: 0; color: #435a6c; }
-.host { position: absolute; inset: 64px 28px 20px; transform-origin: -28px -64px; }
+.host { position: absolute; inset: 64px 28px 92px; transform-origin: -28px -64px; }
 .host svg { width: 100%; height: 100%; overflow: visible; }
 .host :global([data-ref]) { cursor: pointer; }
 .host :global([data-ref][data-on]) { filter: drop-shadow(0 0 0.6px #0f2333) drop-shadow(0 0 1.6px #f2bd00) drop-shadow(0 0 1.6px #f2bd00); }
-.bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 58px; border-top: 1px solid var(--line); background: var(--film); }
-.zoom { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: 3px; background: var(--sheet); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 7px 10px; min-height: 58px; position: absolute; left: 14px; right: 14px; bottom: 14px; }
+.zoom { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); overflow: hidden; flex: none; }
 .zoom button { width: 34px; height: 32px; display: grid; place-items: center; border: 0; background: none; }
 .zoom button:hover { background: var(--well); }
 .zoom button:focus-visible { outline-offset: -3px; }
 .zoom output { width: 50px; text-align: center; font-size: var(--t-sm); }
 .layers { display: flex; gap: 5px; overflow-x: auto; flex: 1; scrollbar-width: none; }
-.layers button { flex: none; padding: 3px 9px; min-height: 30px; border: 1px solid var(--line-2); border-radius: 3px; background: none; color: var(--ink-2); font-size: var(--t-xs); text-decoration: line-through; }
-.layers button[aria-pressed="true"] { background: var(--sheet); border-color: var(--ink); color: var(--ink); text-decoration: none; }
+.layers button { flex: none; padding: 3px 9px; min-height: 30px; border: 1px solid var(--line-2); border-radius: var(--r); background: none; color: var(--ink-2); font-size: var(--t-xs); text-decoration: line-through; }
+.layers button[aria-pressed="true"] { background: var(--well); border-color: var(--line-2); color: var(--ink); text-decoration: none; }
 .dl { margin-left: auto; }
 @media (max-width: 860px) { .dl { display: none !important; } .zoom button { width: 40px; height: 40px; } .layers button { min-height: 40px; } }

@@ -110,7 +110,7 @@ function Drawing({ art, what }: { art: ArtifactView; what: Sheet }) {
         {!parsed && <div className={s.none} role="status"><p className="row"><Spinner /> Opening the drawing</p></div>}
         <div ref={host} className={`${s.host} ${what === "schematic" ? s.paper : ""}`} />
       </div>
-      <div className={s.bar}>
+      <div className={`dock ${s.bar}`}>
         <div className={s.zoom}><button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.4, undefined, undefined, true)}><Icon name="minus" /></button><output className="dim">{Math.round(zoom * 100)}%</output><button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.4, undefined, undefined, true)}><Icon name="plus" /></button><button type="button" aria-label="Fit to view" onClick={fit}><Icon name="fit" /></button></div>
         {parsed && parsed.layers.length > 1 && what !== "schematic" && <div className={s.layers} role="group" aria-label="Layers">{parsed.layers.map((l) => <button key={l} type="button" aria-pressed={!hidden.has(l)} onClick={() => setHidden((h) => { const n = new Set(h); if (!n.delete(l)) n.add(l); return n; })}>{layerName(l)}</button>)}</div>}
         <a className={`btn btn-sm ${s.dl}`} href={art.url} download={art.name}><Icon name="download" /> Drawing</a>

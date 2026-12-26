@@ -10,6 +10,7 @@ import { Segmented, Slider, Spinner, Stepper, Trouble } from "../ui";
 import { BuildList } from "./BuildList";
 import { useWorkspace } from "./context";
 import { ProposalPanel } from "./Proposal";
+import { PALETTES } from "../../lib/palettes";
 import s from "./Inspector.module.css";
 
 export function Inspector() {
@@ -50,15 +51,6 @@ export function DraftBar() {
 
 const count = (d: Design, category: string) => d.components.filter((c) => d.parts[c.partId]?.category === category).length;
 const find = <K extends Operation["op"]>(draft: Operation[], op: K) => draft.find((o): o is Extract<Operation, { op: K }> => o.op === op);
-
-export const PALETTES: { name: string; color: Design["mechanical"]["color"] }[] = [
-  { name: "Chalk and coral", color: { body: "#e9e5da", base: "#2a2b2e", accent: "#e4572e" } },
-  { name: "Slate and yellow", color: { body: "#4a5661", base: "#20262b", accent: "#ffc21a" } },
-  { name: "Fog and ink", color: { body: "#cfd8dc", base: "#1c2f42", accent: "#2f7fb8" } },
-  { name: "Leaf and sand", color: { body: "#6c8f74", base: "#2c3a30", accent: "#f0d9a4" } },
-  { name: "Brick and cream", color: { body: "#a5523d", base: "#33211d", accent: "#f3e6cf" } },
-  { name: "All black", color: { body: "#25282b", base: "#17191b", accent: "#d9dcde" } },
-];
 
 function Controls() {
   const w = useWorkspace(), d = w.design, m = w.shown.mechanical, off = !w.editable;

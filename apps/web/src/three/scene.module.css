@@ -1,4 +1,6 @@
-.scene { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, var(--stage-a), var(--stage-b)); }
+.scene { position: absolute; inset: 0; background: radial-gradient(circle, var(--dot) 1px, transparent 1.3px) center / 20px 20px, radial-gradient(ellipse at 50% 42%, var(--stage-a), var(--stage-b)); }
+.bare { background: none; }
+.bare canvas { touch-action: pan-y !important; }
 .scene canvas { touch-action: none; }
 .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .tags > div { position: absolute; left: 0; top: 0; visibility: hidden; }

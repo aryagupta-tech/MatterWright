@@ -46,7 +46,7 @@ export function ProductView() {
         {(["corner", "top", "front"] as const).map((a) => <button key={a} type="button" onClick={() => setAngle([a, angle[1] + 1])} aria-pressed={angle[0] === a}>{{ corner: "Corner", top: "Top", front: "Front" }[a]}</button>)}
       </div>
 
-      <div className={s.tools}>
+      <div className={`dock ${s.tools}`}>
         <div className={s.explode}><Slider label="Take apart" value={explode} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={setExplode} /></div>
         <button type="button" className={s.toggle} aria-pressed={xray} onClick={() => setXray(!xray)}><Icon name="eye" /> See through</button>
         <button type="button" className={s.toggle} aria-pressed={sizes} onClick={() => setSizes(!sizes)}><Icon name="dim" /> Sizes</button>

@@ -10,10 +10,10 @@
 .diff li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .diff li > span:first-child::first-letter { text-transform: uppercase; }
 .diff code { display: block; color: var(--ink-2); }
-.swatch { display: inline-block; width: 26px; height: 16px; border: 1px solid var(--ink); border-radius: 2px; vertical-align: -3px; }
+.swatch { display: inline-block; width: 26px; height: 16px; border: 1px solid var(--ink); border-radius: var(--r-s); vertical-align: -3px; }
 .effects li { padding: 7px 0; border-bottom: 1px solid var(--line); }
 .impact { display: grid; gap: 6px; font-size: var(--t-sm); }
-.count { display: inline-block; min-width: 22px; text-align: center; border: 1px solid currentColor; border-radius: 2px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.count { display: inline-block; min-width: 22px; text-align: center; border: 1px solid currentColor; border-radius: var(--r-s); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .outline svg { width: 100%; max-height: 170px; }
 .outline svg * { vector-effect: non-scaling-stroke; }
 .after { fill: var(--mark); stroke: var(--ink); stroke-width: 1.5; }

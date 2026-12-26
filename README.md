@@ -2,7 +2,7 @@
 
 Say what you want in your own language. Get a circuit board, a case and working firmware, checked by real engineering tools, and press its buttons in the browser.
 
-![The studio running a design's compiled firmware in the browser](docs/media/x1-try-it.png)
+![The start page, with a finished desk controller taken apart beside the question](docs/media/start.png)
 
 **Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
 
@@ -23,6 +23,8 @@ Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackath
 6. **Take it away.** Download a KiCad project, Gerbers, STEP, STL, UF2 firmware, source code and the evidence for every check.
 
 A checked design takes about a minute on the live site, and under half a minute on a laptop.
+
+![The studio running a design's compiled firmware in the browser](docs/media/x1-try-it.png)
 
 ![Asking for a change in Tamil and seeing its effect before accepting](docs/media/x2-change.png)
 
@@ -79,7 +81,7 @@ Measured on 26 December 2026 with the real engines and live Sarvam models:
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Failure drills](bench/results/drills.json) | 12 of 12: killed engines, restarted server, thin walls, unconfirmed parts, faked tests, other people's projects |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 143 of 143, plus 8 of 8 in a real browser |
+| Automated tests | 143 of 143, plus 9 of 9 in a real browser |
 
 ## How it is built
 

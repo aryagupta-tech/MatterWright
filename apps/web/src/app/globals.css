@@ -22,7 +22,11 @@
   --mark-wash: #fff6cf;
   --stage-a: #eef2f4;
   --stage-b: #d8e1e6;
-  --shadow: 0 1px 0 var(--ink);
+  --dot: #0f233326;
+  --lift: 0 1px 2px #0f23330d, 0 12px 30px -14px #0f233338;
+  --r-s: 5px;
+  --r: 9px;
+  --r-l: 16px;
 
   --sans: var(--f-latin), var(--f-deva), var(--f-beng), var(--f-taml), var(--f-telu), var(--f-knda), var(--f-mlym), var(--f-gujr), var(--f-guru), var(--f-orya), var(--f-olck), var(--f-mtei), var(--f-urdu), "Noto Sans", system-ui, sans-serif;
   --mono: var(--f-mono), ui-monospace, "SF Mono", Menlo, monospace;
@@ -39,13 +43,13 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --film: #0c1f30; --sheet: #12293d; --well: #0a1a29; --ink: #e8f1f7; --ink-2: #a9bfcf; --ink-3: #8fa7b9; --line: #2b4860; --line-2: #56758d;
-    --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a;
+    --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --film: #0c1f30; --sheet: #12293d; --well: #0a1a29; --ink: #e8f1f7; --ink-2: #a9bfcf; --ink-3: #8fa7b9; --line: #2b4860; --line-2: #56758d;
-  --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a;
+  --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -88,12 +92,12 @@ svg { display: block; flex: none; }
 .grow { flex: 1; min-width: 0; }
 
 /* Buttons are keys: an ink outline, and a one pixel drop when pressed. */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--sheet); color: var(--ink); font-weight: 500; line-height: 1.2; text-decoration: none; transition: background 0.12s, transform 0.08s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-weight: 500; line-height: 1.2; text-decoration: none; transition: background 0.12s, transform 0.08s; }
 .btn:hover:not(:disabled) { background: var(--well); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { border-color: var(--line-2); color: var(--ink-3); background: transparent; }
-.btn-main { background: var(--mark); border-color: var(--on-mark); color: var(--on-mark); font-weight: 600; }
-.btn-main:hover:not(:disabled) { background: var(--mark-deep); }
+.btn-main:not(:disabled) { background: var(--mark); border-color: var(--on-mark); color: var(--on-mark); font-weight: 600; box-shadow: inset 0 1px 0 #ffffff80, 0 2px 0 #0f233322; }
+.btn-main:hover:not(:disabled), .btn-main:not(:disabled):hover { background: var(--mark-deep); }
 .btn-quiet { border-color: transparent; background: transparent; }
 .btn-sm { min-height: 32px; padding: 4px 10px; font-size: var(--t-sm); }
 .btn-icon { width: 40px; padding: 0; }
@@ -101,7 +105,7 @@ svg { display: block; flex: none; }
 .link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .link:hover { text-decoration-thickness: 2px; }
 
-.input { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--sheet); }
+.input { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--sheet); }
 .input:hover { border-color: var(--ink-2); }
 .input:focus { outline: 2px solid var(--ink); outline-offset: -1px; border-color: var(--ink); }
 .input::placeholder { color: var(--ink-3); opacity: 1; }
@@ -111,7 +115,7 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
 .field > span:first-child, .field > label { font-size: var(--t-sm); font-weight: 500; }
 .hint { font-size: var(--t-xs); color: var(--ink-2); }
 
-.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 3px; background: var(--sheet); overflow: hidden; }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r); background: var(--sheet); overflow: hidden; }
 .seg button { border: 0; background: none; padding: 5px 11px; min-height: 32px; font-size: var(--t-sm); border-left: 1px solid var(--line); }
 .seg button:first-child { border-left: 0; }
 .seg button:hover:not([aria-checked="true"]):not([aria-pressed="true"]):not(:disabled) { background: var(--well); }
@@ -122,21 +126,31 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
 
 /* A slider is a ruler with a marker. */
 .slider { appearance: none; width: 100%; height: 28px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px calc((100% - 1px) / 10)) center / 100% 9px no-repeat; }
-.slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 22px; border: 1px solid var(--on-mark); border-radius: 2px; background: var(--mark); cursor: grab; }
-.slider::-moz-range-thumb { width: 12px; height: 20px; border: 1px solid var(--on-mark); border-radius: 2px; background: var(--mark); cursor: grab; }
+.slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 22px; border: 1px solid var(--on-mark); border-radius: var(--r-s); background: var(--mark); cursor: grab; }
+.slider::-moz-range-thumb { width: 12px; height: 20px; border: 1px solid var(--on-mark); border-radius: var(--r-s); background: var(--mark); cursor: grab; }
 .slider:active::-webkit-slider-thumb { cursor: grabbing; }
 .slider:disabled { opacity: 0.45; }
 
-.notice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 4px solid var(--ink-2); background: var(--sheet); font-size: var(--t-sm); }
+.notice { border-radius: var(--r); display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 4px solid var(--ink-2); background: var(--sheet); font-size: var(--t-sm); }
 .notice > svg { margin-top: 2px; }
 .notice-fail { border-color: var(--fail); background: var(--fail-wash); }
 .notice-mark { border-left-color: var(--mark-deep); }
 .notice p + p { margin-top: 4px; }
 
-.tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid var(--line-2); border-radius: 2px; font-size: var(--t-xs); font-stretch: 90%; line-height: 1.5; white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid var(--line-2); border-radius: var(--r-s); font-size: var(--t-xs); font-stretch: 90%; line-height: 1.5; white-space: nowrap; }
 .tag-mark { background: var(--mark); border-color: var(--on-mark); color: var(--on-mark); font-weight: 500; }
 
-.skeleton { background: var(--well); border-radius: 2px; min-height: 1em; }
+/* Controls that act on the drawing float over it on a dark instrument panel, in either theme. */
+.dock {
+  --film: #0f2333; --sheet: #132a3d; --well: #1e394f; --ink: #eef5fa; --ink-2: #abc0cf; --ink-3: #8fa7b9; --line: #33526a; --line-2: #4d6d85;
+  color-scheme: dark; color: var(--ink); background: linear-gradient(#17314663, #0f233300), var(--sheet); border: 1px solid #0a1a29; border-radius: var(--r-l);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #0f233326, 0 18px 36px -16px #0f233380;
+}
+:root[data-theme="dark"] .dock { --sheet: #1b3850; --well: #284a64; --line: #41637d; --line-2: #5c7f99; border-color: #41637d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dock { --sheet: #1b3850; --well: #284a64; --line: #41637d; --line-2: #5c7f99; border-color: #41637d; } }
+.dock :focus-visible { outline-color: var(--mark); }
+
+.skeleton { background: var(--well); border-radius: var(--r-s); min-height: 1em; }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton { animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: 0.45; } }
@@ -144,8 +158,8 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
   @keyframes turn { to { transform: rotate(1turn); } }
 }
 
-dialog.sheet { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--ink); border-radius: 4px; background: var(--sheet); color: var(--ink); }
-dialog.sheet::backdrop { background: rgb(9 25 39 / 0.5); }
+dialog.sheet { box-shadow: 0 30px 80px -20px #0f233380; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--sheet); color: var(--ink); }
+dialog.sheet::backdrop { background: rgb(9 25 39 / 0.5); backdrop-filter: blur(4px); }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .sheet-body { padding: 18px; display: grid; gap: 14px; overflow: auto; }
 

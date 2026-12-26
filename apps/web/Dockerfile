@@ -21,6 +21,7 @@ WORKDIR /app
 RUN addgroup -g 10001 mw && adduser -D -u 10001 -G mw mw
 COPY --from=build --chown=mw:mw /app/apps/web/.next/standalone ./
 COPY --from=build --chown=mw:mw /app/apps/web/.next/static apps/web/.next/static
+COPY --from=build --chown=mw:mw /app/apps/web/public apps/web/public
 USER mw
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s CMD wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1

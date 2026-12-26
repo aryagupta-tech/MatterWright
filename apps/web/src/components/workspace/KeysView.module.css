@@ -5,13 +5,13 @@
 .fields { flex: 1; padding: 24px; display: grid; gap: 22px; align-content: start; }
 .action { display: grid; gap: 10px; justify-items: start; padding-top: 16px !important; border-top: 1px solid var(--line) !important; }
 .action legend { font-weight: 600; float: left; width: 100%; padding: 0; }
-.capture { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--film); }
+.capture { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--film); }
 .capture:hover { background: var(--well); }
 .capture kbd { font: 600 1rem/1 var(--sans); min-width: 38px; text-align: center; padding: 10px 11px 11px; border: 1px solid var(--ink); border-bottom-width: 3px; border-radius: 5px; background: var(--sheet); }
 .change { margin-left: auto; color: var(--ink-2); font-size: var(--t-sm); }
 .listening { background: var(--mark) !important; color: var(--on-mark); border-color: var(--on-mark); font-weight: 600; justify-content: center; }
 .manual { display: grid; grid-template-columns: repeat(4, auto) minmax(76px, 1fr); gap: 6px; width: 100%; }
-.mod, .media button { min-height: 38px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--sheet); font-size: var(--t-sm); white-space: nowrap; }
+.mod, .media button { min-height: 38px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--sheet); font-size: var(--t-sm); white-space: nowrap; }
 .mod:hover, .media button:hover { border-color: var(--ink); }
 .mod[aria-pressed="true"], .media [aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
 .manual select { min-height: 38px; }

@@ -21,7 +21,9 @@ export interface SceneProps {
   explode?: number; xray?: boolean; sizes?: boolean; angle?: ViewAngle; angleKey?: number;
   selected?: string | null; onSelect?: (ref: string | null) => void;
   live?: LiveState | null; onPress?: (ref: string, down: boolean) => void; onTurn?: (ref: string, steps: number) => void;
-  label: string; onLoadError?: () => void;
+  /** Only the device, on whatever is behind it, for the start page. The page keeps scrolling over it. */
+  bare?: boolean;
+  label: string; onLoadError?: () => void; onReady?: () => void;
 }
 
 const UNITS = 10; // scene units per metre
@@ -39,6 +41,14 @@ function useInk() {
   return ink;
 }
 
+/** Models of a project come from the API; the ones on the start page are files of the site itself. */
+const openModel = async (url: string) => {
+  if (!url.startsWith("/devices/")) return call((a) => a.bytes(url));
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} is missing`);
+  return r.arrayBuffer();
+};
+
 function useModel(design: Design, glbUrl: string | null, onError?: () => void): { model: Model; sketch: boolean } {
   // Colour is applied to materials afterwards, so it must not rebuild the sketch.
   const shapeKey = useMemo(() => { const { color: _c, finish: _f, ...m } = design.mechanical; return JSON.stringify([m, design.board, design.components]); }, [design]);
@@ -50,7 +60,7 @@ function useModel(design: Design, glbUrl: string | null, onError?: () => void): 
   useEffect(() => {
     if (!glbUrl) return;
     let gone = false, made: Model | null = null;
-    call((a) => a.bytes(glbUrl)).then((buf) => new GLTFLoader().parseAsync(buf, "")).then((g) => {
+    openModel(glbUrl).then((buf) => new GLTFLoader().parseAsync(buf, "")).then((g) => {
       if (gone) return disposeModel(g.scene);
       made = indexModel(g.scene);
       setGlb({ url: glbUrl, model: made });
@@ -258,7 +268,7 @@ function Pin({ id, at, tags }: { id: string; at: THREE.Vector3; tags: Tags }) {
 const DIR: Record<ViewAngle, [number, number, number]> = { corner: [0.55, 0.86, 1], top: [0, 1, 0.0001], front: [0, 0.12, 1] };
 
 /** Frames the object for the panel it is in, and glides there when the angle or explode state changes. */
-function Rig({ box, angle, angleKey, spread, locked }: { box: THREE.Box3; angle: ViewAngle; angleKey: number; spread: number; locked: boolean }) {
+function Rig({ box, angle, angleKey, spread, locked, tight }: { box: THREE.Box3; angle: ViewAngle; angleKey: number; spread: number; locked: boolean; tight: boolean }) {
   const { camera, size, invalidate } = useThree();
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const goal = useRef<{ pos: THREE.Vector3; at: THREE.Vector3 } | null>(null);
@@ -269,7 +279,8 @@ function Rig({ box, angle, angleKey, spread, locked }: { box: THREE.Box3; angle:
     const dir = new THREE.Vector3(...DIR[angle]).normalize();
     const b = box.clone();
     // Room for keycaps, dimension lines and the exploded stack.
-    b.expandByVector(new THREE.Vector3(0.16, 0, 0.13)); b.max.y += 0.1 + spread * 0.75; b.min.y -= spread * 0.5;
+    b.expandByVector(tight ? new THREE.Vector3(0.09, 0, 0.09) : new THREE.Vector3(0.16, 0, 0.13));
+    b.max.y += 0.1 + spread * 0.75; b.min.y -= spread * 0.5;
     const at = b.getCenter(new THREE.Vector3());
     const view = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).invert();
     const tanV = Math.tan((cam.fov * Math.PI) / 360), tanH = tanV * (size.width / size.height);
@@ -278,7 +289,7 @@ function Rig({ box, angle, angleKey, spread, locked }: { box: THREE.Box3; angle:
       const c = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(at).applyMatrix4(view);
       dist = Math.max(dist, Math.abs(c.x) / tanH + c.z, Math.abs(c.y) / tanV + c.z);
     }
-    goal.current = { at, pos: at.clone().addScaledVector(dir, dist * 1.1) };
+    goal.current = { at, pos: at.clone().addScaledVector(dir, dist * (tight ? 1.06 : 1.1)) };
     if (first.current || matchMedia("(prefers-reduced-motion: reduce)").matches) { camera.position.copy(goal.current.pos); controls.current?.target.copy(at); controls.current?.update(); goal.current = null; first.current = false; }
     invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -316,13 +327,15 @@ function Scene(props: SceneProps) {
     r.position.set(-c.x, -m.box.min.y, -c.z); r.updateMatrixWorld(true);
     return { ...m, box: m.box.clone().translate(new THREE.Vector3(-c.x, -m.box.min.y, -c.z)) };
   }, [model]);
+  const done = useRef(props.onReady); done.current = props.onReady;
+  useEffect(() => { if (sketch) return; const t = requestAnimationFrame(() => requestAnimationFrame(() => done.current?.())); return () => cancelAnimationFrame(t); }, [sketch, model]);
   const { explode = 0, sizes = true, angle = "corner", angleKey = 0, selected } = props;
   const tags = useRef<Record<string, HTMLElement | null>>({});
   const showSizes = sizes && explode < 0.02;
   const size = root.box.getSize(new THREE.Vector3()).multiplyScalar(1000 / UNITS);
   return (
-    <div className={s.scene} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
-      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: ink.dark ? 1 : 1.06 }} shadows="percentage" onPointerMissed={() => props.onSelect?.(null)}>
+    <div className={`${s.scene} ${props.bare ? s.bare : ""}`} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
+      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: ink.dark ? 1 : 1.06 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
         <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#b6c3cb", ink.dark ? 0.5 : 0.7]} />
         <directionalLight position={[-3, 6, 3.5]} intensity={ink.dark ? 1.5 : 1.7} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.012} shadow-radius={5}>
           <orthographicCamera attach="shadow-camera" args={[-2, 2, 2, -2, 0.1, 16]} />
@@ -338,7 +351,7 @@ function Scene(props: SceneProps) {
         <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tags={tags} />
         <ContactShadows position={[0, -explode * 0.62 - 0.003, 0]} scale={5} far={1.4} blur={2.2} opacity={ink.dark ? 0.75 : 0.5} color={ink.shadow} resolution={512} />
         {showSizes && <Sizes box={root.box} color={ink.line} tags={tags} />}
-        <Rig box={root.box} angle={angle} angleKey={angleKey} spread={explode} locked={!!props.live && !!props.onTurn} />
+        <Rig box={root.box} angle={angle} angleKey={angleKey} spread={explode} tight={!!props.bare} locked={!!props.bare || (!!props.live && !!props.onTurn)} />
       </Canvas>
       <div className={s.tags} aria-hidden="true">
         {showSizes && ([["w", size.x], ["d", size.z], ["h", size.y]] as const).map(([id, v]) => <div key={id} ref={(el) => { tags.current[id] = el; }} className={s.size}><span className="dim">{mm(v)}<small> mm</small></span></div>)}

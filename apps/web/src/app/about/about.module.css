@@ -17,7 +17,7 @@
 .levels { border-left: 1px solid var(--ink); padding-left: 20px; margin-left: 5px; }
 .levels li { position: relative; }
 .levels li::before { content: ""; position: absolute; left: -25px; top: 6px; width: 9px; height: 9px; background: var(--film); border: 1px solid var(--ink); }
-.not { margin-top: 32px; padding: 18px 20px; border: 1px solid var(--ink); border-left: 6px solid var(--mark); background: var(--sheet); }
+.not { margin-top: 32px; padding: 18px 20px; border: 1px solid var(--ink); border-left: 6px solid var(--mark); border-radius: var(--r); background: var(--sheet); }
 .not ul { list-style: square; padding-left: 20px; display: grid; gap: 5px; margin-top: 8px; }
 @media (max-width: 860px) {
   .about { gap: 44px; }

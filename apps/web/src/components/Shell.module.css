@@ -5,14 +5,6 @@
 .nav a:hover { border-color: var(--line-2); }
 .nav a[aria-current] { border-color: var(--ink); font-weight: 500; }
 .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.accountGap { width: 72px; }
-.menu { position: relative; }
-.menu summary { list-style: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--ink); border-radius: 50%; cursor: pointer; font-weight: 600; background: var(--sheet); }
-.menu summary::-webkit-details-marker { display: none; }
-.menu > div { position: absolute; right: 0; top: 40px; z-index: 40; width: 220px; background: var(--sheet); border: 1px solid var(--ink); border-radius: 3px; padding: 6px; display: grid; }
-.menu p { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; overflow-wrap: anywhere; }
-.menu a, .menu button { padding: 8px 10px; text-align: left; border: 0; background: none; text-decoration: none; border-radius: 2px; }
-.menu a:hover, .menu button:hover { background: var(--well); }
 @media (max-width: 720px) {
   .header { flex-wrap: wrap; height: auto; padding: 10px 16px 0; gap: 6px 12px; }
   .nav { order: 3; width: 100%; margin: 0; gap: 22px; }

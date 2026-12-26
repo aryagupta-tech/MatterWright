@@ -7,7 +7,7 @@
 .thin { fill: none; stroke: var(--line-2); stroke-width: 1; }
 .glass { fill: #0f2333; stroke: var(--ink); stroke-width: 1; }
 .glassOn { stroke: var(--mark); stroke-width: 3; }
-.hit { position: absolute; display: grid; place-items: center; border: 0; background: none; padding: 2px; border-radius: 4px; font-size: clamp(0.6875rem, 2.9cqw, 0.9375rem); font-stretch: 84%; font-weight: 500; line-height: 1.1; overflow: hidden; color: var(--ink); overflow-wrap: anywhere; }
+.hit { position: absolute; display: grid; place-items: center; border: 0; background: none; padding: 2px; border-radius: var(--r-l); font-size: clamp(0.6875rem, 2.9cqw, 0.9375rem); font-stretch: 84%; font-weight: 500; line-height: 1.1; overflow: hidden; color: var(--ink); overflow-wrap: anywhere; }
 .hit:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 .hit[aria-pressed="true"] { color: var(--on-mark); }
 .light, .hit[aria-pressed="true"] .light { color: #f7f9fa; }
