@@ -73,7 +73,8 @@ export function createApp(d: Deps): Hono<Env> {
     }
     await next();
   });
-  const ip = (c: Context) => (c.env as { incoming?: { socket?: { remoteAddress?: string } } })?.incoming?.socket?.remoteAddress ?? "local";
+  /** Behind the studio every visitor arrives from one address, so the nearest proxy's note of the real one is used when it is trusted. */
+  const ip = (c: Context) => (config.trustProxy && c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim()) || ((c.env as { incoming?: { socket?: { remoteAddress?: string } } })?.incoming?.socket?.remoteAddress ?? "local");
   const json = async <S extends z.ZodType>(c: Context, s: S): Promise<z.infer<S>> => s.parse(await c.req.json());
 
   const start = async (c: Context<Env>, a: { userId: string; orgId: string }, days: number) => {
@@ -262,9 +263,11 @@ export function createApp(d: Deps): Hono<Env> {
       } finally { d.orch.events.off(row.id, on); }
     });
   });
+  /** Builds use shared machines, so one workspace cannot fill the queue. */
+  const building = (c: Context<Env>) => limit.take(`build:${who(c).orgId}`, who(c).guest ? 20 : 60, 3_600_000);
   api.post("/projects/:id/answers", async (c) => c.json(await projects.answer(who(c), id(c), (await json(c, z.object({ answers: z.array(z.object({ questionId: z.string(), value: Text(100) })).min(1).max(10) }))).answers)));
   api.post("/projects/:id/retry", async (c) => c.json(await projects.retry(who(c), id(c))));
-  api.post("/projects/:id/candidates/:cid/select", async (c) => c.json(await projects.select(who(c), id(c), id(c, "cid")), 201));
+  api.post("/projects/:id/candidates/:cid/select", async (c) => { building(c); return c.json(await projects.select(who(c), id(c), id(c, "cid")), 201); });
   api.post("/projects/:id/messages", async (c) => { limit.take(`chat:${who(c).orgId}`, 30, 60_000); const b = await json(c, z.object({ text: Text(1500), language: Lang.default("en-IN") })); return c.json(await projects.message(who(c), id(c), b.text, b.language)); });
   api.post("/projects/:id/proposals", async (c) => { const b = await json(c, z.object({ operations: z.array(Operation).min(1).max(20), expectedHead: z.string() })); return c.json(await projects.propose(who(c), id(c), b.operations, b.expectedHead, who(c).via === "key" ? "api" : "control"), 201); });
   api.post("/projects/:id/duplicate", async (c) => c.json(await projects.duplicate(who(c), id(c)), 201));
@@ -284,12 +287,12 @@ export function createApp(d: Deps): Hono<Env> {
   const Decide = z.object({ expectedHead: z.string().optional() }).default({});
   const body = async (c: Context) => (c.req.header("content-length") && c.req.header("content-length") !== "0" ? c.req.json() : {});
   api.get("/proposals/:id", async (c) => { const p = (await db.query("select * from proposals where id = $1", [id(c)]))[0]; if (!p) throw notFound("change"); await projects.access(who(c), p.project_id); return c.json({ ...p.body, id: p.id, status: p.status }); });
-  api.post("/proposals/:id/accept", async (c) => c.json((await projects.decide(who(c), id(c), true, Decide.parse(await body(c)).expectedHead)).revision, 201));
+  api.post("/proposals/:id/accept", async (c) => { building(c); return c.json((await projects.decide(who(c), id(c), true, Decide.parse(await body(c)).expectedHead)).revision, 201); });
   api.post("/proposals/:id/reject", async (c) => c.json((await projects.decide(who(c), id(c), false)).proposal));
 
   // ---- revisions ----------------------------------------------------------
   api.get("/revisions/:id", async (c) => c.json(await projects.revision(who(c), id(c))));
-  api.post("/revisions/:id/build", async (c) => { await projects.revisionAccess(who(c), id(c), "edit"); await d.orch.resume(id(c)); return c.json(await projects.revision(who(c), id(c))); });
+  api.post("/revisions/:id/build", async (c) => { building(c); await projects.revisionAccess(who(c), id(c), "edit"); await d.orch.resume(id(c)); return c.json(await projects.revision(who(c), id(c))); });
   api.post("/revisions/:id/cancel", async (c) => { await projects.revisionAccess(who(c), id(c), "edit"); await d.orch.cancel(id(c)); return c.json(await projects.revision(who(c), id(c))); });
   api.post("/revisions/:id/repair", async (c) => c.json(await projects.repair(who(c), id(c))));
   api.get("/revisions/:id/compare/:other", async (c) => c.json(await projects.compare(who(c), id(c), id(c, "other"))));

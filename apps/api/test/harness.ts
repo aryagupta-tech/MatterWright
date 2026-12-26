@@ -23,7 +23,7 @@ function pglite(): Db {
 
 export async function boot(over: { fetch?: typeof fetch; key?: string; catalog?: Map<string, Part> } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "mw-api-"));
-  const config: Config = { port: 0, databaseUrl: "", spoolRoot: join(dir, "spool"), store: { kind: "fs", dir: join(dir, "store") }, sarvamKey: over.key ?? null, cookieSecure: false, guestDays: 7, allowedOrigins: ["http://localhost:3000"] };
+  const config: Config = { port: 0, databaseUrl: "", spoolRoot: join(dir, "spool"), store: { kind: "fs", dir: join(dir, "store") }, sarvamKey: over.key ?? null, aiDailyInr: null, cookieSecure: false, trustProxy: false, guestDays: 7, allowedOrigins: ["http://localhost:3000"] };
   const db = pglite();
   await migrate(db);
   const s = wire(config, db, { catalog: over.catalog ?? testCatalog(), ...(over.fetch ? { fetch: over.fetch } : {}) });

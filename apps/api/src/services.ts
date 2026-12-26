@@ -19,7 +19,12 @@ export function wire(config: Config, db: Db, over: { store?: BlobStore; catalog?
       cacheGet: async (key) => (await db.query("select value from ai_cache where key = $1", [key]))[0]?.value,
       cacheSet: async (key, service, value) => void (await db.query("insert into ai_cache (key, service, value) values ($1,$2,$3) on conflict do nothing", [key, service, JSON.stringify(value)])),
       record: async (r, s) => void (await db.query("insert into ai_calls (org_id, project_id, service, model, cost_inr, cached, ok, latency_ms, units, request_id, error) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)", [s.orgId, s.projectId ?? null, r.service, r.model, r.costInr, r.cached, r.ok, r.latencyMs, JSON.stringify(r.units), r.requestId, r.error ?? null])),
-      remainingInr: async (s) => { const r = (await db.query("select o.ai_budget_inr - coalesce((select sum(cost_inr) from ai_calls where org_id = o.id), 0) as left from orgs o where o.id = $1", [s.orgId]))[0]; return r ? Number(r.left) : 0; },
+      remainingInr: async (s) => {
+        const r = (await db.query("select o.ai_budget_inr - coalesce((select sum(cost_inr) from ai_calls where org_id = o.id), 0) as left from orgs o where o.id = $1", [s.orgId]))[0]; if (!r) return 0;
+        if (config.aiDailyInr === null) return Number(r.left);
+        const day = Number((await db.query("select coalesce(sum(cost_inr), 0) as spent from ai_calls where created_at > now() - interval '24 hours'"))[0]!.spent);
+        return Math.min(Number(r.left), config.aiDailyInr - day);
+      },
     },
   });
   const orch = new Orchestrator(db, store, new Spool(config.spoolRoot));

@@ -252,7 +252,7 @@ export class Projects {
     const latest = new Map(evidence.map((e) => [e.checkId, e]));
     const failed: CheckOutcome[] = [...latest.values()].filter((e) => e.result === "FAIL");
     const nodes = await this.db.query("select kind, error from nodes where revision_id = $1 and status = 'failed'", [revisionId]);
-    for (const n of nodes) failed.push({ checkId: n.kind === "eda.pcb" ? "pcb.unrouted" : `engine.${n.kind}`, title: GRAPH.find((g) => g.kind === n.kind)!.title, result: "FAIL", method: "eda-rule-check", measurements: [], explanation: n.error?.message ?? "failed", findings: [], assumptions: [], limitations: [], evidenceFiles: [] });
+    for (const n of nodes) failed.push({ checkId: n.kind === "eda.pcb" ? "pcb.unrouted" : `engine.${n.error?.code ?? n.kind}`, title: GRAPH.find((g) => g.kind === n.kind)!.title, result: "FAIL", method: "eda-rule-check", measurements: [], explanation: n.error?.message ?? "failed", findings: [], assumptions: [], limitations: [], evidenceFiles: [] });
     if (!failed.length) return { proposals: [], unrepairable: [] };
     const streak = (await this.db.query("select count(*)::int as n from proposals where project_id = $1 and source = 'repair' and status = 'accepted' and created_at > now() - interval '1 hour'", [project.id]))[0]!.n;
     if (streak >= 5) return { proposals: [], unrepairable: ["Five automatic repairs were applied in the last hour. A person should look at this design before another attempt."] };

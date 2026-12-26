@@ -118,7 +118,7 @@ export class SarvamGateway {
     const pending = this.inflight.get(key);
     if (pending) return pending as Promise<T>;
     const task = (async () => {
-      if ((await this.hooks.remainingInr(scope)) < estimateInr) throw new AiError("budget", "The AI budget for this workspace is used up");
+      if ((await this.hooks.remainingInr(scope)) < estimateInr) throw new AiError("budget", "The AI budget is used up for now. The visual controls still work without it");
       const t = performance.now();
       try {
         const r = await run();

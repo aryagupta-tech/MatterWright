@@ -12,16 +12,17 @@ function moves(d: Design, failed: CheckOutcome[], live: Catalog): Operation[][] 
   const hit = (...p: string[]) => [...ids].some((i) => p.some((x) => i === x || i.startsWith(x)));
   const measured = (id: string) => failed.find((f) => f.checkId === id)?.measurements.find((m) => m.threshold !== undefined);
   const m = d.mechanical;
-  if (hit("mech.min_wall")) {
+  if (hit("mech.min_wall", "engine.wall_too_thin")) {
     const need = measured("mech.min_wall")?.threshold ?? m.process.minWallMm;
     out.push([{ op: "set_mechanical", patch: { wallMm: Math.max(need + 0.4, Math.round((m.wallMm + 0.8) * 10) / 10) } }]);
-    if (m.process.minWallMm > 1.2) out.push([{ op: "set_mechanical", patch: { processId: "mjf-pa12" } }]);
+    if (m.process.minWallMm > 1.2) out.push([{ op: "set_mechanical", patch: { processId: "mjf-pa12", wallMm: Math.max(m.wallMm, 1.6) } }]);
   }
   if (hit("mech.interference", "mech.clearance")) out.push([{ op: "set_mechanical", patch: { boardClearanceMm: Math.min(3, m.boardClearanceMm + 0.4), openingClearanceMm: Math.min(2, m.openingClearanceMm + 0.2) } }], [{ op: "set_layout", style: d.board.layoutStyle === "wide" ? "compact" : "wide" }]);
   if (hit("mech.openings")) out.push([{ op: "set_mechanical", patch: { openingClearanceMm: Math.min(2, m.openingClearanceMm + 0.3) } }]);
-  if (hit("pcb.", "unrouted", "engine.eda")) out.push([{ op: "set_layout", style: d.board.layoutStyle === "wide" ? "compact" : "wide" }]);
+  if (hit("pcb.", "unrouted", "engine.eda", "engine.openings_too_close", "engine.opening_at_edge", "engine.boss_collision", "engine.part_overhang", "engine.geometry_failed")) out.push([{ op: "set_layout", style: d.board.layoutStyle === "wide" ? "compact" : "wide" }]);
+  if (hit("engine.opening_at_edge", "engine.boss_collision", "engine.geometry_failed") && m.cornerRadiusMm > 3) out.push([{ op: "set_mechanical", patch: { cornerRadiusMm: 3 } }]);
   // Requirement, build volume and routing failures: search the neighbourhood of verified alternatives.
-  if (hit("req.", "mech.build_volume", "pcb.", "elec.", "unrouted")) {
+  if (hit("req.", "mech.build_volume", "pcb.", "elec.", "unrouted", "engine.infeasible_height")) {
     const used = new Set(d.components.map((c) => c.partId));
     for (const from of used) {
       const cat = d.parts[from]!.category;

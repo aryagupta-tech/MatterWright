@@ -129,6 +129,10 @@ describe("repair", () => {
     for (const o of r.options) { const m = o.preview.design!.mechanical; assert.ok(m.wallMm >= m.process.minWallMm, "the proposal would pass the check it addresses"); }
     assert.ok(r.options.some((o) => o.preview.design!.mechanical.wallMm >= 1.6));
   });
+  test("a wall the CAD engine refuses is repaired like one the checks refuse", () => {
+    const r = proposeRepairs(applyOperations(design(), [{ op: "set_mechanical", patch: { wallMm: 1.2 } }], catalog), [fail("engine.wall_too_thin")], catalog);
+    assert.ok(r.options.length && r.options.every((o) => o.preview.design!.mechanical.wallMm >= o.preview.design!.mechanical.process.minWallMm));
+  });
   test("a cost failure is repaired by verified swaps, never by moving the limit", () => {
     const base = applyOperations(design(), [{ op: "set_display", partId: "oled-13" }], catalog);
     const cost = base.requirements.find((r) => r.metric?.name === "unit_cost_usd")!;

@@ -1,0 +1,77 @@
+{
+ "ran": "2026-12-26T14:15:31.345Z",
+ "results": [
+  {
+   "drill": "reference design reaches Design checked",
+   "ok": true,
+   "seconds": 26.2,
+   "detail": "41 checks passed"
+  },
+  {
+   "drill": "change rebuilds only what depends on it",
+   "ok": true,
+   "seconds": 17.3,
+   "detail": "10 steps kept, 5 run again, exactly as the preview said"
+  },
+  {
+   "drill": "failed check blocks release and repair fixes it",
+   "ok": true,
+   "seconds": 18.3,
+   "detail": "a 1.2 mm wall failed cad.enclosure; approval refused; \"Wall thickness 2 mm instead of 1.2 mm\" passed every check"
+  },
+  {
+   "drill": "unconfirmed part is refused",
+   "ok": false,
+   "seconds": 0.1,
+   "detail": "it was accepted"
+  },
+  {
+   "drill": "edit against an old version is refused",
+   "ok": true,
+   "seconds": 19.5,
+   "detail": "This change was already superseded"
+  },
+  {
+   "drill": "simulated test result never counts as physical",
+   "ok": true,
+   "seconds": 0.1,
+   "detail": "9 simulated results stored and marked; level stays Prototype approved"
+  },
+  {
+   "drill": "simulated order stays marked as simulated",
+   "ok": true,
+   "seconds": 0,
+   "detail": "order refused before approval, then placed with \"Sample workshop (simulated)\" and marked simulated"
+  },
+  {
+   "drill": "killed engine: work is picked up again",
+   "ok": true,
+   "seconds": 25,
+   "detail": "enclosure engine killed while modelling and started again; the case was finished and the design passed"
+  },
+  {
+   "drill": "restarted server: build carries on",
+   "ok": true,
+   "seconds": 23.5,
+   "detail": "server restarted during a build; the design finished and passed"
+  },
+  {
+   "drill": "another workspace sees nothing",
+   "ok": true,
+   "seconds": 0,
+   "detail": "project, version and files all answer 404"
+  },
+  {
+   "drill": "engines are sealed",
+   "ok": true,
+   "seconds": 0.7,
+   "detail": "engine-eda, engine-cad, engine-firmware: user 10001, no network, read-only, no secrets, no host mounts"
+  },
+  {
+   "drill": "prohibited request stops before design",
+   "ok": true,
+   "seconds": 0.7,
+   "detail": "Mains and high-voltage circuits can kill and need a qualified engineer and certification. You could try: A USB-powered controller that sends commands to an already certified smart plug."
+  }
+ ]
+}

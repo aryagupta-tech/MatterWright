@@ -9,6 +9,15 @@ const config: NextConfig = {
   turbopack: { root },
   transpilePackages: ["@matterwright/ir", "@matterwright/emulator", "three"],
   poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: [
+      { key: "x-content-type-options", value: "nosniff" },
+      { key: "x-frame-options", value: "DENY" },
+      { key: "referrer-policy", value: "strict-origin-when-cross-origin" },
+      { key: "permissions-policy", value: "camera=(), geolocation=(), microphone=(self)" },
+      { key: "content-security-policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+    ] }];
+  },
   devIndicators: false,
   agentRules: false,
   experimental: { agentUpgrade: false },
