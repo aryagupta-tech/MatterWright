@@ -56,7 +56,8 @@ function contents(kind: string, d: Design): Record<string, string> {
     };
     case "eda.pcb": return { "board.kicad_pcb": sha(JSON.stringify([d.board, d.nets])) };
     case "eda.fab": return { "placement.csv": `Ref,Val\n${d.components.map((c) => `${c.ref},x`).join("\n")}\n` };
-    case "cad.enclosure": return { "geometry.json": JSON.stringify({ outer: { widthMm: d.board.widthMm + 8, depthMm: d.board.heightMm + 8, heightMm: 25 }, parts: d.components.map((c) => c.ref), wall: d.mechanical.wallMm }) };
+    case "cad.enclosure": return { "geometry.json": JSON.stringify({ parts: d.components.map((c) => c.ref), wall: d.mechanical.wallMm }) };
+    case "verify.geometry": return { "geometry-checks.json": JSON.stringify({ outerMm: { widthMm: d.board.widthMm + 8, depthMm: d.board.heightMm + 8, heightMm: 25 } }) };
     case "fw.build": return { "config.h": `// ${sha(JSON.stringify(d.firmware))}\n${d.firmware.pins.map((p) => `#define P${p.gpio} ${p.gpio}`).join("\n")}`, "firmware.uf2": sha(JSON.stringify(d.firmware)) };
     default: return {};
   }

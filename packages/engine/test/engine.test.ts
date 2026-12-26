@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { compile, extractOffline } from "@matterwright/ai";
 import { affectedNodes, hashOf, type CheckOutcome, type Design } from "@matterwright/ir";
-import { applyOperations, extract, generateCandidates, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, type DeviceSpec } from "../src/index.ts";
+import { applyOperations, estimateMetrics, extract, generateCandidates, improve, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, type DeviceSpec } from "../src/index.ts";
 import { testCatalog } from "./catalog.ts";
 
 const catalog = testCatalog();
@@ -109,6 +109,13 @@ describe("edits", () => {
     assert.match(p.problems.join(), /pins short/);
   });
   test("parts of different kinds cannot be swapped", () => assert.match(preview(d, [{ op: "swap_part", fromPartId: d.components.find((c) => c.ref === "DS1")!.partId, toPartId: "keycap-1u" }], catalog).problems.join(), /different jobs/));
+  test("cheaper and smaller are searched for, keep every requirement, and stop when nothing is left", () => {
+    for (const goal of ["cheaper", "smaller"] as const) {
+      let x = d; const of = (v: Design) => { const e = estimateMetrics(v); return goal === "cheaper" ? e.unitCostUsd : e.widthMm * e.depthMm; };
+      for (let i = 0; i < 6; i++) { const ops = improve(x, goal, catalog); if (!ops) break; const next = applyOperations(x, ops, catalog); assert.ok(of(next) < of(x)); assert.equal(requirementProblems(next).filter((p) => p.priority === "must").length, 0); x = next; assert.ok(i < 5, "never settles"); }
+      assert.equal(improve(x, goal, catalog), null);
+    }
+  });
   test("extract keeps bindings and labels", () => { const e = extract(applyOperations(d, [{ op: "set_label", ref: "SW2", label: "Talk" }], catalog)); assert.equal(e.spec.buttons[1]!.label, "Talk"); });
   test("affected nodes include everything downstream", () => { const e = applyOperations(d, [{ op: "set_layout", style: d.board.layoutStyle === "wide" ? "compact" : "wide" }], catalog); const a = affectedNodes(d, e); assert.ok([...a.direct, ...a.downstream].includes("package")); });
 });

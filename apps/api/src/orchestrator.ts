@@ -241,7 +241,7 @@ export class Orchestrator {
     switch (kind) {
       case "verify.electrical": return done(checkElectrical(rev.design));
       case "verify.requirements": {
-        const g = await text("cad.enclosure", "geometry.json");
+        const g = await text("verify.geometry", "geometry-checks.json");
         return done(checkRequirements(rev.design, g ? measured(JSON.parse(g)) : null));
       }
       case "verify.consistency": {
@@ -280,12 +280,10 @@ export class Orchestrator {
 
 const folder = (node: string) => ({ "eda.schematic": "electronics/schematic", "eda.pcb": "electronics/board", "eda.fab": "electronics/fabrication", "cad.enclosure": "enclosure", "fw.build": "firmware" })[node] ?? node;
 
-/** Reads the outer size the enclosure engine measured, whatever it named the group. */
-export function measured(g: Record<string, unknown>): { widthMm: number; depthMm: number; heightMm: number } | null {
-  const o = (g.outer ?? g.outerMm ?? g.size ?? g) as Record<string, unknown>;
-  const pick = (...k: string[]) => { for (const x of k) if (typeof o[x] === "number") return o[x] as number; return null; };
-  const w = pick("widthMm", "width", "w", "x"), d = pick("depthMm", "depth", "d", "y"), h = pick("heightMm", "height", "h", "z");
-  return w === null || d === null || h === null ? null : { widthMm: w, depthMm: d, heightMm: h };
+/** The outside size the independent geometry checks measured on the exported solids. */
+export function measured(report: unknown): { widthMm: number; depthMm: number; heightMm: number } | null {
+  const o = (report as { outerMm?: Record<string, unknown> } | null)?.outerMm;
+  return o && [o.widthMm, o.depthMm, o.heightMm].every((v) => typeof v === "number" && v > 0) ? (o as { widthMm: number; depthMm: number; heightMm: number }) : null;
 }
 
 export function nodeView(n: Row): NodeView {

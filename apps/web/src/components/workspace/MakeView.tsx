@@ -1,5 +1,5 @@
 "use client";
-import type { OrderStatus, OrderView, PrototypeView, QuoteView, TestProcedure } from "@matterwright/ir";
+import type { ArtifactView, OrderStatus, OrderView, PrototypeView, QuoteView, TestProcedure } from "@matterwright/ir";
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import { call } from "../../lib/api";
@@ -33,9 +33,9 @@ export function MakeView() {
 }
 
 const GROUPS: { title: string; what: string; match: RegExp }[] = [
-  { title: "Everything in one folder", what: "Design, files, results and a list of checksums.", match: /package|manifest/i },
+  { title: "Everything in one folder", what: "Design, files, results and a list of checksums.", match: /engineering-package|manifest/i },
   { title: "Print the case", what: "Open these in your slicer, or send them to a print shop.", match: /\.stl$|\.3mf$/i },
-  { title: "Order the circuit board", what: "Upload the fabrication file to a board maker.", match: /fabrication\.zip|gerber|drill/i },
+  { title: "Order the circuit board", what: "Upload the fabrication file to a board maker.", match: /fabrication|gerber|drill/i },
   { title: "Buy and place the parts", what: "What to buy, and where each part goes.", match: /bom|placement/i },
   { title: "Put the firmware on it", what: "Copy this file to the controller over USB.", match: /\.uf2$/i },
   { title: "Change it yourself", what: "Open the editable originals in CAD or KiCad.", match: /\.step$|kicad|\.pdf$|source/i },
@@ -43,13 +43,25 @@ const GROUPS: { title: string; what: string; match: RegExp }[] = [
 function Files() {
   const { revision, go } = useWorkspace();
   const left = new Set(revision.artifacts);
-  const groups = GROUPS.map((g) => { const files = [...left].filter((a) => g.match.test(a.name) || (g.match.test(a.kind) && !/\.(json|log|svg)$/.test(a.name))); files.forEach((f) => left.delete(f)); return { ...g, files }; }).filter((g) => g.files.length);
+  const groups = GROUPS.map((g) => { const files = [...left].filter((a) => g.match.test(a.name) || (g.match.test(a.kind) && !/\.(json|log|svg)$/.test(a.name))); files.forEach((f) => left.delete(f)); return { ...g, files: files.filter((f, i) => files.findLastIndex((x) => x.name === f.name) === i) }; }).filter((g) => g.files.length);
   return (
     <section>
       {revision.gate.level === "DRAFT" && <Notice><p>This version is still a draft, so treat these files as a preview. <button type="button" className="link" onClick={() => go("checks")}>See what is missing</button></p></Notice>}
-      {groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><div className="row wrap">{g.files.map((f) => <a key={f.id} className="btn btn-sm" href={f.url} download={f.name}><Icon name="download" /> {f.name}</a>)}</div></li>)}</ul>
+      {groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><FileLinks files={g.files} /></li>)}</ul>
         : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>}
     </section>
+  );
+}
+
+/** Board makers want the zip, so the single layers inside it stay folded away. */
+function FileLinks({ files }: { files: ArtifactView[] }) {
+  const loose = files.filter((f) => f.name.includes("/")), main = files.filter((f) => !f.name.includes("/"));
+  const link = (f: ArtifactView) => <a key={f.id} className="btn btn-sm" href={f.url} download={f.name.split("/").at(-1)}><Icon name="download" /> {f.name.split("/").at(-1)}</a>;
+  return (
+    <div className="stack">
+      {main.length > 0 && <div className="row wrap">{main.map(link)}</div>}
+      {loose.length > 0 && <details><summary className="small">{plural(loose.length, "single layer")}</summary><div className="row wrap" style={{ marginTop: 10 }}>{loose.map(link)}</div></details>}
+    </div>
   );
 }
 

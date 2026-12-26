@@ -7,6 +7,7 @@ import { Empty, Trouble } from "../../components/ui";
 import { ApiFailure, call } from "../../lib/api";
 import { day, plural, usd } from "../../lib/format";
 import { useMe } from "../../lib/hooks";
+import { Datasheets } from "./Datasheets";
 import s from "./parts.module.css";
 
 const STATUS: Record<Part["status"], { label: string; means: string }> = {
@@ -43,6 +44,7 @@ export default function Parts() {
             <ul>{g.parts.map((p) => <Row key={p.id} p={p} open={open === p.id} toggle={() => setOpen(open === p.id ? null : p.id)} />)}</ul>
           </section>
         ))}
+        <Datasheets parts={parts} />
       </div>
     </Shell>
   );

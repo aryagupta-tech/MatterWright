@@ -28,7 +28,7 @@ export function ElectronicsView() {
   );
 }
 
-const LAYER: [RegExp, string][] = [[/F\.?_?Cu|copper-?top|top-?copper/i, "Copper, top"], [/B\.?_?Cu|copper-?bottom|bottom-?copper/i, "Copper, bottom"], [/F\.?_?Silk|silk/i, "Printed labels"], [/Edge/i, "Board edge"], [/mask/i, "Coating"], [/via/i, "Vias"], [/pad/i, "Pads"], [/pour|zone/i, "Ground fill"], [/hole|drill/i, "Holes"], [/ref|label|text/i, "Part names"], [/body|part|comp|court/i, "Part outlines"]];
+const LAYER: [RegExp, string][] = [[/F\.?_?Cu|copper-?top|top-?copper/i, "Copper, top"], [/B\.?_?Cu|copper-?bottom|bottom-?copper/i, "Copper, bottom"], [/F\.?_?Silk|silk/i, "Printed labels"], [/Edge/i, "Board edge"], [/mask/i, "Coating"], [/track|trace/i, "Tracks"], [/via/i, "Vias"], [/pad/i, "Pads"], [/pour|zone/i, "Ground fill"], [/hole|drill/i, "Holes"], [/ref|label|text/i, "Part names"], [/body|part|comp|court/i, "Part outlines"]];
 const layerName = (id: string) => LAYER.find(([re]) => re.test(id))?.[1] ?? id.replace(/[._-]+/g, " ");
 
 /** Drawings come from our own engine, but they are still files: strip anything that could run. */

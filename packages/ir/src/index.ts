@@ -6,3 +6,4 @@ export * from "./engine-protocol.ts";
 export * from "./graph.ts";
 export * from "./ops.ts";
 export * from "./api.ts";
+export * from "./shape.ts";

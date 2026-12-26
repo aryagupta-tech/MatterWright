@@ -162,6 +162,18 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
   put("manufacturing.quantity", "Quantity", a.manufacturing.quantity, b.manufacturing.quantity);
   return out;
 }
+/** One plain line for people. Consequences such as the new board size are shown separately. */
+export function summarize(diff: ProposalView["diff"]): string {
+  const lower = (t: string) => t.replace(/ \(.*\)$/, "").replace(/^[A-Z]/, (c) => c.toLowerCase());
+  const lines = diff.filter((d) => d.path !== "board.size" && !d.path.startsWith("requirements.")).map((d) => {
+    const unit = d.label.includes("(mm)") ? " mm" : d.label.includes("(degrees)") ? " degrees" : "";
+    if (d.path.startsWith("architecture.")) return `${d.after === "0" ? "no" : d.after} ${lower(d.after === "1" ? d.label.replace(/s$/, "") : d.label)} instead of ${d.before === "0" ? "none" : d.before}`;
+    return `${lower(d.label)} ${d.after}${unit} instead of ${d.before}${unit}`;
+  });
+  if (!lines.length) return diff.length ? "A changed limit" : "No visible change";
+  const text = lines.length > 4 ? `${lines.slice(0, 3).join(", ")} and ${lines.length - 3} more changes` : lines.length > 1 ? `${lines.slice(0, -1).join(", ")} and ${lines.at(-1)}` : lines[0]!;
+  return text[0]!.toUpperCase() + text.slice(1);
+}
 const show = (v: unknown) => (typeof v === "string" ? v : String(v));
 
 export function describeAction(a: Design["firmware"]["bindings"][number]["action"]): string {

@@ -1,7 +1,7 @@
 import type { Design } from "@matterwright/ir";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { placedParts, sketchSize, topOf } from "../lib/geometry";
+import { buttonCaps, placedParts, sketchSize, topOf } from "../lib/geometry";
 
 /**
  * A quick model drawn in the browser straight from the design, with the same
@@ -30,7 +30,7 @@ export function buildSketch(d: Design): THREE.Group {
   const m = d.mechanical, { w, d: dep } = sketchSize(d), t = d.board.thicknessMm;
   const cx = d.board.widthMm / 2, cy = d.board.heightMm / 2;
   const parts = placedParts(d);
-  const top = topOf(d);
+  const top = topOf(d), caps = buttonCaps(d);
   const bottom = -(t + m.underBoardMm + m.wallMm);
   const body = mat("body", m.color.body), base = mat("base", m.color.base), accent = mat("accent", m.color.accent, { roughness: 0.5 });
   const green = mat("board", "#1f5d4a", { roughness: 0.55 }), dark = mat("module", "#22272b"), metal = mat("metal", "#b9bec2", { metalness: 0.9, roughness: 0.35 }), brass = mat("brass", "#c9a45c", { metalness: 0.8, roughness: 0.4 });
@@ -43,7 +43,7 @@ export function buildSketch(d: Design): THREE.Group {
   const plate = roundedRect(w, dep, r);
   for (const p of parts) {
     if (!p.opening) continue;
-    const { x, y, w: ow, h: oh, shape } = p.opening, c = m.openingClearanceMm;
+    const { x, y, h: oh, shape } = p.opening, ow = caps.get(p.component.ref) ?? p.opening.w, c = m.openingClearanceMm;
     const hole = shape === "circle" ? new THREE.Path().absarc(x - cx, cy - y, ow / 2 + c, 0, Math.PI * 2, true) : new THREE.Path(roundedRect(ow + 2 * c, oh + 2 * c, 0.8).getPoints(4).map((v) => new THREE.Vector2(v.x + x - cx, v.y + cy - y)).reverse());
     plate.holes.push(hole);
   }
@@ -65,6 +65,14 @@ export function buildSketch(d: Design): THREE.Group {
     const { ref } = p.component, x = p.body.x - cx, z = p.body.y - cy, { w: bw, h: bh, z: bz } = p.body, cat = p.part.category;
     const g = node(ref, { ref, partId: p.part.id, label: p.component.label ?? p.part.name, kind: cat, explode: [0, cat === "resistor" || cat === "mcu-module" ? 0.012 : 0.022, 0] });
     if (cat === "switch") {
+      if (p.opening?.shape === "circle") {
+        // A low push button under a printed round cap, as the CAD engine draws it.
+        const capR = caps.get(ref)! / 2;
+        add(g, new RoundedBoxGeometry(bw, bz * 0.6, bh, 2, 0.6), dark, x, bz * 0.3, z);
+        const cap = node(`${ref}_cap`, { ref, label: p.component.label, kind: "button", explode: [0, 0.075, 0] });
+        add(cap, new THREE.CylinderGeometry(capR - 0.5, capR, top + 1.4 - bz, 48), accent, x, (top + 1.4 + bz) / 2, z);
+        continue;
+      }
       add(g, new RoundedBoxGeometry(Math.min(bw, 14), bz * 0.62, Math.min(bh, 14), 2, 0.8), dark, x, bz * 0.31, z);
       add(g, new THREE.BoxGeometry(4, bz * 0.5, 4), accent, x, bz * 0.72, z);
       const cap = node(`${ref}_cap`, { ref, label: p.component.label, kind: "keycap", explode: [0, 0.075, 0] });
@@ -78,9 +86,9 @@ export function buildSketch(d: Design): THREE.Group {
       const knob = node(`${ref}_knob`, { ref, label: p.component.label, kind: "knob", explode: [0, 0.075, 0] });
       knob.position.set(x, 0, z);
       const kr = (p.part.mechanical?.accessoryDiameter ?? 16) / 2;
-      add(knob, new THREE.CylinderGeometry(kr - 0.5, kr, 13, 64), base, 0, top + 7.5, 0);
-      add(knob, new THREE.CylinderGeometry(kr - 1.6, kr - 0.9, 0.7, 64), base, 0, top + 14.2, 0);
-      add(knob, new THREE.BoxGeometry(1.3, 0.5, kr * 0.62), accent, 0, top + 14.5, -kr * 0.5);
+      add(knob, new THREE.CylinderGeometry(kr - 0.5, kr, 13, 64), accent, 0, top + 7.5, 0);
+      add(knob, new THREE.CylinderGeometry(kr - 1.6, kr - 0.9, 0.7, 64), accent, 0, top + 14.2, 0);
+      add(knob, new THREE.BoxGeometry(1.3, 0.5, kr * 0.62), base, 0, top + 14.5, -kr * 0.5);
     } else if (cat === "display") {
       const glassZ = top - m.wallMm - 0.6, o = p.opening ?? { x: p.body.x, y: p.body.y, w: bw, h: bh };
       add(g, new THREE.BoxGeometry(bw, 1.4, bh), mat("oledBoard", "#1d3b57"), x, glassZ - 1.6, z);

@@ -1,4 +1,4 @@
-import type { Component, Design, Part, Placement } from "@matterwright/ir";
+import { planCase, type Component, type Design, type Part, type Placement } from "@matterwright/ir";
 
 /** A rectangle in board coordinates: mm, origin top-left, y down, x/y = centre. */
 export interface BoardRect { x: number; y: number; w: number; h: number }
@@ -29,19 +29,20 @@ export function placedParts(d: Design): Placed[] {
   });
 }
 
-/**
- * Overall size of the case. This is the same arithmetic a person would do from
- * the drawing and is used only for sketches; measured sizes come from evidence.
- */
-/** Outer face of the lid above the board, by the same planning rule the engine uses. */
-export function topOf(d: Design): number {
-  return Math.max(0, ...d.components.map((c) => { const g = d.parts[c.partId]?.mechanical; return g ? g.panelZ ?? g.body.z + 0.8 + d.mechanical.wallMm : 0; }));
+/** Diameter of the printed cap on each push button, by the engine's rule: as big as the spacing allows, up to 12 mm. */
+export function buttonCaps(d: Design): Map<string, number> {
+  const all = placedParts(d).filter((p) => p.part.category === "switch" && p.opening?.shape === "circle");
+  return new Map(all.map((p) => {
+    const near = Math.min(99, ...all.filter((o) => o !== p).map((o) => Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y)));
+    return [p.component.ref, Math.max(6, p.opening!.w, Math.min(12, near - 5.4))];
+  }));
 }
+/** Outer face of the lid above the board, by the shared planning rule. */
+export const topOf = (d: Design): number => planCase(d).topMm;
+/** Planned size, used only for sketches; measured sizes come from evidence. */
 export function sketchSize(d: Design): { w: number; d: number; h: number } {
-  const m = d.mechanical;
-  const grow = 2 * (m.wallMm + m.boardClearanceMm);
-  const depth = d.board.heightMm + grow, tilt = Math.tan((m.tiltDeg * Math.PI) / 180) * depth;
-  return { w: d.board.widthMm + grow, d: depth, h: m.wallMm + m.underBoardMm + d.board.thicknessMm + topOf(d) + tilt };
+  const p = planCase(d);
+  return { w: p.widthMm, d: p.depthMm, h: p.heightMm };
 }
 
 /** Case size from evidence when a check measured it, else the sketch arithmetic. */

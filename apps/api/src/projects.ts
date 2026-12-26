@@ -1,5 +1,5 @@
 import { AiError, checkEnvelope, compile, extract, interpretEdit, isVoiceLanguage, SarvamGateway, type CompiledSpec, type EnvelopeResult, type Extraction } from "@matterwright/ai";
-import { diffDesigns, estimateMetrics, excludedOptions, generateCandidates, inputsFor, Infeasible, preview, proposeRepairs, synthesize, type Choices, type DeviceSpec } from "@matterwright/engine";
+import { diffDesigns, estimateMetrics, excludedOptions, generateCandidates, improve, inputsFor, Infeasible, preview, proposeRepairs, summarize, synthesize, type Choices, type DeviceSpec } from "@matterwright/engine";
 import {
   Design, GRAPH, hashOf, type CandidateView, type CheckOutcome, type EvidenceRecord, type GateView, type MessageView, type NodeKind, type Operation, type Part, type ProjectCard, type ProjectView, type ProposalView, type ReleaseLevel, type RevisionSummary, type RevisionView, type Role,
 } from "@matterwright/ir";
@@ -119,7 +119,7 @@ export class Projects {
         const isEnglish = intent.language === "en-IN" && !/[^\u0000-ɏ‐-₿]/.test(intent.text);
         if (isEnglish) intent.english = intent.text;
         else if (!this.ai.live) throw new AiError("offline", "Offline mode reads English only. Add a Sarvam API key to use other languages.");
-        else { const t = await this.ai.translate(intent.text, isVoiceLanguage(intent.language) ? "auto" : intent.language, "en-IN", scope); intent.english = t.text; if (t.source && t.source !== "auto") intent.language = t.source; }
+        else { const t = await this.ai.translate(intent.text, intent.language, "en-IN", scope); intent.english = t.text; if (t.source && t.source !== "auto") intent.language = t.source; }
         await this.db.query("update projects set intent = $2 where id = $1", [id, JSON.stringify(intent)]);
       }
       const [envelope, x] = await Promise.all([checkEnvelope(intent.english, this.ai, scope), extract(intent.english, this.ai, scope)]);
@@ -212,10 +212,10 @@ export class Projects {
     const id = newId("prp");
     const body: Omit<ProposalView, "id" | "status"> = {
       projectId, baseRevisionId: expectedHead, source, operations, feasible: p.feasible && !same, problems: same ? ["This would not change anything"] : p.problems, diff: p.diff, impact: p.impact, deltas: p.deltas, requirementEffects: p.requirementEffects,
-      summary: text?.summary ?? (p.diff.slice(0, 4).map((d) => `${d.label}: ${d.before} → ${d.after}`).join(", ") || "No visible change"), rationale: text?.rationale ?? "",
+      summary: text?.summary ?? summarize(p.diff), rationale: text?.rationale ?? "",
     };
     await this.db.query("insert into proposals (id, project_id, base_revision_id, source, summary, rationale, operations, body, created_by) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [id, projectId, expectedHead, source, body.summary, body.rationale, JSON.stringify(operations), JSON.stringify(body), actor.name]);
-    return { id, status: "open", ...body };
+    return { id, status: "open", ...body, ...(p.design ? { design: p.design } : {}) };
   }
   async decide(actor: Actor, proposalId: string, accept: boolean, expectedHead?: string): Promise<{ proposal: ProposalView; revision: RevisionView | null }> {
     const p = (await this.db.query("select * from proposals where id = $1", [proposalId]))[0];
@@ -269,16 +269,19 @@ export class Projects {
     if (!row.head_revision_id) throw conflict("wrong_stage", "Choose a design first, then you can change it here");
     const scope = { orgId: row.org_id as string, projectId };
     let english = text, lang = language;
-    if (this.ai.live && (language !== "en-IN" || /[^\u0000-ɏ‐-₿]/.test(text))) { const t = await this.ai.translate(text, isVoiceLanguage(language) ? "auto" : language, "en-IN", scope); english = t.text; if (isVoiceLanguage(t.source)) lang = t.source; }
+    if (this.ai.live && (language !== "en-IN" || /[^\u0000-ɏ‐-₿]/.test(text))) { const t = await this.ai.translate(text, language, "en-IN", scope); english = t.text; if (isVoiceLanguage(t.source)) lang = t.source; }
     await this.db.query("insert into messages (id, project_id, role, text, english, language) values ($1,$2,'user',$3,$4,$5)", [newId("msg"), projectId, text, english, lang]);
     const rev = (await this.db.query("select * from revisions where id = $1", [row.head_revision_id]))[0]!;
     const gate = await this.gate(rev.id);
     const r = await interpretEdit(english, rev.design, [...this.catalog.values()], { failed: gate.blockers.map((b) => b.message).slice(0, 8), level: gate.level }, this.ai, scope);
     let proposal: ProposalView | null = null, reply = r.answer;
-    if (r.operations.length) {
-      proposal = await this.propose(actor, projectId, r.operations, rev.id, "chat");
+    const found = r.goal ? improve(rev.design, r.goal, this.catalog) : null;
+    const operations = [...r.operations, ...(found ?? [])];
+    if (operations.length) {
+      proposal = await this.propose(actor, projectId, operations, rev.id, "chat");
       reply = describeProposal(proposal);
-    } else if (r.intent === "change") reply = r.problems.length ? `I could not turn that into a valid change. ${r.problems[0]}.` : "I am not sure what to change. Can you say it another way?";
+    } else if (r.goal) reply = `This is already the ${r.goal === "cheaper" ? "cheapest" : "smallest"} design with verified parts that keeps everything you asked for. To go further, take something out, such as a button or the screen, or change one of your limits.`;
+    else if (r.intent === "change") reply = r.problems.length ? `I could not turn that into a valid change. ${r.problems[0]}.` : "I am not sure what to change. Can you say it another way?";
     // The reply is composed from computed numbers, then translated; the model does not get to state results.
     const shown = lang !== "en-IN" && this.ai.live ? (await this.ai.translate(reply, "en-IN", lang, scope)).text : reply;
     const m = (await this.db.query("insert into messages (id, project_id, role, text, english, language, proposal_id) values ($1,$2,'assistant',$3,$4,$5,$6) returning *", [newId("msg"), projectId, shown, reply, lang, proposal?.id ?? null]))[0]!;
@@ -320,10 +323,10 @@ export const messageView = (m: Row): MessageView => ({ id: m.id, role: m.role, t
 
 export function describeProposal(p: ProposalView): string {
   if (!p.feasible) return `That is not possible as asked. ${p.problems.join(" ")}`;
-  const d = p.deltas, parts = [`Here is a preview. ${p.summary}.`];
+  const d = p.deltas, parts = [`${p.summary}.`];
   const [c0, c1] = d.unitCostUsd;
-  if (Math.abs(c1 - c0) >= 0.01) parts.push(`The estimated cost goes from $${c0.toFixed(2)} to $${c1.toFixed(2)}.`);
-  if (d.widthMm[0] !== d.widthMm[1] || d.depthMm[0] !== d.depthMm[1]) parts.push(`The size goes from ${d.widthMm[0]} by ${d.depthMm[0]} mm to ${d.widthMm[1]} by ${d.depthMm[1]} mm.`);
+  if (Math.abs(c1 - c0) >= 0.01) parts.push(`It would cost $${c1.toFixed(2)} instead of $${c0.toFixed(2)}.`);
+  if (d.widthMm[0] !== d.widthMm[1] || d.depthMm[0] !== d.depthMm[1]) parts.push(`It would measure ${Math.round(d.widthMm[1])} by ${Math.round(d.depthMm[1])} mm.`);
   if (p.problems.length) parts.push(`Watch out: ${p.problems.join(" ")}`);
   parts.push("Nothing changes until you apply it.");
   return parts.join(" ");

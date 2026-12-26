@@ -105,11 +105,14 @@ function Firmware() {
   const files = revision.artifacts.filter((a) => a.node === "fw.build");
   const uf2 = files.find((a) => a.name.endsWith(".uf2"));
   const results = revision.evidence.filter((e) => e.checkId.startsWith("fw."));
-  const worst = results.find((e) => e.result === "FAIL") ?? results.find((e) => e.result !== "PASS") ?? results[0];
+  // Lights and sensors are tested only when the device has them, so an absent one must not colour the summary.
+  const has = { "fw.leds": revision.design.firmware.leds.length > 0, "fw.sensor": revision.design.firmware.sensors.length > 0 } as Record<string, boolean>;
+  const run = results.filter((e) => e.result !== "NOT_RUN" || has[e.checkId] !== false);
+  const worst = run.find((e) => e.result === "FAIL") ?? run.find((e) => e.result !== "PASS") ?? run[0];
   const line = build?.status === "succeeded" ? `Compiled${build.reused ? ", reused from an earlier version" : ""}` : build?.status === "running" ? "Compiling now" : build?.status === "failed" ? `Did not compile. ${build.error?.message ?? ""}` : "Not compiled yet";
   return (
     <div className={s.firmware}>
-      <div><h3>Firmware</h3><p>{line}</p>{test?.status === "running" ? <p className="muted small">Being tested in the emulator</p> : worst ? <p className="small"><StatusMark result={worst.result} size={15} label /> <button type="button" className="link" onClick={() => go("checks")}>{results.length} firmware checks</button></p> : null}</div>
+      <div><h3>Firmware</h3><p>{line}</p>{test?.status === "running" ? <p className="muted small">Being tested in the emulator</p> : worst ? <p className="small"><StatusMark result={worst.result} size={15} label /> <button type="button" className="link" onClick={() => go("checks")}>{run.length} firmware checks</button></p> : null}</div>
       <div className={s.files}>
         {uf2 && <a className="btn btn-main" href={uf2.url} download={uf2.name}><Icon name="download" /> Firmware file</a>}
         {files.filter((a) => a !== uf2 && (mode === "engineer" || /source|\.zip$|\.c$/i.test(a.kind + a.name))).map((a) => <a key={a.id} className="btn" href={a.url} download={a.name}>{mode === "engineer" ? a.name : "Source code"} <span className="muted small dim">{bytes(a.size)}</span></a>)}

@@ -21,13 +21,13 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Tool
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeVertex
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_ReturnStatus
 from OCP.STEPControl import STEPControl_Reader
@@ -291,8 +291,18 @@ SHELL = {"top": "top shell", "base": "base"}
 
 # Checks --------------------------------------------------------------------------------------
 
+def outer_size(c: Context) -> dict[str, float]:
+    """Outside size of the two shells as they stand on the desk, without keycaps, knobs, feet or cables."""
+    level = gp_Trsf()
+    level.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)), math.radians(c.mech["tiltDeg"]))
+    boxes = [bounds(BRepBuilderAPI_Transform(s, level, True).Shape()) for s in c.shell.values()]
+    size = np.max([b[1] for b in boxes], axis=0) - np.min([b[0] for b in boxes], axis=0)
+    return {k: round(float(v), 2) for k, v in zip(("widthMm", "depthMm", "heightMm"), size)}
+
+
 def solid_valid(c: Context) -> Outcome:
-    ms, fs = [], []
+    size = outer_size(c)
+    ms, fs = [measure("Width", size["widthMm"], "mm"), measure("Depth", size["depthMm"], "mm"), measure("Height without knobs and keycaps", size["heightMm"], "mm")], []
     for name, s in [*c.shell.items(), *((f"button cap {i + 1}", s) for i, s in enumerate(c.caps))]:
         solids = explore(s, TopAbs_ShapeEnum.TopAbs_SOLID)
         shells = explore(s, TopAbs_ShapeEnum.TopAbs_SHELL)
@@ -612,6 +622,6 @@ def run(job: Job) -> None:
         except Exception as e:      # an unfinished check is reported as not run, never as a pass
             job.check(check_id, title, "NOT_RUN", method, f"The check could not be completed: {type(e).__name__}: {e}", findings=[finding(str(e)[:300])])
     path = job.output(report, "report", "application/json")
-    path.write_text(json.dumps({"schema": "matterwright.geometry-checks/1", "checks": job.checks}, indent=1))
+    path.write_text(json.dumps({"schema": "matterwright.geometry-checks/1", "outerMm": outer_size(c), "checks": job.checks}, indent=1))
     job.metrics.update(passed=sum(x["result"] == "PASS" for x in job.checks), failed=sum(x["result"] == "FAIL" for x in job.checks), notRun=sum(x["result"] == "NOT_RUN" for x in job.checks))
     job.progress(100, "Checks finished")

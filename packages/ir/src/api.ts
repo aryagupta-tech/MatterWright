@@ -104,6 +104,8 @@ export interface ProposalView {
   impact: { rebuild: NodeKind[]; reuse: NodeKind[] };
   deltas: { unitCostUsd: [number, number]; widthMm: [number, number]; depthMm: [number, number]; heightMm: [number, number] };
   requirementEffects: { requirementId: string; statement: string; before: string; after: string }[];
+  /** The design as it would become, for drawing a preview. Present only in the reply that creates the proposal. */
+  design?: Design;
 }
 
 export interface TestProcedure { id: string; title: string; requirementIds: string[]; steps: string[]; measurement: { name: string; unit: string; min?: number; max?: number } | null; instrument: string | null; safety: string[] }
@@ -125,3 +127,18 @@ export type ProjectEvent =
   | { type: "message"; message: MessageView };
 
 export interface ApiError { error: { code: string; message: string; details?: unknown } }
+
+/** A value read from an uploaded datasheet. It never changes the catalog by itself. */
+export interface DatasheetFact {
+  id: string; field: string; label: string; value: number; unit: string; page: number; quote: string;
+  /** Comparison with the catalog, computed by code. */
+  catalog: { value: number; agrees: boolean } | null;
+  review: "pending" | "confirmed" | "rejected"; reviewer?: string; reviewedAt?: string;
+}
+export interface DatasheetReading {
+  pages: number;
+  /** Whether the document names the chosen part; null when no part was chosen. */
+  namesPart: boolean | null;
+  facts: DatasheetFact[]; dropped: { field: string; quote: string; reason: string }[]; method: string;
+}
+export interface DatasheetView { id: string; partId: string | null; name: string; sha256: string; status: "reading" | "review" | "failed"; error: string | null; createdBy: string; createdAt: string; reading: DatasheetReading | null; note: string }

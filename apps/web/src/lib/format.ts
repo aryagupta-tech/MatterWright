@@ -1,7 +1,8 @@
 export const usd = (v: number) => `$${v.toFixed(2)}`;
 export const inr = (v: number) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 /** Millimetres to one decimal, without a trailing zero. */
-export const mm = (v: number) => String(Math.round(v * 10) / 10);
+/** A hair below the half, so 20.45 and 20.4499 read the same. */
+export const mm = (v: number) => String(Math.round((v - 0.002) * 10) / 10);
 export const num = (v: number) => (Number.isInteger(v) ? String(v) : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2).replace(/0$/, "") : v.toPrecision(3).replace(/0+$/, ""));
 
 export function duration(ms: number | null): string {

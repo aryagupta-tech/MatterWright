@@ -1,5 +1,5 @@
 import type {
-  GateView, Me, MessageView, OrderStatus, OrderView, Operation, Part, ProjectCard, ProjectEvent, ProjectView, ProposalView, PrototypeView, QuoteView, RevisionView, Role, TestProcedure,
+  DatasheetView, GateView, Me, MessageView, OrderStatus, OrderView, Operation, Part, ProjectCard, ProjectEvent, ProjectView, ProposalView, PrototypeView, QuoteView, RevisionView, Role, TestProcedure,
 } from "@matterwright/ir";
 import type { ApiKeyView, BenchNote, Capabilities, Comparison, KeyScope, Member, Provider, Transcript, Usage } from "./types";
 
@@ -27,6 +27,9 @@ export interface Api {
   /** A spoken test note, turned into an observation and a number to confirm. */
   benchNote(audio: Blob, seconds: number): Promise<BenchNote>;
   usage(): Promise<Usage>;
+  datasheets(): Promise<DatasheetView[]>;
+  uploadDatasheet(file: File, partId: string | null): Promise<DatasheetView>;
+  reviewFact(id: string, factId: string, decision: "confirmed" | "rejected"): Promise<DatasheetView>;
   speak(text: string, language: string): Promise<Blob>;
   projects(): Promise<ProjectCard[]>;
   createProject(b: { text: string; language?: string; channel?: "text" | "voice"; english?: string }): Promise<ProjectView>;
@@ -113,6 +116,9 @@ export const http: Api = {
   transcribe: async (audio, seconds) => (await send("POST", "/voice/transcribe", recording(audio, seconds))).json() as Promise<Transcript>,
   benchNote: async (audio, seconds) => (await send("POST", "/voice/note", recording(audio, seconds))).json() as Promise<BenchNote>,
   usage: () => get("/usage"),
+  datasheets: async () => (await get<{ datasheets: DatasheetView[] }>("/datasheets")).datasheets,
+  uploadDatasheet: async (file, partId) => { const form = new FormData(); form.append("file", file); if (partId) form.append("partId", partId); return (await send("POST", "/datasheets", form)).json() as Promise<DatasheetView>; },
+  reviewFact: (id, factId, decision) => post(`/datasheets/${enc(id)}/facts/${enc(factId)}/review`, { decision }),
   speak: async (text, language) => (await send("POST", "/voice/speak", { text, language })).blob(),
   projects: async () => (await get<{ projects: ProjectCard[] }>("/projects")).projects,
   createProject: (b) => post("/projects", b),

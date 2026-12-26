@@ -113,7 +113,7 @@ export function excludedOptions(spec: DeviceSpec, catalog: Catalog): { partId: s
   const mcu = [...catalog.values()].find((p) => p.category === "mcu-module");
   return cats.filter(([, on]) => on).flatMap(([cat]) => [...catalog.values()].filter((p) => p.category === cat).flatMap((p) => {
     const b = releaseBlockers(p);
-    if (b.length) return [{ partId: p.id, name: p.name, reason: b[0]! }];
+    if (b.length) return [{ partId: p.id, name: p.name, reason: p.status === "VERIFIED" ? b[0]! : "its data has not been fully confirmed against the datasheet yet" }];
     if (cat === "led" && mcu && p.electrical.forwardVoltageV === undefined) return [{ partId: p.id, name: p.name, reason: ledLogicProblem(p, mcu) }];
     return [];
   }));

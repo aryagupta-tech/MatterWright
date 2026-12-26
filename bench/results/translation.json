@@ -1,0 +1,90 @@
+{
+ "ran": "2026-12-26",
+ "note": "Four briefs, one run each, formal mode, judged by hand on whether the meaning survived. A small sample that decided a default, not a benchmark of the models.",
+ "cases": [
+  {
+   "language": "hi-IN",
+   "text": "मुझे मेज़ के लिए एक कंट्रोलर चाहिए: चार बटन, आवाज़ के लिए एक नॉब और छोटी OLED स्क्रीन, 35 डॉलर से कम में।",
+   "outputs": [
+    {
+     "route": "mayura:v1, language detected",
+     "english": "I’m looking for a controller for the TV that allows me to play four mini-games with four buttons, a knob for sound, and a small OLED screen for less than $35.",
+     "meaningKept": false
+    },
+    {
+     "route": "mayura:v1, language stated",
+     "english": "I’m looking for a controller for the TV: something with four buttons, a knob for volume, and a small OLED screen for under $35.",
+     "meaningKept": false
+    },
+    {
+     "route": "sarvam-translate:v1, language stated",
+     "english": "I need a controller for the desk: four buttons, a volume knob, and a small OLED screen, for less than $35.",
+     "meaningKept": true
+    }
+   ]
+  },
+  {
+   "language": "ta-IN",
+   "text": "என் அறையின் வெப்பநிலையையும் ஈரப்பதத்தையும் காட்டும் ஒரு சிறிய திரை வேண்டும்.",
+   "outputs": [
+    {
+     "route": "mayura:v1, language detected",
+     "english": "I need a small screen that shows me the temperature and humidity of my room.",
+     "meaningKept": true
+    },
+    {
+     "route": "mayura:v1, language stated",
+     "english": "I need a small screen that shows the temperature and humidity of my room.",
+     "meaningKept": true
+    },
+    {
+     "route": "sarvam-translate:v1, language stated",
+     "english": "I need a small screen that shows the temperature and humidity of my room.",
+     "meaningKept": true
+    }
+   ]
+  },
+  {
+   "language": "bn-IN",
+   "text": "টেবিলের জন্য একটা ছোট আলো চাই, তিনটে LED ধীরে ধীরে জ্বলবে আর নিভবে।",
+   "outputs": [
+    {
+     "route": "mayura:v1, language detected",
+     "english": "I need a small light for a table, three LEDs will be lit and switched off slowly.",
+     "meaningKept": true
+    },
+    {
+     "route": "mayura:v1, language stated",
+     "english": "I need a small light for a table, three LEDs that will dim and brighten.",
+     "meaningKept": true
+    },
+    {
+     "route": "sarvam-translate:v1, language stated",
+     "english": "I need a small light for the table, three LEDs that will slowly turn on and off.",
+     "meaningKept": true
+    }
+   ]
+  },
+  {
+   "language": "te-IN",
+   "text": "వీడియో ఎడిటింగ్ కోసం ఆరు బటన్లు, ఒక నాబ్ ఉన్న కీప్యాడ్ కావాలి, నలుపు రంగులో.",
+   "outputs": [
+    {
+     "route": "mayura:v1, language detected",
+     "english": "For video editing, a keypad with six buttons and a knob, in black color.",
+     "meaningKept": true
+    },
+    {
+     "route": "mayura:v1, language stated",
+     "english": "For video editing, a keypad with six buttons and a knob is needed, in black color.",
+     "meaningKept": true
+    },
+    {
+     "route": "sarvam-translate:v1, language stated",
+     "english": "Video editing needs a keypad with six buttons and a knob, in black.",
+     "meaningKept": true
+    }
+   ]
+  }
+ ]
+}

@@ -53,6 +53,19 @@ export type Choice = { type: "choice"; instructions: string; criteria: Record<st
 
 const Usage = z.object({ prompt_tokens: z.number(), completion_tokens: z.number().optional().default(0), prompt_tokens_details: z.object({ cached_tokens: z.number().nullish() }).nullish() }).partial({ prompt_tokens: true });
 
+const SCRIPTS: [RegExp, string[]][] = [
+  [/\p{Script=Devanagari}/gu, ["hi-IN", "mr-IN", "ne-IN", "kok-IN", "sa-IN", "mai-IN", "doi-IN", "brx-IN"]],
+  [/\p{Script=Bengali}/gu, ["bn-IN", "as-IN", "mni-IN"]], [/\p{Script=Meetei_Mayek}/gu, ["mni-IN"]], [/\p{Script=Tamil}/gu, ["ta-IN"]], [/\p{Script=Telugu}/gu, ["te-IN"]],
+  [/\p{Script=Kannada}/gu, ["kn-IN"]], [/\p{Script=Malayalam}/gu, ["ml-IN"]], [/\p{Script=Gujarati}/gu, ["gu-IN"]],
+  [/\p{Script=Gurmukhi}/gu, ["pa-IN"]], [/\p{Script=Oriya}/gu, ["od-IN"]], [/\p{Script=Arabic}/gu, ["ur-IN", "ks-IN", "sd-IN"]], [/\p{Script=Ol_Chiki}/gu, ["sat-IN"]],
+];
+/** The language of a text, read from its letters. The chosen language decides between languages that share a script. */
+export function languageOf(text: string, chosen: string): string {
+  const best = SCRIPTS.map(([re, langs]) => ({ n: text.match(re)?.length ?? 0, langs })).sort((a, b) => b.n - a.n)[0]!;
+  if (best.n > 0) return best.langs.includes(chosen) ? chosen : best.langs[0]!;
+  return chosen === "en-IN" ? "en-IN" : "auto";
+}
+
 export class SarvamGateway {
   private readonly key: string | null;
   private readonly hooks: GatewayHooks;
@@ -171,11 +184,16 @@ export class SarvamGateway {
     });
   }
 
-  async translate(text: string, from: string, to: string, scope: Scope): Promise<{ text: string; source: string }> {
+  /**
+   * Sarvam-Translate with the language stated kept every requirement in our comparison (bench/results/translation.json);
+   * Mayura handles Indian languages typed in Latin letters, where the language has to be detected.
+   */
+  async translate(text: string, chosen: string, to: string, scope: Scope): Promise<{ text: string; source: string }> {
+    const from = languageOf(text, chosen);
     if (from === to || !text.trim()) return { text, source: from };
-    const both = (l: string) => l === "auto" || isVoiceLanguage(l);
-    const model = both(from) && both(to) ? MODELS.translate : MODELS.translateWide;
-    if (model === MODELS.translateWide && from === "auto") throw new AiError("rejected", "Choose the language first; it cannot be detected automatically");
+    const latin = from === "auto";
+    if (latin && !isVoiceLanguage(to)) throw new AiError("rejected", "Choose the language first; it cannot be detected automatically");
+    const model = latin ? MODELS.translate : MODELS.translateWide;
     const limit = model === MODELS.translate ? 950 : 1900;
     const parts = splitText(text, limit);
     const out = await Promise.all(parts.map((input) => this.cached("translate", model, { input, from, to }, scope, (input.length / 1000) * PRICES.translatePer1kChars, async () => {

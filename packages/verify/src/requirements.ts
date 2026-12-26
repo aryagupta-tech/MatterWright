@@ -6,7 +6,7 @@ import type { CheckOutcome, Design, Requirement } from "@matterwright/ir";
  * artifacts, never taken from the generator's own numbers.
  */
 
-/** What the enclosure engine measured from the exported solids. */
+/** What the independent geometry checks measured on the exported solids. */
 export interface MeasuredGeometry { widthMm: number; depthMm: number; heightMm: number }
 
 const INR_PER_USD = 88, EUR_PER_USD = 0.92;

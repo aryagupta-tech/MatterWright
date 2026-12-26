@@ -1,6 +1,5 @@
-import type { Design } from "@matterwright/ir";
+import { planCase, type Design } from "@matterwright/ir";
 
-/** Shell height above and below the board, mirrored from the enclosure engine's rules for planning only. */
 export interface DesignMetrics { unitCostUsd: number; widthMm: number; depthMm: number; heightMm: number }
 
 /**
@@ -8,17 +7,7 @@ export interface DesignMetrics { unitCostUsd: number; widthMm: number; depthMm: 
  * the real shell and the verifier uses that measurement, never this estimate.
  */
 export function estimateMetrics(d: Design): DesignMetrics {
-  const m = d.mechanical;
-  const grow = 2 * (m.wallMm + m.boardClearanceMm);
-  const top = Math.max(
-    ...d.components.map((c) => {
-      const g = d.parts[c.partId]!.mechanical;
-      if (!g) return 0;
-      return g.panelZ ?? g.body.z + 0.8 + m.wallMm;
-    }),
-  );
-  const width = d.board.widthMm + grow, depth = d.board.heightMm + grow;
-  const height = m.wallMm + m.underBoardMm + d.board.thicknessMm + top + Math.tan((m.tiltDeg * Math.PI) / 180) * depth;
+  const { widthMm: width, depthMm: depth, heightMm: height } = planCase(d);
   const r1 = (v: number) => Math.round(v * 10) / 10;
   return { unitCostUsd: d.manufacturing.costModel.unitUsd, widthMm: r1(width), depthMm: r1(depth), heightMm: r1(height) };
 }

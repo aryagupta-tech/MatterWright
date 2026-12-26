@@ -1,10 +1,11 @@
 import type { Design } from "@matterwright/ir";
-import { placedParts, sketchSize } from "../lib/geometry";
+import { buttonCaps, placedParts, sketchSize } from "../lib/geometry";
 import s from "./DevicePlan.module.css";
 
 /** Top view of a real design, to scale, with its controls as buttons. */
 export function DevicePlan({ design, selected, onSelect, caption }: { design: Design; selected?: string | null; onSelect?: (ref: string) => void; caption?: (ref: string) => string }) {
   const { w, d } = sketchSize(design), ox = (w - design.board.widthMm) / 2, oy = (d - design.board.heightMm) / 2, pad = 3;
+  const caps = buttonCaps(design);
   const parts = placedParts(design).filter((p) => p.opening);
   return (
     <div className={s.plan} style={{ aspectRatio: `${w + pad * 2} / ${d + pad * 2}` }}>
@@ -15,13 +16,13 @@ export function DevicePlan({ design, selected, onSelect, caption }: { design: De
           {parts.map((p) => {
             const o = p.opening!, on = selected === p.component.ref, cls = on ? s.on : s.part;
             if (o.purpose === "screen") return <rect key={p.component.ref} className={`${s.glass} ${on ? s.glassOn : ""}`} x={o.x - o.w / 2} y={o.y - o.h / 2} width={o.w} height={o.h} rx=".8" />;
-            if (o.shape === "circle") { const r = Math.max(o.w, p.part.mechanical?.accessoryDiameter ?? 0) / 2; return <g key={p.component.ref}><circle className={cls} cx={o.x} cy={o.y} r={r} /><circle className={s.thin} cx={o.x} cy={o.y} r={Math.max(0.5, r - 2)} /></g>; }
+            if (o.shape === "circle") { const r = Math.max(caps.get(p.component.ref) ?? o.w, p.part.mechanical?.accessoryDiameter ?? 0) / 2; return <g key={p.component.ref}><circle className={cls} cx={o.x} cy={o.y} r={r} />{r > 6 && <circle className={s.thin} cx={o.x} cy={o.y} r={r - 2} />}</g>; }
             return <rect key={p.component.ref} className={cls} x={o.x - 9} y={o.y - 9} width="18" height="18" rx="2" />;
           })}
         </g>
       </svg>
       {onSelect && parts.map((p) => {
-        const o = p.opening!, r = Math.max(p.part.mechanical?.accessoryDiameter ?? 0, o.w, o.purpose === "keycap" ? 18 : 0), h = Math.max(o.h, o.purpose === "keycap" ? 18 : r === o.w ? o.h : r);
+        const o = p.opening!, r = Math.max(caps.get(p.component.ref) ?? 0, p.part.mechanical?.accessoryDiameter ?? 0, o.w, o.purpose === "keycap" ? 18 : 0), h = Math.max(o.h, o.purpose === "keycap" ? 18 : r === o.w ? o.h : r);
         const pct = (v: number, of: number) => `${(v / (of + pad * 2)) * 100}%`;
         return (
           <button key={p.component.ref} type="button" className={s.hit} aria-pressed={selected === p.component.ref} onClick={() => onSelect(p.component.ref)}

@@ -1,6 +1,6 @@
 import type { CheckOutcome, Design, Operation } from "@matterwright/ir";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
-import { diffDesigns, preview, type Preview } from "./operations.ts";
+import { diffDesigns, preview, summarize, type Preview } from "./operations.ts";
 import type { Catalog } from "./synthesize.ts";
 
 export interface RepairOption { operations: Operation[]; summary: string; rationale: string; preview: Preview; addresses: string[] }
@@ -67,7 +67,7 @@ export function proposeRepairs(d: Design, failed: CheckOutcome[], live: Catalog,
     const change = diffDesigns(d, p.design).length;
     options.push({
       operations: ops, preview: p, addresses: [...fixesReq.map((id) => `req.${id}`), ...nonReq],
-      summary: p.diff.slice(0, 3).map((x) => `${x.label}: ${x.before} → ${x.after}`).join(", "),
+      summary: summarize(p.diff),
       rationale: `Keeps every mandatory requirement. Estimated cost ${signed(e.unitCostUsd - b.unitCostUsd, "$")}, width ${signed(e.widthMm - b.widthMm, "", " mm")}, depth ${signed(e.depthMm - b.depthMm, "", " mm")}. Affected parts are rebuilt and checked again.`,
       rank: broken.length * 1000 + ops.length * 50 + change + Math.max(0, e.unitCostUsd - b.unitCostUsd),
     });
@@ -77,4 +77,23 @@ export function proposeRepairs(d: Design, failed: CheckOutcome[], live: Catalog,
   const covered = new Set(chosen.flatMap((o) => o.addresses));
   return { options: chosen, unrepairable: failed.filter((f) => !covered.has(f.checkId)).map((f) => `${f.title}: ${f.explanation}`) };
 }
+/** "Make it cheaper" or "make it smaller": an exhaustive look at verified swaps, so the answer is computed, not suggested by a model. */
+export function improve(d: Design, goal: "cheaper" | "smaller", live: Catalog): Operation[] | null {
+  const measure = (x: Design) => { const e = estimateMetrics(x); return goal === "cheaper" ? e.unitCostUsd : (e.widthMm * e.depthMm) / 100; };
+  const before = new Set(requirementProblems(d).filter((p) => p.priority === "must").map((p) => p.requirementId));
+  const seek = { checkId: "req.goal", measurements: [] } as unknown as CheckOutcome, seen = new Set<string>();
+  let best: { ops: Operation[]; score: number } | null = null;
+  for (const ops of moves(d, [seek], live).slice(0, 200)) {
+    const key = JSON.stringify(ops);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const p = preview(d, ops, live);
+    if (!p.design || requirementProblems(p.design).some((x) => x.priority === "must" && !before.has(x.requirementId))) continue;
+    // A second change has to earn its place.
+    const score = measure(p.design) + (ops.length - 1) * (goal === "cheaper" ? 0.25 : 1);
+    if (score < (best?.score ?? measure(d) - (goal === "cheaper" ? 0.1 : 1))) best = { ops, score };
+  }
+  return best?.ops ?? null;
+}
+
 const signed = (v: number, pre = "", post = "") => `${v < 0 ? "−" : "+"}${pre}${Math.abs(v).toFixed(pre === "$" ? 2 : 1)}${post}`;

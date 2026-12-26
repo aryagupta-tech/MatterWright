@@ -1,5 +1,5 @@
-import { MODELS, PROHIBITED, SarvamGateway, TEXT_LANGUAGES, VOICE_LANGUAGES, AiError, isVoiceLanguage, readDatasheet, type DatasheetReading } from "@matterwright/ai";
-import { ENGINE_PROTOCOL, IR_VERSION, Operation, type Me, type Part, type ProjectEvent } from "@matterwright/ir";
+import { MODELS, PROHIBITED, SarvamGateway, TEXT_LANGUAGES, VOICE_LANGUAGES, AiError, isVoiceLanguage, readDatasheet } from "@matterwright/ai";
+import { ENGINE_PROTOCOL, IR_VERSION, Operation, type DatasheetReading, type DatasheetView, type Me, type Part, type ProjectEvent } from "@matterwright/ir";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -187,7 +187,7 @@ export function createApp(d: Deps): Hono<Env> {
     await projects.audit(a, "datasheet.upload", did, { part: part?.id ?? null, sha256: sha });
     return c.json(await sheet(a, did), 201);
   });
-  const sheetView = (r: Row) => ({ id: r.id, partId: r.part_id, name: r.name, sha256: r.sha256, status: r.status, error: r.error, createdBy: r.created_by, createdAt: r.created_at, reading: r.result as DatasheetReading | null, note: "Reviewed values support a catalog change. They do not verify a part by themselves." });
+  const sheetView = (r: Row): DatasheetView => ({ id: r.id, partId: r.part_id, name: r.name, sha256: r.sha256, status: r.status, error: r.error, createdBy: r.created_by, createdAt: r.created_at, reading: r.result as DatasheetReading | null, note: "Reviewed values support a catalog change. They do not verify a part by themselves." });
   const sheet = async (a: Actor, sid: string) => { const r = (await db.query("select * from datasheets where id = $1 and org_id = $2", [sid, a.orgId]))[0]; if (!r) throw notFound("datasheet"); return sheetView(r); };
   api.get("/datasheets", async (c) => c.json({ datasheets: (await db.query("select * from datasheets where org_id = $1 order by created_at desc limit 50", [who(c).orgId])).map(sheetView) }));
   api.get("/datasheets/:id", async (c) => c.json(await sheet(who(c), id(c))));
@@ -218,7 +218,7 @@ export function createApp(d: Deps): Hono<Env> {
     const secs = Math.min(30, Math.max(1, Number(form.get("seconds")) || 15));
     const t = await d.ai.transcribe(bytes, f.type, typeof lang === "string" && lang && lang !== "auto" ? Lang.parse(lang) : null, secs, { orgId: a.orgId });
     if (!t.text) throw new ApiFailure(422, "no_speech", "No words were recognised. Try again a little closer to the microphone.");
-    const english = t.language === "en-IN" ? t.text : (await d.ai.translate(t.text, isVoiceLanguage(t.language) ? "auto" : t.language, "en-IN", { orgId: a.orgId })).text;
+    const english = t.language === "en-IN" ? t.text : (await d.ai.translate(t.text, t.language, "en-IN", { orgId: a.orgId })).text;
     return c.json({ text: t.text, language: t.language, english });
   });
   api.post("/voice/speak", async (c) => {

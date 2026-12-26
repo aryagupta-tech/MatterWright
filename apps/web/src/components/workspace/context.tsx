@@ -80,8 +80,11 @@ export function WorkspaceProvider({ project, revision, mode, view, go, openRevis
     if (p) await call((a) => a.reject(p.id, revision.id)).catch(recover);
   });
 
-  const shown = useMemo(() => sketchWith(design, proposal?.operations ?? draft), [design, draft, proposal]);
-  const shapeEdited = useMemo(() => { const strip = (m: Design["mechanical"]) => { const { color: _c, finish: _f, ...x } = m; return JSON.stringify(x); }; return strip(shown.mechanical) !== strip(design.mechanical); }, [shown, design]);
+  const shown = useMemo(() => proposal?.design ?? sketchWith(design, proposal?.operations ?? draft), [design, draft, proposal]);
+  const shapeEdited = useMemo(() => {
+    const shape = (d: Design) => { const { color: _c, finish: _f, ...m } = d.mechanical; return JSON.stringify([m, d.board.placements, d.components.map((c) => c.partId)]); };
+    return shape(shown) !== shape(design);
+  }, [shown, design]);
   const value: Ctx = {
     project, revision, design, shown, shapeEdited, isHead, editable: !readOnlyReason, readOnlyReason, mode, view, go, selected, select, draft, edit, editCase, clearDraft: () => setDraft([]), proposal, setProposal,
     preview: async (ops) => { await previewing.run(ops); }, apply: async () => { await applying.run(); }, discard: async () => { await discarding.run(); },
