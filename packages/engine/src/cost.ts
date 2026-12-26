@@ -15,13 +15,14 @@ export const RATES = {
   smallPartsUsd: 0.1,
 } as const;
 
-/** Best listed unit price at or below the needed quantity break, in USD. */
-export function unitPriceUsd(part: Part, quantity: number): { usd: number; note: string } | null {
-  const usable = part.pricing.filter((p) => p.basis === "listed" && p.quantity <= Math.max(1, quantity));
-  if (!usable.length) return null;
-  const toUsd = (p: (typeof usable)[number]) => (p.currency === "INR" ? p.unitPrice / RATES.inrPerUsd : p.currency === "EUR" ? p.unitPrice / RATES.eurPerUsd : p.unitPrice);
-  const best = usable.reduce((a, b) => (toUsd(b) < toUsd(a) ? b : a));
-  return { usd: toUsd(best), note: `${best.supplier}, ${best.currency} ${best.unitPrice} at ${best.quantity}+, ${best.observedAt.slice(0, 10)}` };
+/**
+ * Cheapest way to buy `needed` pieces from listed prices. When a supplier only
+ * sells from 10 pieces, the build pays for 10: a pack price is not a price for one.
+ */
+export function purchase(part: Part, needed: number): { usd: number; buy: number; note: string } | null {
+  const toUsd = (p: Part["pricing"][number]) => (p.currency === "INR" ? p.unitPrice / RATES.inrPerUsd : p.currency === "EUR" ? p.unitPrice / RATES.eurPerUsd : p.unitPrice);
+  const options = part.pricing.filter((p) => p.basis === "listed").map((p) => { const buy = Math.max(needed, p.quantity); return { usd: toUsd(p) * buy, buy, note: `${p.supplier}, ${p.currency} ${p.unitPrice} each from ${p.quantity}, seen ${p.observedAt.slice(0, 10)}` }; });
+  return options.length ? options.reduce((x, y) => (y.usd < x.usd ? y : x)) : null;
 }
 
 export function costModel(d: Pick<Design, "components" | "accessories" | "parts" | "board" | "mechanical">, quantity: number): { model: Design["manufacturing"]["costModel"]; unpriced: string[] } {
@@ -32,9 +33,9 @@ export function costModel(d: Pick<Design, "components" | "accessories" | "parts"
   const unpriced: string[] = [];
   for (const [id, n] of [...counts].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const part = d.parts[id]!;
-    const price = unitPriceUsd(part, n * quantity);
-    if (!price) { unpriced.push(id); continue; }
-    lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: cents(price.usd * n), formula: `${n} × ${price.usd.toFixed(3)} (${price.note})` });
+    const need = n * quantity, order = purchase(part, need);
+    if (!order) { unpriced.push(id); lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: 0, formula: "No listed price was found, so this part is not in the total" }); continue; }
+    lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: cents(order.usd / quantity), formula: `Buy ${order.buy}${order.buy > need ? ` (${need} needed, smallest quantity sold)` : ""} for $${order.usd.toFixed(2)}${quantity > 1 ? ` ÷ ${quantity} units` : ""} (${order.note})` });
   }
   const area = (d.board.widthMm * d.board.heightMm) / 100;
   const boards = Math.max(RATES.pcbBatchMin, quantity);

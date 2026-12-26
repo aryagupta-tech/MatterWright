@@ -206,6 +206,9 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   };
 
   const board: Design["board"] = { widthMm: arranged.widthMm, heightMm: arranged.heightMm, thicknessMm: 1.6, cornerRadiusMm: 3, layers: 2, ruleProfile: GENERIC_2L, mountingHoles: arranged.holes, placements: arranged.placements, layoutStyle: choices.layout };
+  // Buttons and GPIO-driven lights take no supply current from the rail, so it may have no consumers. A net needs two ends.
+  const railUsed = nets.get("+3V3")!.pins.length > 1;
+  if (!railUsed) nets.delete("+3V3");
   const sortedNets = [...nets.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
   const cost = costModel({ components, accessories, parts, board, mechanical }, spec.quantity);
   if (problems.length) throw new Infeasible(problems);
@@ -217,7 +220,7 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     architecture: {
       candidateId: inp.candidateId,
       blocks,
-      powerDomains: [{ id: "3v3", net: "+3V3", nominalV: 3.3, minV: 3.135, maxV: 3.465, sourceRef: "U1", budgetMa: mcu.electrical.outputs3v3MaxMa ?? 0 }],
+      powerDomains: !railUsed ? [] : [{ id: "3v3", net: "+3V3", nominalV: 3.3, minV: 3.135, maxV: 3.465, sourceRef: "U1", budgetMa: mcu.electrical.outputs3v3MaxMa ?? 0 }],
       interfaces: [
         { id: "usb", type: "usb", nets: [], controllerRef: "U1", params: { connector: "on module", hid: firmware.usb.hid } },
         ...(plan.i2c ? [{ id: `i2c${plan.i2c.instance}`, type: "i2c" as const, nets: ["I2C_SDA", "I2C_SCL"], controllerRef: "U1", params: { hz: firmware.i2c!.hz } }] : []),

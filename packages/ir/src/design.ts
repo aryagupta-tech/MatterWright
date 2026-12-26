@@ -209,6 +209,30 @@ export const Design = z.object({
   manufacturing: ManufacturingPlan,
   /** Non-PCB items: keycaps, knobs, screws. */
   accessories: z.array(z.object({ partId: z.string(), quantity: z.number().int().positive(), forRef: z.string().optional() })),
+}).superRefine((d, ctx) => {
+  // Referential integrity. Engineering faults (a net with one end, a wrong pin function) are for the verifier to report.
+  const bad = (message: string, ...path: (string | number)[]) => ctx.addIssue({ code: "custom", message, path });
+  const partOf = new Map<string, Part>();
+  d.components.forEach((c, i) => {
+    const part = Object.hasOwn(d.parts, c.partId) ? d.parts[c.partId] : undefined;
+    if (!part) bad(`${c.ref} uses part ${c.partId}, which the design does not contain`, "components", i, "partId");
+    else if (partOf.has(c.ref)) bad(`${c.ref} is used twice`, "components", i, "ref");
+    else partOf.set(c.ref, part);
+  });
+  for (const [id, p] of Object.entries(d.parts)) if (p.id !== id) bad(`Part ${id} is stored under the wrong name`, "parts", id);
+  const seen = new Map<string, string>(), names = new Set<string>();
+  d.nets.forEach((n, i) => {
+    if (names.has(n.name)) bad(`Net ${n.name} is declared twice`, "nets", i, "name");
+    names.add(n.name);
+    n.pins.forEach((p, k) => {
+      const at = `${p.ref}.${p.pin}`;
+      if (!partOf.get(p.ref)?.pins.some((x) => x.number === p.pin)) bad(`Net ${n.name} connects ${at}, which does not exist`, "nets", i, "pins", k);
+      if (seen.has(at)) bad(`${at} is on both ${seen.get(at)} and ${n.name}`, "nets", i, "pins", k);
+      seen.set(at, n.name);
+    });
+  });
+  d.board.placements.forEach((p, i) => { if (!partOf.has(p.ref)) bad(`${p.ref} is placed but is not a component`, "board", "placements", i); });
+  d.accessories.forEach((a, i) => { if (!Object.hasOwn(d.parts, a.partId)) bad(`Accessory ${a.partId} is not in the design`, "accessories", i); });
 });
 export type Design = z.infer<typeof Design>;
 export type DesignSection = keyof Design;

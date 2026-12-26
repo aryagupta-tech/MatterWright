@@ -66,6 +66,8 @@ export type PartMechanical = z.infer<typeof PartMechanical>;
 export const PartElectrical = z.object({
   supplyMinV: z.number().optional(),
   supplyMaxV: z.number().optional(),
+  /** "nominal": the vendor names supported supply voltages (3.3 V, 5 V) without a tolerance. Default is a true min/max range. */
+  supplyBasis: z.enum(["range", "nominal"]).optional(),
   currentTypMa: z.number().optional(),
   currentMaxMa: z.number().optional(),
   ioVoltage: z.number().optional().describe("Logic level the part drives"),

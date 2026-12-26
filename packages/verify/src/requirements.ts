@@ -20,9 +20,15 @@ export function recomputeUnitCost(d: Design): { usd: number; componentsUsd: numb
   const missing: string[] = [];
   for (const [id, n] of need) {
     const part = d.parts[id];
-    const offers = (part?.pricing ?? []).filter((p) => p.basis === "listed" && p.quantity <= Math.max(1, n * d.manufacturing.quantity)).map((p) => (p.currency === "USD" ? p.unitPrice : p.currency === "INR" ? p.unitPrice / INR_PER_USD : p.unitPrice / EUR_PER_USD));
-    if (!offers.length) { missing.push(part?.name ?? id); continue; }
-    componentsUsd += Math.min(...offers) * n;
+    const total = n * d.manufacturing.quantity;
+    let best = Infinity;
+    for (const o of part?.pricing ?? []) {
+      if (o.basis !== "listed") continue;
+      const each = o.currency === "USD" ? o.unitPrice : o.currency === "INR" ? o.unitPrice / INR_PER_USD : o.unitPrice / EUR_PER_USD;
+      best = Math.min(best, each * (o.quantity > total ? o.quantity : total)); // the smallest order is paid in full
+    }
+    if (best === Infinity) { missing.push(part?.name ?? id); continue; }
+    componentsUsd += best / d.manufacturing.quantity;
   }
   const planningUsd = d.manufacturing.costModel.lines.filter((l) => l.category !== "components").reduce((s, l) => s + l.unitUsd, 0);
   return { usd: Math.round((componentsUsd + planningUsd) * 100) / 100, componentsUsd, planningUsd, missing };

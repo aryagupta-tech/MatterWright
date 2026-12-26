@@ -75,12 +75,15 @@ const EVIDENCE: Record<Extraction["features"][number]["kind"], RegExp> = {
 };
 
 const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, single: 1, two: 2, both: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const COUNTS = Object.keys(WORDS).join("|");
 
 /** Labelled offline mode: transparent pattern matching, English only. */
 export function extractOffline(text: string): Extraction {
   const features: Extraction["features"] = [];
   const find = (kind: Extraction["features"][number]["kind"], noun: string, single = false) => {
-    const m = new RegExp(`(?:\\b(\\d+|${Object.keys(WORDS).join("|")})\\s+)?((?:[a-z-]+\\s+){0,3}?)\\b(?:${noun})\\b`, "i").exec(text);
+    // A counted phrase wins over an uncounted one, and a count never reaches across "with", "and" or another count.
+    const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
+    const m = new RegExp(`\\b(\\d+|${COUNTS})\\s+${between}\\b(?:${noun})\\b`, "i").exec(text) ?? new RegExp(`()${between}\\b(?:${noun})\\b`, "i").exec(text);
     if (!m) return;
     const n = m[1] ? (WORDS[m[1].toLowerCase()] ?? Number(m[1])) : null;
     features.push({ kind, count: n ?? (single ? 1 : null), optional: false, quote: m[0].trim() });

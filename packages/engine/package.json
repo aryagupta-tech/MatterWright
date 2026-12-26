@@ -4,5 +4,6 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
+  "devDependencies": { "@matterwright/ai": "*" },
   "dependencies": { "@matterwright/ir": "*", "@matterwright/catalog": "*", "zod": "^4.6.0" }
 }

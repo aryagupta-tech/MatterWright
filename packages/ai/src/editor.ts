@@ -94,5 +94,6 @@ export function interpretOffline(message: string, d: Design): EditResult {
   if (/\b(tilt|wedge|angled)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "wedge", tiltDeg: 6 } });
   if (/\b(sharp|crisp|angular)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "crisp", cornerRadiusMm: 3 } });
   if (/\b(round|rounded|soft)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "soft", cornerRadiusMm: 10 } });
+  if (/\bthick(er)?\b.*\bwalls?\b|\bwalls?\b.*\bthicker\b/.test(m)) ops.push({ op: "set_mechanical", patch: { wallMm: Math.min(5, Math.round((d.mechanical.wallMm + 0.6) * 10) / 10) } });
   return ops.length ? { operations: ops, answer: "", intent: "change", problems: [] } : { operations: [], intent: "unsupported", problems: [], answer: "Offline mode understands short phrases only, such as \"add a button\", \"make it smaller\" or \"round the corners\". Add a Sarvam API key for free conversation, or use the visual controls." };
 }

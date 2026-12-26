@@ -1,6 +1,6 @@
 import { releaseBlockers } from "@matterwright/catalog";
 import type { CandidateView, Design, Part } from "@matterwright/ir";
-import { unitPriceUsd } from "./cost.ts";
+import { purchase } from "./cost.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { gpioCount } from "./pins.ts";
 import type { Choices, DeviceSpec } from "./spec.ts";
@@ -42,7 +42,7 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
         try {
           const design = synthesize(inputsFor(spec, intent, choices, "pending"), catalog);
           const hard = requirementProblems(design).filter((p) => p.priority === "must").map((p) => p.message);
-          const unpriced = Object.values(design.parts).filter((p) => !unitPriceUsd(p, 1)).map((p) => p.name);
+          const unpriced = Object.values(design.parts).filter((p) => !purchase(p, 1)).map((p) => p.name);
           if (unpriced.length && spec.limits.unitCostUsd) hard.push(`No listed price for ${unpriced.join(", ")}, so the cost limit cannot be confirmed`);
           all.push({ choices, design, problems: hard });
         } catch (e) {
@@ -86,7 +86,7 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
       choices: c.choices, design,
       view: {
         id, name, tagline: tag, feasible: !c.problems.length, recommended: i === 0 && !c.problems.length, problems: c.problems,
-        tradeoffs: tradeoffs(c, scored, mcu, spec),
+        tradeoffs: withPriceGaps(tradeoffs(c, scored, mcu, spec), design),
         metrics: { unitCostUsd: e.unitCostUsd, widthMm: e.widthMm, depthMm: e.depthMm, heightMm: e.heightMm, gpioUsed: design.firmware.pins.length, gpioAvailable: gpioCount(mcu), partCount: design.components.length, uniqueParts: Object.keys(design.parts).length },
         scores: c.scores,
         parts: mine.map((pid) => ({ partId: pid, name: catalog.get(pid)!.name, quantity: design.components.filter((x) => x.partId === pid).length })),
@@ -100,6 +100,11 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
     out.push({ choices: rejected[0]!.choices, design: null, view: { id: "x1", name: "Not possible yet", tagline: "Ruled out before design", feasible: false, recommended: false, problems: reasons.slice(0, 4), tradeoffs: { good: [], bad: [] }, metrics: { unitCostUsd: 0, widthMm: 0, depthMm: 0, heightMm: 0, gpioUsed: 0, gpioAvailable: 0, partCount: 0, uniqueParts: 0 }, scores: { cost: 0, size: 0, simplicity: 0, availability: 0, total: 0 }, parts: [] } });
   }
   return out;
+}
+
+function withPriceGaps(t: { good: string[]; bad: string[] }, d: Design): { good: string[]; bad: string[] } {
+  const gaps = Object.values(d.parts).filter((p) => !purchase(p, 1)).map((p) => p.name);
+  return gaps.length ? { ...t, bad: [`The cost leaves out ${gaps.join(", ")}: no listed price was found`, ...t.bad] } : t;
 }
 
 /** Reasons any catalog option was excluded, for the specification screen. */

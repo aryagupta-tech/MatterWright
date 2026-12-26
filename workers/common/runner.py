@@ -128,6 +128,7 @@ def run(module: str, job: str) -> None:
     cancel = SPOOL / "cancel" / job
     started = time.monotonic()
     error = None
+    peak_before = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     with log.open("wb") as out:
         proc = subprocess.Popen([sys.executable, "-m", module, str(work)], cwd=scratch, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, preexec_fn=limits(req["timeoutS"]))
         while proc.poll() is None:
@@ -153,8 +154,11 @@ def run(module: str, job: str) -> None:
             oom = proc.returncode == -signal.SIGKILL
             error = {"code": "out_of_memory" if oom else "engine_crash", "message": "Killed, most likely by the memory limit" if oom else f"Engine exited with code {proc.returncode}", "detail": tail[-3000:]}
         result = {**base, "error": error}
-    result.update(protocol=PROTOCOL, jobId=job, startedAt=base["startedAt"], finishedAt=now(), logTail=tail[-4000:],
-                  peakRssMb=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024, 1))
+    result.update(protocol=PROTOCOL, jobId=job, startedAt=base["startedAt"], finishedAt=now(), logTail=tail[-4000:])
+    # The kernel reports the largest child so far, so it is this job's figure only when it rose.
+    peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    if peak > peak_before:
+        result["peakRssMb"] = round(peak / 1024, 1)
     publish(job, work, result)
     shutil.rmtree(scratch, ignore_errors=True)
 

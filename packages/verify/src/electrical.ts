@@ -61,15 +61,24 @@ export function checkElectrical(d: Design): CheckOutcome[] {
   out.push(outcome("elec.pin_map", "Firmware pins match the wiring", pins, `All ${d.firmware.pins.length} firmware pins match the netlist.`));
 
   // Supplies
-  const supply: Finding[] = [];
+  const supply: Finding[] = [], nominal: string[] = [];
   const dom = d.architecture.powerDomains[0];
   for (const c of d.components) {
     const p = d.parts[c.partId]!, e = p.electrical;
-    if (!["display", "sensor"].includes(p.category) || !dom) continue;
+    if (!["display", "sensor"].includes(p.category)) continue;
+    if (!dom) { supply.push(err(`${p.name} needs power, but the design declares no supply rail.`, [c.ref])); continue; }
     if (e.supplyMinV === undefined || e.supplyMaxV === undefined) { supply.push(err(`${p.name} has no supply range in the catalog.`, [c.ref])); continue; }
+    if (e.supplyBasis === "nominal") {
+      nominal.push(p.name);
+      if (dom.nominalV < e.supplyMinV || dom.nominalV > e.supplyMaxV) supply.push(err(`${p.name} is specified for ${e.supplyMinV} to ${e.supplyMaxV} V, but the rail is ${dom.nominalV} V.`, [c.ref]));
+      continue;
+    }
     if (dom.minV < e.supplyMinV || dom.maxV > e.supplyMaxV) supply.push(err(`${p.name} accepts ${e.supplyMinV} to ${e.supplyMaxV} V, but the rail can be ${dom.minV} to ${dom.maxV} V.`, [c.ref]));
   }
-  out.push(outcome("elec.supply_range", "Supply voltages are within limits", supply, "Every powered part accepts the 3.3 V rail across its tolerance.", { assumptions: ["Rail tolerance of ±5 % assumed for the module's regulator"] }));
+  out.push(outcome("elec.supply_range", "Supply voltages are within limits", supply, nominal.length ? "Every powered part is specified for a 3.3 V supply." : "Every powered part accepts the 3.3 V rail across its tolerance.", {
+    assumptions: ["Rail tolerance of ±5 % assumed for the module's regulator", ...nominal.map((n) => `The maker of ${n} names 3.3 V as a supported supply but gives no tolerance, so nominal is compared with nominal`)],
+    limitations: nominal.length ? ["Measure the 3.3 V rail under load on the first prototype"] : [],
+  }));
 
   // Budget
   const loads = d.components.filter((c) => ["display", "sensor", "led"].includes(d.parts[c.partId]!.category));
