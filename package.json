@@ -1,0 +1,20 @@
+{
+  "name": "matterwright",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Generative hardware: from a sentence to verified electronics, enclosure and firmware.",
+  "engines": { "node": ">=24" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=2 \"packages/*/test/**/*.test.ts\" \"apps/api/test/**/*.test.ts\"",
+    "test:e2e": "node --test \"e2e/**/*.test.ts\"",
+    "bench": "node bench/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,127 @@
+import type { Design, Requirement } from "./design.ts";
+import type { EvidenceRecord, ReleaseLevel } from "./evidence.ts";
+import type { NodeKind } from "./graph.ts";
+import type { Operation } from "./ops.ts";
+
+/** Wire types of the /api/v1 surface. Shared by the API, the studio and tests. */
+export type Role = "owner" | "engineer" | "reviewer" | "viewer";
+
+export interface Me {
+  user: { id: string; email: string | null; name: string; guest: boolean };
+  org: { id: string; name: string; role: Role };
+  ai: { mode: "live" | "offline"; spentInr: number; budgetInr: number };
+}
+
+export type ProjectStage = "compiling" | "clarifying" | "choosing" | "designing" | "ready" | "rejected" | "error";
+
+export interface SpecView {
+  title: string;
+  summary: string;
+  requirements: Requirement[];
+  assumptions: string[];
+  conflicts: { message: string; requirementIds: string[] }[];
+  unsupported: { message: string; alternative?: string }[];
+  envelope: { verdict: "supported" | "unsupported" | "ambiguous"; reasons: string[]; decidedBy: string[] };
+}
+export interface Question { id: string; question: string; why: string; options: { value: string; label: string }[]; allowOther: boolean; answer?: string }
+
+export interface CandidateView {
+  id: string;
+  name: string;
+  tagline: string;
+  feasible: boolean;
+  recommended: boolean;
+  problems: string[];
+  tradeoffs: { good: string[]; bad: string[] };
+  metrics: { unitCostUsd: number; widthMm: number; depthMm: number; heightMm: number; gpioUsed: number; gpioAvailable: number; partCount: number; uniqueParts: number };
+  /** 0..1 per objective, higher is better. */
+  scores: { cost: number; size: number; simplicity: number; availability: number; total: number };
+  parts: { partId: string; name: string; quantity: number }[];
+}
+
+export interface ArtifactView { id: string; name: string; kind: string; mediaType: string; sha256: string; size: number; node: NodeKind; url: string }
+export interface NodeView {
+  kind: NodeKind;
+  title: string;
+  owner: "generation" | "verification";
+  engine: string;
+  status: "waiting" | "queued" | "running" | "succeeded" | "failed" | "blocked" | "cancelled";
+  /** true when an identical input key was already built and the result was reused. */
+  reused: boolean;
+  inputKey: string | null;
+  progress: { pct: number; message: string } | null;
+  attempts: number;
+  durationMs: number | null;
+  tools: { name: string; version: string }[];
+  error: { code: string; message: string; detail?: string } | null;
+}
+export interface GateView {
+  level: ReleaseLevel;
+  next: ReleaseLevel | null;
+  blockers: { code: string; message: string; checkId?: string; requirementId?: string }[];
+}
+export interface RevisionSummary { id: string; number: number; hash: string; parentId: string | null; reason: string; author: string; createdAt: string; level: ReleaseLevel; status: "building" | "passed" | "failed" | "incomplete" }
+export interface RevisionView extends RevisionSummary {
+  projectId: string;
+  design: Design;
+  nodes: NodeView[];
+  artifacts: ArtifactView[];
+  evidence: EvidenceRecord[];
+  gate: GateView;
+}
+export interface MessageView { id: string; role: "user" | "assistant" | "system"; text: string; english?: string; language?: string; createdAt: string; proposalId?: string }
+export interface ProjectView {
+  id: string;
+  name: string;
+  stage: ProjectStage;
+  stageDetail: string | null;
+  createdAt: string;
+  updatedAt: string;
+  role: Role;
+  intent: { text: string; language: string; english: string; channel: "text" | "voice" | "api" };
+  spec: SpecView | null;
+  questions: Question[];
+  candidates: CandidateView[];
+  selectedCandidateId: string | null;
+  headRevisionId: string | null;
+  revisions: RevisionSummary[];
+  messages: MessageView[];
+}
+export interface ProjectCard { id: string; name: string; stage: ProjectStage; updatedAt: string; level: ReleaseLevel | null; revisionNumber: number | null; summary: string }
+
+export interface ProposalView {
+  id: string;
+  projectId: string;
+  baseRevisionId: string;
+  source: "chat" | "control" | "repair" | "api";
+  status: "open" | "accepted" | "rejected" | "superseded";
+  summary: string;
+  rationale: string;
+  operations: Operation[];
+  feasible: boolean;
+  problems: string[];
+  diff: { path: string; label: string; before: string; after: string }[];
+  impact: { rebuild: NodeKind[]; reuse: NodeKind[] };
+  deltas: { unitCostUsd: [number, number]; widthMm: [number, number]; depthMm: [number, number]; heightMm: [number, number] };
+  requirementEffects: { requirementId: string; statement: string; before: string; after: string }[];
+}
+
+export interface TestProcedure { id: string; title: string; requirementIds: string[]; steps: string[]; measurement: { name: string; unit: string; min?: number; max?: number } | null; instrument: string | null; safety: string[] }
+export interface TestResultView {
+  id: string; procedureId: string; origin: "physical" | "synthetic"; value: number | null; observation: string; pass: boolean;
+  instrument: string | null; calibrationDue: string | null; conditions: string; operator: string; createdAt: string; evidenceArtifactId: string | null; countsTowardRelease: boolean; exclusionReason: string | null;
+}
+export interface PrototypeView { id: string; serial: string; revisionId: string; revisionHash: string; firmwareSha256: string; status: "registered" | "testing" | "passed" | "failed"; createdAt: string; results: TestResultView[] }
+
+export interface QuoteLine { id: string; label: string; category: string; amountUsd: number; basis: "estimate" | "confirmed"; note: string }
+export interface QuoteView { id: string; revisionId: string; revisionHash: string; quantity: number; status: "draft" | "requested" | "quoted" | "approved" | "expired" | "declined"; provider: { id: string; name: string; mode: "mock" | "manual" | "live" }; lines: QuoteLine[]; totalUsd: number; confirmed: boolean; leadTimeDays: number | null; validUntil: string | null; disclaimer: string; createdAt: string }
+export type OrderStatus = "DRAFT" | "QUOTE_REQUESTED" | "QUOTED" | "APPROVED" | "ORDERED" | "IN_PRODUCTION" | "INSPECTION" | "SHIPPED" | "DELIVERED" | "PARTIALLY_FULFILLED" | "REWORK" | "FAILED" | "CANCELLED";
+export interface OrderView { id: string; quoteId: string; projectId: string; status: OrderStatus; synthetic: boolean; packageSha256: string; events: { at: string; status: OrderStatus; note: string; actor: string }[]; allowedNext: OrderStatus[] }
+
+export type ProjectEvent =
+  | { type: "project"; projectId: string }
+  | { type: "node"; revisionId: string; node: NodeView }
+  | { type: "revision"; revisionId: string }
+  | { type: "message"; message: MessageView };
+
+export interface ApiError { error: { code: string; message: string; details?: unknown } }

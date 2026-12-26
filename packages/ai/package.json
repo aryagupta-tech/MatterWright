@@ -1,0 +1,8 @@
+{
+  "name": "@matterwright/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@matterwright/ir": "*", "zod": "^4.6.0" }
+}

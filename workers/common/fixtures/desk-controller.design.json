@@ -1,0 +1,1391 @@
+{
+ "irVersion": "1.0.0",
+ "product": {
+  "name": "Desk controller",
+  "summary": "Four keys, a knob and an OLED over USB",
+  "deviceClass": "desk-controller"
+ },
+ "intent": {
+  "text": "fixture",
+  "language": "en-IN",
+  "english": "fixture",
+  "channel": "text"
+ },
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "function",
+   "statement": "Four customizable buttons",
+   "priority": "must",
+   "source": {
+    "type": "user",
+    "quote": "four customizable buttons"
+   },
+   "metric": {
+    "name": "button_count",
+    "op": "==",
+    "value": 4,
+    "unit": "count"
+   },
+   "acceptance": [
+    "req.function",
+    "fw.buttons"
+   ]
+  }
+ ],
+ "architecture": {
+  "candidateId": "fixture",
+  "blocks": [
+   {
+    "id": "controller",
+    "kind": "controller",
+    "module": "mw/rp2040-module@1",
+    "label": "Controller",
+    "refs": [
+     "U1"
+    ],
+    "satisfies": []
+   },
+   {
+    "id": "buttons",
+    "kind": "button",
+    "module": "mw/button-direct@1",
+    "label": "Buttons",
+    "refs": [
+     "SW1",
+     "SW2",
+     "SW3",
+     "SW4"
+    ],
+    "satisfies": [
+     "R1"
+    ]
+   },
+   {
+    "id": "encoder",
+    "kind": "encoder",
+    "module": "mw/encoder-ec11@1",
+    "label": "Knob",
+    "refs": [
+     "ENC1"
+    ],
+    "satisfies": []
+   },
+   {
+    "id": "display",
+    "kind": "display",
+    "module": "mw/oled-i2c@1",
+    "label": "Display",
+    "refs": [
+     "DS1",
+     "R1",
+     "R2"
+    ],
+    "satisfies": []
+   }
+  ],
+  "powerDomains": [
+   {
+    "id": "3v3",
+    "net": "+3V3",
+    "nominalV": 3.3,
+    "minV": 3.2,
+    "maxV": 3.4,
+    "sourceRef": "U1",
+    "budgetMa": 300
+   }
+  ],
+  "interfaces": [
+   {
+    "id": "i2c0",
+    "type": "i2c",
+    "nets": [
+     "I2C_SDA",
+     "I2C_SCL"
+    ],
+    "controllerRef": "U1",
+    "params": {
+     "hz": 400000
+    }
+   }
+  ]
+ },
+ "parts": {
+  "raspberry-pi-pico": {
+   "id": "raspberry-pi-pico",
+   "status": "REVIEW_REQUIRED",
+   "category": "mcu-module",
+   "manufacturer": "Raspberry Pi",
+   "mpn": "SC0915",
+   "name": "Raspberry Pi Pico",
+   "description": "fixture",
+   "lifecycle": "unknown",
+   "onBoard": true,
+   "tags": [],
+   "pins": [
+    {
+     "number": "1",
+     "name": "GPIO0",
+     "type": "io",
+     "gpio": 0,
+     "functions": []
+    },
+    {
+     "number": "2",
+     "name": "GPIO1",
+     "type": "io",
+     "gpio": 1,
+     "functions": []
+    },
+    {
+     "number": "3",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "4",
+     "name": "GPIO2",
+     "type": "io",
+     "gpio": 2,
+     "functions": []
+    },
+    {
+     "number": "5",
+     "name": "GPIO3",
+     "type": "io",
+     "gpio": 3,
+     "functions": []
+    },
+    {
+     "number": "6",
+     "name": "GPIO4",
+     "type": "io",
+     "gpio": 4,
+     "functions": []
+    },
+    {
+     "number": "7",
+     "name": "GPIO5",
+     "type": "io",
+     "gpio": 5,
+     "functions": []
+    },
+    {
+     "number": "8",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "9",
+     "name": "GPIO6",
+     "type": "io",
+     "gpio": 6,
+     "functions": []
+    },
+    {
+     "number": "10",
+     "name": "GPIO7",
+     "type": "io",
+     "gpio": 7,
+     "functions": []
+    },
+    {
+     "number": "11",
+     "name": "GPIO8",
+     "type": "io",
+     "gpio": 8,
+     "functions": []
+    },
+    {
+     "number": "12",
+     "name": "GPIO9",
+     "type": "io",
+     "gpio": 9,
+     "functions": []
+    },
+    {
+     "number": "13",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "14",
+     "name": "GPIO10",
+     "type": "io",
+     "gpio": 10,
+     "functions": []
+    },
+    {
+     "number": "15",
+     "name": "GPIO11",
+     "type": "io",
+     "gpio": 11,
+     "functions": []
+    },
+    {
+     "number": "16",
+     "name": "GPIO12",
+     "type": "io",
+     "gpio": 12,
+     "functions": []
+    },
+    {
+     "number": "17",
+     "name": "GPIO13",
+     "type": "io",
+     "gpio": 13,
+     "functions": []
+    },
+    {
+     "number": "18",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "19",
+     "name": "GPIO14",
+     "type": "io",
+     "gpio": 14,
+     "functions": []
+    },
+    {
+     "number": "20",
+     "name": "GPIO15",
+     "type": "io",
+     "gpio": 15,
+     "functions": []
+    },
+    {
+     "number": "21",
+     "name": "GPIO16",
+     "type": "io",
+     "gpio": 16,
+     "functions": []
+    },
+    {
+     "number": "22",
+     "name": "GPIO17",
+     "type": "io",
+     "gpio": 17,
+     "functions": []
+    },
+    {
+     "number": "23",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "24",
+     "name": "GPIO18",
+     "type": "io",
+     "gpio": 18,
+     "functions": []
+    },
+    {
+     "number": "25",
+     "name": "GPIO19",
+     "type": "io",
+     "gpio": 19,
+     "functions": []
+    },
+    {
+     "number": "26",
+     "name": "GPIO20",
+     "type": "io",
+     "gpio": 20,
+     "functions": []
+    },
+    {
+     "number": "27",
+     "name": "GPIO21",
+     "type": "io",
+     "gpio": 21,
+     "functions": []
+    },
+    {
+     "number": "28",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "29",
+     "name": "GPIO22",
+     "type": "io",
+     "gpio": 22,
+     "functions": []
+    },
+    {
+     "number": "30",
+     "name": "RUN",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "31",
+     "name": "GPIO26",
+     "type": "io",
+     "gpio": 26,
+     "functions": []
+    },
+    {
+     "number": "32",
+     "name": "GPIO27",
+     "type": "io",
+     "gpio": 27,
+     "functions": []
+    },
+    {
+     "number": "33",
+     "name": "AGND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "34",
+     "name": "GPIO28",
+     "type": "io",
+     "gpio": 28,
+     "functions": []
+    },
+    {
+     "number": "35",
+     "name": "ADC_VREF",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "36",
+     "name": "3V3",
+     "type": "power_out",
+     "functions": []
+    },
+    {
+     "number": "37",
+     "name": "3V3_EN",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "38",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "39",
+     "name": "VSYS",
+     "type": "power_in",
+     "functions": []
+    },
+    {
+     "number": "40",
+     "name": "VBUS",
+     "type": "power_out",
+     "functions": []
+    }
+   ],
+   "electrical": {
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 300
+   },
+   "mechanical": {
+    "body": {
+     "x": 8.89,
+     "y": 24.13,
+     "w": 21,
+     "h": 51,
+     "z": 3.7
+    },
+    "courtyard": {
+     "x": 8.89,
+     "y": 24.13,
+     "w": 22,
+     "h": 53
+    },
+    "edgeConnector": {
+     "dir": "up",
+     "x": 8.89,
+     "y": -1.37,
+     "w": 8,
+     "h": 5.6,
+     "zCenter": 2.3
+    }
+   },
+   "kicad": {
+    "symbol": "MCU_Module:RaspberryPi_Pico",
+    "footprint": "Module:RaspberryPi_Pico_Common_THT",
+    "custom": false
+   },
+   "firmware": {
+    "board": "pico",
+    "params": {}
+   },
+   "assembly": "tht",
+   "pricing": [],
+   "alternatives": [],
+   "evidence": [
+    {
+     "id": "fixture",
+     "kind": "library",
+     "title": "Provisional development fixture",
+     "publisher": "MatterWright",
+     "url": "https://github.com/aryagupta-tech/MatterWright",
+     "revision": "unstated",
+     "retrievedAt": "2026-12-26",
+     "redistributable": true
+    }
+   ],
+   "provenance": {
+    "pins": {
+     "evidence": "fixture",
+     "locator": "n/a",
+     "status": "review_required"
+    }
+   },
+   "notes": []
+  },
+  "cherry-mx-red": {
+   "id": "cherry-mx-red",
+   "status": "REVIEW_REQUIRED",
+   "category": "switch",
+   "manufacturer": "Cherry",
+   "mpn": "MX1A-L1NN",
+   "name": "Cherry MX switch",
+   "description": "fixture",
+   "lifecycle": "unknown",
+   "onBoard": true,
+   "tags": [],
+   "pins": [
+    {
+     "number": "1",
+     "name": "1",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "2",
+     "name": "2",
+     "type": "passive",
+     "functions": []
+    }
+   ],
+   "electrical": {},
+   "mechanical": {
+    "body": {
+     "x": -2.54,
+     "y": 5.08,
+     "w": 15.6,
+     "h": 15.6,
+     "z": 11.6
+    },
+    "courtyard": {
+     "x": -2.54,
+     "y": 5.08,
+     "w": 19.05,
+     "h": 19.05
+    },
+    "panelOpening": {
+     "shape": "rect",
+     "x": -2.54,
+     "y": 5.08,
+     "w": 14,
+     "h": 14,
+     "purpose": "keycap"
+    },
+    "panelZ": 5
+   },
+   "kicad": {
+    "symbol": "Switch:SW_Push",
+    "footprint": "Button_Switch_Keyboard:SW_Cherry_MX_1.00u_PCB",
+    "custom": false
+   },
+   "assembly": "tht",
+   "pricing": [],
+   "alternatives": [],
+   "evidence": [
+    {
+     "id": "fixture",
+     "kind": "library",
+     "title": "Provisional development fixture",
+     "publisher": "MatterWright",
+     "url": "https://github.com/aryagupta-tech/MatterWright",
+     "revision": "unstated",
+     "retrievedAt": "2026-12-26",
+     "redistributable": true
+    }
+   ],
+   "provenance": {
+    "pins": {
+     "evidence": "fixture",
+     "locator": "n/a",
+     "status": "review_required"
+    }
+   },
+   "notes": []
+  },
+  "alps-ec11e": {
+   "id": "alps-ec11e",
+   "status": "REVIEW_REQUIRED",
+   "category": "encoder",
+   "manufacturer": "Alps Alpine",
+   "mpn": "EC11E15244G1",
+   "name": "Rotary encoder with switch",
+   "description": "fixture",
+   "lifecycle": "unknown",
+   "onBoard": true,
+   "tags": [],
+   "pins": [
+    {
+     "number": "A",
+     "name": "A",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "B",
+     "name": "B",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "C",
+     "name": "C",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "S1",
+     "name": "S1",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "S2",
+     "name": "S2",
+     "type": "passive",
+     "functions": []
+    }
+   ],
+   "electrical": {},
+   "mechanical": {
+    "body": {
+     "x": 7.5,
+     "y": 2.5,
+     "w": 12,
+     "h": 13.2,
+     "z": 6.5
+    },
+    "courtyard": {
+     "x": 7.5,
+     "y": 2.5,
+     "w": 18,
+     "h": 17
+    },
+    "panelOpening": {
+     "shape": "circle",
+     "x": 7.5,
+     "y": 2.5,
+     "w": 7.4,
+     "h": 7.4,
+     "purpose": "shaft"
+    },
+    "accessoryDiameter": 16
+   },
+   "kicad": {
+    "symbol": "Device:RotaryEncoder_Switch",
+    "footprint": "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm",
+    "custom": false
+   },
+   "assembly": "tht",
+   "pricing": [],
+   "alternatives": [],
+   "evidence": [
+    {
+     "id": "fixture",
+     "kind": "library",
+     "title": "Provisional development fixture",
+     "publisher": "MatterWright",
+     "url": "https://github.com/aryagupta-tech/MatterWright",
+     "revision": "unstated",
+     "retrievedAt": "2026-12-26",
+     "redistributable": true
+    }
+   ],
+   "provenance": {
+    "pins": {
+     "evidence": "fixture",
+     "locator": "n/a",
+     "status": "review_required"
+    }
+   },
+   "notes": []
+  },
+  "oled-096-i2c": {
+   "id": "oled-096-i2c",
+   "status": "REVIEW_REQUIRED",
+   "category": "display",
+   "manufacturer": "Provisional",
+   "mpn": "SSD1306-128X64",
+   "name": "0.96 inch OLED module",
+   "description": "fixture",
+   "lifecycle": "unknown",
+   "onBoard": true,
+   "tags": [],
+   "pins": [
+    {
+     "number": "1",
+     "name": "GND",
+     "type": "ground",
+     "functions": []
+    },
+    {
+     "number": "2",
+     "name": "VCC",
+     "type": "power_in",
+     "functions": []
+    },
+    {
+     "number": "3",
+     "name": "SCL",
+     "type": "input",
+     "functions": []
+    },
+    {
+     "number": "4",
+     "name": "SDA",
+     "type": "io",
+     "functions": []
+    }
+   ],
+   "electrical": {
+    "supplyMinV": 3,
+    "supplyMaxV": 5,
+    "currentMaxMa": 30,
+    "i2cAddresses": [
+     60
+    ],
+    "hasI2cPullups": false
+   },
+   "mechanical": {
+    "body": {
+     "x": 3.81,
+     "y": 12.4,
+     "w": 27.3,
+     "h": 27.8,
+     "z": 12
+    },
+    "courtyard": {
+     "x": 3.81,
+     "y": 12.4,
+     "w": 28,
+     "h": 29
+    },
+    "panelOpening": {
+     "shape": "rect",
+     "x": 3.81,
+     "y": 13,
+     "w": 23,
+     "h": 12,
+     "purpose": "screen"
+    }
+   },
+   "kicad": {
+    "symbol": "Connector_Generic:Conn_01x04",
+    "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical",
+    "custom": false
+   },
+   "firmware": {
+    "driver": "ssd1306",
+    "params": {
+     "width": 128,
+     "height": 64
+    }
+   },
+   "assembly": "tht",
+   "pricing": [],
+   "alternatives": [],
+   "evidence": [
+    {
+     "id": "fixture",
+     "kind": "library",
+     "title": "Provisional development fixture",
+     "publisher": "MatterWright",
+     "url": "https://github.com/aryagupta-tech/MatterWright",
+     "revision": "unstated",
+     "retrievedAt": "2026-12-26",
+     "redistributable": true
+    }
+   ],
+   "provenance": {
+    "pins": {
+     "evidence": "fixture",
+     "locator": "n/a",
+     "status": "review_required"
+    }
+   },
+   "notes": []
+  },
+  "res-4k7-axial": {
+   "id": "res-4k7-axial",
+   "status": "REVIEW_REQUIRED",
+   "category": "resistor",
+   "manufacturer": "Provisional",
+   "mpn": "CFR-25JB-52-4K7",
+   "name": "4.7k resistor",
+   "description": "fixture",
+   "lifecycle": "unknown",
+   "onBoard": true,
+   "value": "4.7k",
+   "tags": [],
+   "pins": [
+    {
+     "number": "1",
+     "name": "1",
+     "type": "passive",
+     "functions": []
+    },
+    {
+     "number": "2",
+     "name": "2",
+     "type": "passive",
+     "functions": []
+    }
+   ],
+   "electrical": {
+    "resistanceOhm": 4700,
+    "toleranceRatio": 0.05
+   },
+   "mechanical": {
+    "body": {
+     "x": 5.08,
+     "y": 0,
+     "w": 6.3,
+     "h": 2.5,
+     "z": 2.5
+    },
+    "courtyard": {
+     "x": 5.08,
+     "y": 0,
+     "w": 12.4,
+     "h": 3
+    }
+   },
+   "kicad": {
+    "symbol": "Device:R",
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "custom": false
+   },
+   "assembly": "tht",
+   "pricing": [],
+   "alternatives": [],
+   "evidence": [
+    {
+     "id": "fixture",
+     "kind": "library",
+     "title": "Provisional development fixture",
+     "publisher": "MatterWright",
+     "url": "https://github.com/aryagupta-tech/MatterWright",
+     "revision": "unstated",
+     "retrievedAt": "2026-12-26",
+     "redistributable": true
+    }
+   ],
+   "provenance": {
+    "pins": {
+     "evidence": "fixture",
+     "locator": "n/a",
+     "status": "review_required"
+    }
+   },
+   "notes": []
+  }
+ },
+ "components": [
+  {
+   "ref": "U1",
+   "partId": "raspberry-pi-pico",
+   "block": "controller",
+   "value": "Pico"
+  },
+  {
+   "ref": "SW1",
+   "partId": "cherry-mx-red",
+   "block": "buttons",
+   "value": "MX",
+   "label": "Mute"
+  },
+  {
+   "ref": "SW2",
+   "partId": "cherry-mx-red",
+   "block": "buttons",
+   "value": "MX",
+   "label": "Play"
+  },
+  {
+   "ref": "SW3",
+   "partId": "cherry-mx-red",
+   "block": "buttons",
+   "value": "MX",
+   "label": "Back"
+  },
+  {
+   "ref": "SW4",
+   "partId": "cherry-mx-red",
+   "block": "buttons",
+   "value": "MX",
+   "label": "Next"
+  },
+  {
+   "ref": "ENC1",
+   "partId": "alps-ec11e",
+   "block": "encoder",
+   "value": "EC11",
+   "label": "Volume"
+  },
+  {
+   "ref": "DS1",
+   "partId": "oled-096-i2c",
+   "block": "display",
+   "value": "SSD1306"
+  },
+  {
+   "ref": "R1",
+   "partId": "res-4k7-axial",
+   "block": "display",
+   "value": "4.7k"
+  },
+  {
+   "ref": "R2",
+   "partId": "res-4k7-axial",
+   "block": "display",
+   "value": "4.7k"
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "class": "ground",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "3"
+    },
+    {
+     "ref": "U1",
+     "pin": "8"
+    },
+    {
+     "ref": "U1",
+     "pin": "13"
+    },
+    {
+     "ref": "U1",
+     "pin": "18"
+    },
+    {
+     "ref": "U1",
+     "pin": "23"
+    },
+    {
+     "ref": "U1",
+     "pin": "28"
+    },
+    {
+     "ref": "U1",
+     "pin": "33"
+    },
+    {
+     "ref": "U1",
+     "pin": "38"
+    },
+    {
+     "ref": "SW1",
+     "pin": "2"
+    },
+    {
+     "ref": "SW2",
+     "pin": "2"
+    },
+    {
+     "ref": "SW3",
+     "pin": "2"
+    },
+    {
+     "ref": "SW4",
+     "pin": "2"
+    },
+    {
+     "ref": "ENC1",
+     "pin": "C"
+    },
+    {
+     "ref": "ENC1",
+     "pin": "S2"
+    },
+    {
+     "ref": "DS1",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "+3V3",
+   "class": "power",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "36"
+    },
+    {
+     "ref": "DS1",
+     "pin": "2"
+    },
+    {
+     "ref": "R1",
+     "pin": "1"
+    },
+    {
+     "ref": "R2",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "I2C_SDA",
+   "class": "i2c",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "21"
+    },
+    {
+     "ref": "DS1",
+     "pin": "4"
+    },
+    {
+     "ref": "R1",
+     "pin": "2"
+    }
+   ]
+  },
+  {
+   "name": "I2C_SCL",
+   "class": "i2c",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "22"
+    },
+    {
+     "ref": "DS1",
+     "pin": "3"
+    },
+    {
+     "ref": "R2",
+     "pin": "2"
+    }
+   ]
+  },
+  {
+   "name": "SW1",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "4"
+    },
+    {
+     "ref": "SW1",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "SW2",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "5"
+    },
+    {
+     "ref": "SW2",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "SW3",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "6"
+    },
+    {
+     "ref": "SW3",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "SW4",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "7"
+    },
+    {
+     "ref": "SW4",
+     "pin": "1"
+    }
+   ]
+  },
+  {
+   "name": "ENC1_A",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "9"
+    },
+    {
+     "ref": "ENC1",
+     "pin": "A"
+    }
+   ]
+  },
+  {
+   "name": "ENC1_B",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "10"
+    },
+    {
+     "ref": "ENC1",
+     "pin": "B"
+    }
+   ]
+  },
+  {
+   "name": "ENC1_SW",
+   "class": "signal",
+   "pins": [
+    {
+     "ref": "U1",
+     "pin": "11"
+    },
+    {
+     "ref": "ENC1",
+     "pin": "S1"
+    }
+   ]
+  }
+ ],
+ "board": {
+  "widthMm": 96,
+  "heightMm": 84,
+  "thicknessMm": 1.6,
+  "cornerRadiusMm": 3,
+  "layers": 2,
+  "ruleProfile": {
+   "id": "generic-2l-1oz",
+   "name": "Generic 2-layer",
+   "source": "Conservative development values, not a named manufacturer",
+   "minTrackMm": 0.15,
+   "minClearanceMm": 0.15,
+   "minViaDiameterMm": 0.6,
+   "minViaDrillMm": 0.3,
+   "minHoleMm": 0.3,
+   "minAnnularMm": 0.13,
+   "minEdgeClearanceMm": 0.3,
+   "minHoleToHoleMm": 0.5,
+   "layers": [
+    2
+   ],
+   "design": {
+    "trackMm": 0.25,
+    "powerTrackMm": 0.5,
+    "clearanceMm": 0.2,
+    "viaDiameterMm": 0.8,
+    "viaDrillMm": 0.4
+   }
+  },
+  "mountingHoles": [
+   {
+    "x": 4,
+    "y": 4,
+    "drillMm": 2.7,
+    "keepoutMm": 6
+   },
+   {
+    "x": 92,
+    "y": 4,
+    "drillMm": 2.7,
+    "keepoutMm": 6
+   },
+   {
+    "x": 4,
+    "y": 80,
+    "drillMm": 2.7,
+    "keepoutMm": 6
+   },
+   {
+    "x": 92,
+    "y": 80,
+    "drillMm": 2.7,
+    "keepoutMm": 6
+   }
+  ],
+  "placements": [
+   {
+    "ref": "U1",
+    "x": 2.4,
+    "y": 20.9,
+    "rotation": 90,
+    "side": "top"
+   },
+   {
+    "ref": "SW1",
+    "x": 18.54,
+    "y": 62.92,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "SW2",
+    "x": 38.54,
+    "y": 62.92,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "SW3",
+    "x": 58.54,
+    "y": 62.92,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "SW4",
+    "x": 78.54,
+    "y": 62.92,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "ENC1",
+    "x": 74,
+    "y": 38,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "DS1",
+    "x": 20,
+    "y": 26,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "R1",
+    "x": 44,
+    "y": 34,
+    "rotation": 0,
+    "side": "top"
+   },
+   {
+    "ref": "R2",
+    "x": 44,
+    "y": 40,
+    "rotation": 0,
+    "side": "top"
+   }
+  ],
+  "layoutStyle": "wide"
+ },
+ "mechanical": {
+  "style": "soft",
+  "wallMm": 2.4,
+  "boardClearanceMm": 0.6,
+  "cornerRadiusMm": 6,
+  "tiltDeg": 0,
+  "openingClearanceMm": 0.4,
+  "underBoardMm": 5,
+  "color": {
+   "body": "#e8e4da",
+   "base": "#2b2b2e",
+   "accent": "#e2572b"
+  },
+  "finish": "matte",
+  "process": {
+   "id": "fdm-petg",
+   "minWallMm": 1.2,
+   "minFeatureMm": 0.8,
+   "maxOverhangDeg": 50,
+   "maxPartMm": [
+    220,
+    220,
+    220
+   ],
+   "source": "Conservative development values"
+  },
+  "fastener": {
+   "partId": "screw-m2x5",
+   "screwDiameterMm": 2.5,
+   "pilotDiameterMm": 2.1,
+   "headDiameterMm": 5,
+   "headHeightMm": 2,
+   "lengthMm": 8
+  }
+ },
+ "firmware": {
+  "platform": "rp2040",
+  "sdkBoard": "pico",
+  "usb": {
+   "hid": true,
+   "productName": "Desk controller"
+  },
+  "pins": [
+   {
+    "role": "SW1",
+    "gpio": 2,
+    "net": "SW1"
+   },
+   {
+    "role": "SW2",
+    "gpio": 3,
+    "net": "SW2"
+   },
+   {
+    "role": "SW3",
+    "gpio": 4,
+    "net": "SW3"
+   },
+   {
+    "role": "SW4",
+    "gpio": 5,
+    "net": "SW4"
+   },
+   {
+    "role": "ENC1_A",
+    "gpio": 6,
+    "net": "ENC1_A"
+   },
+   {
+    "role": "ENC1_B",
+    "gpio": 7,
+    "net": "ENC1_B"
+   },
+   {
+    "role": "ENC1_SW",
+    "gpio": 8,
+    "net": "ENC1_SW"
+   },
+   {
+    "role": "I2C_SDA",
+    "gpio": 16,
+    "net": "I2C_SDA"
+   },
+   {
+    "role": "I2C_SCL",
+    "gpio": 17,
+    "net": "I2C_SCL"
+   }
+  ],
+  "bindings": [
+   {
+    "ref": "SW1",
+    "event": "press",
+    "action": {
+     "type": "media",
+     "usage": "mute"
+    }
+   },
+   {
+    "ref": "SW2",
+    "event": "press",
+    "action": {
+     "type": "media",
+     "usage": "play_pause"
+    }
+   },
+   {
+    "ref": "SW3",
+    "event": "press",
+    "action": {
+     "type": "key",
+     "mods": [
+      "ctrl"
+     ],
+     "key": "Z"
+    }
+   },
+   {
+    "ref": "SW4",
+    "event": "press",
+    "action": {
+     "type": "media",
+     "usage": "next"
+    }
+   },
+   {
+    "ref": "ENC1",
+    "event": "cw",
+    "action": {
+     "type": "media",
+     "usage": "volume_up"
+    }
+   },
+   {
+    "ref": "ENC1",
+    "event": "ccw",
+    "action": {
+     "type": "media",
+     "usage": "volume_down"
+    }
+   },
+   {
+    "ref": "ENC1",
+    "event": "press",
+    "action": {
+     "type": "next_page"
+    }
+   }
+  ],
+  "i2c": {
+   "instance": 0,
+   "hz": 400000
+  },
+  "display": {
+   "ref": "DS1",
+   "driver": "ssd1306",
+   "width": 128,
+   "height": 64,
+   "address": 60,
+   "title": "Desk controller"
+  },
+  "sensors": [],
+  "leds": [],
+  "debounceMs": 8
+ },
+ "manufacturing": {
+  "quantity": 1,
+  "costModel": {
+   "id": "fixture",
+   "basis": "estimate",
+   "lines": [],
+   "unitUsd": 0
+  }
+ },
+ "accessories": []
+}
