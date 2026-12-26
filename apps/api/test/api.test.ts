@@ -395,6 +395,18 @@ describe("limits, money and sharing", () => {
       assert.equal((await fay.call("GET", `/projects/${p.id}`)).status, 404);
     } finally { await box.close(); }
   });
+  test("without an account, a person can approve their own design and make a key, and the key still cannot approve", async () => {
+    const box = await boot();
+    try {
+      const g = new Client(box); await g.call("POST", "/auth/guest");
+      const { revision } = await g.built(), say = { statement: "Reviewed schematic, board and enclosure files", scope: "one prototype" };
+      const k = await g.call("POST", "/keys", { name: "agent", scopes: ["read", "design"] });
+      assert.equal(k.status, 201);
+      const bot = new Client(box); bot.key = k.body.key;
+      assert.equal((await bot.call("POST", `/revisions/${revision.id}/approvals`, say)).status, 403);
+      assert.equal((await g.call("POST", `/revisions/${revision.id}/approvals`, say)).body.level, "PROTOTYPE_APPROVED");
+    } finally { await box.close(); }
+  });
   test("a guest who signs up keeps the work, and the old guest session ends", async () => {
     const box = await boot();
     try {

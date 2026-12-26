@@ -26,7 +26,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sarvamKey: env.MW_OFFLINE === "1" ? null : env.SARVAM_API_KEY?.trim() || null,
     aiDailyInr: env.MW_AI_DAILY_INR ? Number(env.MW_AI_DAILY_INR) : null,
     cookieSecure: env.MW_COOKIE_SECURE === "1",
-    guestDays: 7,
+    guestDays: 30,
     allowedOrigins: (env.MW_ALLOWED_ORIGINS ?? "http://localhost:3000,http://127.0.0.1:3000").split(",").map((s) => s.trim()).filter(Boolean),
     trustProxy: env.MW_TRUST_PROXY === "1",
   };

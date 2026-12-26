@@ -54,6 +54,23 @@ test("a change is previewed before anything happens, then applied", { timeout: 2
   await page.locator("header >> text=/Version 2.*design checked/i").waitFor({ timeout: 180_000 });
 });
 
+test("nobody is asked to sign in, and a visitor can approve their own version", { timeout: 60_000 }, async () => {
+  await page.goto(`${WEB}/login`);
+  assert.equal(new URL(page.url()).pathname, "/");
+  for (const path of ["/", "/library", "/parts", "/settings"]) {
+    await page.goto(WEB + path); await page.locator("main").waitFor(); await page.waitForTimeout(800);
+    if (process.env.MW_SHOTS) await page.screenshot({ path: `${process.env.MW_SHOTS}/open${path.replace("/", "-")}.png` });
+    assert.equal(await page.locator("text=/(sign|log) ?(in|up)\\b(?!\\.)/i").count(), 0, path);
+  }
+  await page.goto(`${project}?view=checks`);
+  await page.click("button:has-text('Review and approve')");
+  await page.fill("dialog[open] textarea, [role=dialog] textarea", "Reviewed the schematic, the board and the enclosure files.");
+  await page.locator("dialog[open] input[type=checkbox], [role=dialog] input[type=checkbox]").check();
+  await page.click("button:has-text('Approve this version')");
+  await page.locator("header >> text=/prototype approved/i").waitFor({ timeout: 15_000 });
+  if (process.env.MW_SHOTS) await page.screenshot({ path: `${process.env.MW_SHOTS}/open-approved.png` });
+});
+
 test("the work is private to its workspace", async () => {
   const other = await browser.newContext(), p = await other.newPage();
   await p.goto(project);

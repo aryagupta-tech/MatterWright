@@ -7,9 +7,8 @@ import { ApiFailure, type StreamState } from "../../lib/api";
 import { useMedia, usePref, useProject, useProjectEvents, useRevision } from "../../lib/hooks";
 import { canEdit, LEVEL, ROLE } from "../../lib/words";
 import { Icon } from "../icons";
-import { Members } from "../Members";
-import { Account, Logo, ModeTags, ThemeButton } from "../Shell";
-import { Empty, Notice, Segmented, Sheet, Spinner, Trouble } from "../ui";
+import { Logo, ModeTags, ThemeButton } from "../Shell";
+import { Empty, Notice, Segmented, Spinner, Trouble } from "../ui";
 import { ChecksView } from "./ChecksView";
 import { useWorkspace, WorkspaceProvider, type Mode, type View } from "./context";
 import { CostView } from "./CostView";
@@ -110,7 +109,6 @@ function Body() {
 }
 
 function Header({ project, stream }: { project: ProjectView; stream: StreamState }) {
-  const [people, setPeople] = useState(false);
   const head = project.revisions.find((r) => r.id === project.headRevisionId);
   return (
     <header className={s.header}>
@@ -124,24 +122,21 @@ function Header({ project, stream }: { project: ProjectView; stream: StreamState
         {!canEdit(project.role) && <span className="tag" title={ROLE[project.role].can}>{ROLE[project.role].label}</span>}
         <ModeTags />
         <Link href="/library" className={`btn btn-quiet btn-sm ${s.wideOnly}`}>Projects</Link>
-        <button type="button" className="btn btn-quiet btn-icon btn-sm" aria-label="People on this project" onClick={() => setPeople(true)}><Icon name="people" /></button>
         <span className={s.wideOnly}><ThemeButton /></span>
-        <Account />
       </div>
-      <Sheet title="People on this project" open={people} onClose={() => setPeople(false)}><Members projectId={project.id} role={project.role} /></Sheet>
     </header>
   );
 }
 
 function Bare({ children }: { children: React.ReactNode }) {
-  return <div className={s.app}><header className={s.header}><Logo /><div className={s.headRight}><ModeTags /><ThemeButton /><Account /></div></header><main id="main" className={s.flow}>{children}</main></div>;
+  return <div className={s.app}><header className={s.header}><Logo /><div className={s.headRight}><ModeTags /><ThemeButton /></div></header><main id="main" className={s.flow}>{children}</main></div>;
 }
 function Missing({ error, retry }: { error: ApiFailure; retry: () => void }) {
   const denied = error.status === 401 || error.status === 403, gone = error.status === 404;
   return (
     <div className="page">
-      <Empty title={denied ? "You do not have access to this project" : gone ? "This project is not here" : "The project could not be opened"} action={<div className="row wrap">{!denied && !gone && <button type="button" className="btn btn-main" onClick={retry}>Try again</button>}{denied && <Link className="btn btn-main" href="/login">Sign in with another account</Link>}<Link className="btn" href="/library">See your projects</Link></div>}>
-        {denied ? "Ask its owner to add you, or sign in with the account they invited." : gone ? "It may have been a guest project that expired, or the link may be incomplete." : error.message}
+      <Empty title={denied ? "You do not have access to this project" : gone ? "This project is not here" : "The project could not be opened"} action={<div className="row wrap">{!denied && !gone && <button type="button" className="btn btn-main" onClick={retry}>Try again</button>}<Link className="btn" href="/library">See your projects</Link></div>}>
+        {denied ? "It belongs to someone else. Projects are private to the browser they were made in." : gone ? "Projects are private to the browser they were made in and are kept for 30 days. The link may also be incomplete." : error.message}
       </Empty>
     </div>
   );

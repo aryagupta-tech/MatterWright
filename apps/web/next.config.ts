@@ -9,6 +9,8 @@ const config: NextConfig = {
   turbopack: { root },
   transpilePackages: ["@matterwright/ir", "@matterwright/emulator", "three"],
   poweredByHeader: false,
+  // Old links to the sign-in page still lead somewhere.
+  async redirects() { return [{ source: "/login", destination: "/", permanent: false }]; },
   async headers() {
     // The API sends its own, stricter headers with each file; a second policy here would replace them.
     return [{ source: "/((?!api/).*)", headers: [

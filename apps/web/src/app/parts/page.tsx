@@ -6,7 +6,7 @@ import { Shell } from "../../components/Shell";
 import { Empty, Trouble } from "../../components/ui";
 import { ApiFailure, call } from "../../lib/api";
 import { listedPrice, day, plural, rupees } from "../../lib/format";
-import { useMe } from "../../lib/hooks";
+import { useSession } from "../../lib/hooks";
 import { Datasheets } from "./Datasheets";
 import s from "./parts.module.css";
 
@@ -23,11 +23,12 @@ const factName = (path: string) => { const last = path.split(".").at(-1)!; retur
 const HOW = { verified: "Read from the source", derived: "Worked out from the source", review_required: "Needs a person to confirm" } as const;
 
 export default function Parts() {
-  const { data: me, isLoading } = useMe();
+  const { data: me } = useSession();
   const [q, setQ] = useState(""), [open, setOpen] = useState<string | null>(null);
   const query = useDeferredValue(useDebounced(q, 250));
   const list = useSWR<Part[], ApiFailure>(["parts", query, !!me], () => call((a) => a.parts(query)), { keepPreviousData: true, revalidateOnFocus: false });
-  const needsSession = !isLoading && list.error?.status === 401;
+  // Until the session has begun there is nothing to complain about.
+  const waiting = list.error?.status === 401;
   const parts = list.data ?? [];
   const groups = [...new Set(parts.map((p) => p.category))].map((c) => ({ c, parts: parts.filter((p) => p.category === c) }));
   return (
@@ -35,8 +36,8 @@ export default function Parts() {
       <div className="page">
         <div className="page-head"><div><h1>Parts</h1><p>Devices are designed only from these. Every fact that matters is traced to a page in a document, so you can check it yourself.</p></div></div>
         <label className={s.search}><span className="sr">Search parts</span><input className="input" type="search" placeholder="Search by name, maker or what it does" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        {needsSession ? <Empty title="Start a session to see the parts" action={<a className="btn btn-main" href="/login?next=/parts">Sign in or continue as guest</a>} /> : <Trouble error={list.error} retry={() => void list.mutate()} />}
-        {!list.data && !list.error && <div className="stack" role="status" aria-label="Loading parts">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}</div>}
+        {!waiting && <Trouble error={list.error} retry={() => void list.mutate()} />}
+        {!list.data && (!list.error || waiting) && <div className="stack" role="status" aria-label="Loading parts">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}</div>}
         {list.data && !parts.length && <Empty title="No part matches that">Try a simpler word, such as switch or screen.</Empty>}
         {groups.map((g) => (
           <section key={g.c} className={s.group} aria-labelledby={`c-${g.c}`}>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { mutate } from "swr";
 import { call } from "../../lib/api";
 import { day, plural } from "../../lib/format";
-import { useAction, useMe } from "../../lib/hooks";
+import { useAction } from "../../lib/hooks";
 import { canApprove, howChecked, LEVEL, LEVELS, measureName, measureValue, METHOD } from "../../lib/words";
 import { Notice, Sheet, Spinner, StatusMark, Trouble } from "../ui";
 import { BuildList } from "./BuildList";
@@ -105,7 +105,6 @@ function Measure({ m }: { m: EvidenceRecord["measurements"][number] }) {
 
 function Gate({ gate, onOpen, known }: { gate: GateView; onOpen: (checkId: string) => void; known: (id: string) => boolean }) {
   const { revision, project } = useWorkspace();
-  const { data: me } = useMe();
   const [all, setAll] = useState(false), [approving, setApproving] = useState(false);
   const at = LEVELS.indexOf(gate.level);
   const shown = all ? gate.blockers : gate.blockers.slice(0, 5);
@@ -114,7 +113,7 @@ function Gate({ gate, onOpen, known }: { gate: GateView; onOpen: (checkId: strin
     <section className={s.gate} aria-labelledby="gate">
       <div className={s.gateTop}>
         <div><h2 id="gate">{LEVEL[gate.level].label}</h2><p>{revision.status === "building" ? "Checks are still running." : LEVEL[gate.level].means}</p></div>
-        {waitsForPerson && gate.next && (canApprove(project.role, me) ? <button type="button" className="btn btn-main" onClick={() => setApproving(true)}>Review and approve</button> : <p className="muted small">{me?.user.guest ? "Guests cannot approve. Create an account first; this project comes with you." : "A reviewer or the owner has to approve this."}</p>)}
+        {waitsForPerson && gate.next && (canApprove(project.role) ? <button type="button" className="btn btn-main" onClick={() => setApproving(true)}>Review and approve</button> : <p className="muted small">A reviewer or the owner has to approve this.</p>)}
       </div>
       <ol className={s.levels} aria-label="Release steps">{LEVELS.map((l, i) => <li key={l} data-state={i < at ? "done" : i === at ? "now" : "ahead"} aria-current={i === at ? "step" : undefined}><i aria-hidden="true" /><span>{LEVEL[l].label}</span></li>)}</ol>
       {gate.next && gate.blockers.length > 0 && !waitsForPerson && (

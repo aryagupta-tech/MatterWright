@@ -48,7 +48,7 @@ cp .env.example .env          # put your SARVAM_API_KEY in it
 docker compose up --build
 ```
 
-Open <http://localhost:3000> and pick an example, or type your own. No account is needed.
+Open <http://localhost:3000> and pick an example, or type your own. There is no sign-up.
 
 It also starts without a key. English requests are then read with built-in rules, the studio says that AI is offline, and the board, case, firmware and checks are the same real tools.
 
@@ -79,7 +79,7 @@ Measured on 26 December 2026 with the real engines and live Sarvam models:
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Failure drills](bench/results/drills.json) | 12 of 12: killed engines, restarted server, thin walls, unconfirmed parts, faked tests, other people's projects |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 142 of 142, plus 7 of 7 in a real browser |
+| Automated tests | 143 of 143, plus 8 of 8 in a real browser |
 
 ## How it is built
 

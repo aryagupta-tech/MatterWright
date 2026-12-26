@@ -1,4 +1,4 @@
-import { rupees, type Action, type CheckResult, type EvidenceRecord, type Me, type NodeKind, type OrderStatus, type ProjectStage, type ReleaseLevel, type Requirement, type RevisionSummary, type Role } from "@matterwright/ir";
+import { rupees, type Action, type CheckResult, type EvidenceRecord, type NodeKind, type OrderStatus, type ProjectStage, type ReleaseLevel, type Requirement, type RevisionSummary, type Role } from "@matterwright/ir";
 
 /** Plain-language names for everything the engine calls by an ID. Creator mode shows only these. */
 
@@ -123,7 +123,7 @@ export const ROLE: Record<Role, { label: string; can: string }> = {
   viewer: { label: "Viewer", can: "Can look, but not change anything" },
 };
 export const canEdit = (role: Role) => role === "owner" || role === "engineer";
-export const canApprove = (role: Role, me: Me | null | undefined) => (role === "owner" || role === "reviewer") && !me?.user.guest;
+export const canApprove = (role: Role) => role === "owner" || role === "reviewer";
 
 export const ORDER: Record<OrderStatus, string> = {
   DRAFT: "Draft", QUOTE_REQUESTED: "Quote requested", QUOTED: "Quoted", APPROVED: "Approved", ORDERED: "Ordered", IN_PRODUCTION: "In production", INSPECTION: "Being inspected", SHIPPED: "Shipped", DELIVERED: "Delivered", PARTIALLY_FULFILLED: "Partly delivered", REWORK: "Being reworked", FAILED: "Failed", CANCELLED: "Cancelled",

@@ -1,12 +1,11 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 import { Shell } from "../../components/Shell";
-import { Empty, Notice, Trouble } from "../../components/ui";
+import { Notice, Trouble } from "../../components/ui";
 import { call } from "../../lib/api";
 import { day, inr, when } from "../../lib/format";
-import { useAction, useMe } from "../../lib/hooks";
+import { useAction, useSession } from "../../lib/hooks";
 import type { ApiKeyView, KeyScope } from "../../lib/types";
 import s from "./settings.module.css";
 
@@ -19,17 +18,16 @@ const SCOPE: Record<KeyScope, { label: string; can: string }> = {
 const SERVICE: Record<string, string> = { chat: "Reading briefs and conversation", decide: "Safety and intent decisions", prism: "Safety and intent decisions", translate: "Translation", stt: "Speech to text", speech: "Speech to text", transcribe: "Speech to text", tts: "Spoken replies", embed: "Finding parts by meaning" };
 
 export default function Settings() {
-  const { data: me, error, isLoading, mutate } = useMe();
+  const { data: me, error, isLoading, mutate } = useSession();
   if (isLoading) return <Shell><div className="page"><h1>Settings</h1></div></Shell>;
   return (
     <Shell>
       <div className={`page ${s.settings}`}>
         <h1>Settings</h1>
         <Trouble error={error} retry={() => void mutate()} />
-        {!me && !error && <Empty title="Sign in to see your settings" action={<Link className="btn btn-main" href="/login?next=/settings">Sign in</Link>} />}
         {me && <>
           <section aria-labelledby="u"><h2 id="u">AI usage</h2><Usage spent={me.ai.spentInr} budget={me.ai.budgetInr} offline={me.ai.mode === "offline"} /></section>
-          <section aria-labelledby="k"><h2 id="k">Access keys</h2>{me.user.guest ? <p className="muted">Keys let your own tools and agents use MatterWright. <Link href="/login?next=/settings">Create an account</Link> to make one.</p> : <Keys />}</section>
+          <section aria-labelledby="k"><h2 id="k">Access keys</h2><Keys /></section>
         </>}
       </div>
     </Shell>

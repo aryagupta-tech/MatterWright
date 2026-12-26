@@ -195,8 +195,6 @@ const later = async <T>(v: T, ms = 160): Promise<T> => { await wait(ms); return 
 
 export const mockApi: Api = {
   me: () => later(signedIn ? me() : null, 40),
-  signup: () => { signedIn = true; return later(me()); },
-  login: () => { signedIn = true; return later(me()); },
   guest: () => { signedIn = true; return later(me()); },
   logout: async () => { signedIn = false; },
   capabilities: () => later({

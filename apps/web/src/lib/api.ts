@@ -17,8 +17,6 @@ export interface StreamHandlers { onEvent: (e: ProjectEvent) => void; onState: (
 /** Everything the studio asks of the server. The HTTP client and the sample-data client both implement it. */
 export interface Api {
   me(): Promise<Me | null>;
-  signup(b: { email: string; password: string; name: string }): Promise<Me>;
-  login(b: { email: string; password: string }): Promise<Me>;
   guest(): Promise<Me>;
   logout(): Promise<void>;
   capabilities(): Promise<Capabilities>;
@@ -108,8 +106,6 @@ function recording(audio: Blob, seconds: number): FormData {
 
 export const http: Api = {
   me: () => get<Me>("/me").catch((e: unknown) => { if (e instanceof ApiFailure && e.status === 401) return null; throw e; }),
-  signup: (b) => post("/auth/signup", b),
-  login: (b) => post("/auth/login", b),
   guest: () => post("/auth/guest"),
   logout: async () => { await send("POST", "/auth/logout", {}); },
   capabilities: () => get("/capabilities"),

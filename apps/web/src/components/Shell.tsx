@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { mutate } from "swr";
-import { call, MOCK } from "../lib/api";
-import { useMe, useOffline } from "../lib/hooks";
+import { MOCK } from "../lib/api";
+import { useOffline } from "../lib/hooks";
 import { Icon } from "./icons";
 import s from "./Shell.module.css";
 
@@ -45,25 +44,7 @@ export function ThemeButton() {
   );
 }
 
-export function Account() {
-  const { data: me, isLoading } = useMe();
-  const router = useRouter();
-  const path = usePathname();
-  if (isLoading) return <span className={s.accountGap} />;
-  if (!me || me.user.guest) return <Link className="btn btn-sm" href={`/login?next=${encodeURIComponent(path)}`}>{me ? "Sign up" : "Sign in"}</Link>;
-  return (
-    <details className={s.menu}>
-      <summary aria-label={`Account: ${me.user.name}`}>{me.user.name.trim().charAt(0).toUpperCase() || "?"}</summary>
-      <div>
-        <p><strong>{me.user.name}</strong><br /><span className="muted small">{me.user.email}</span></p>
-        <Link href="/settings">Settings</Link>
-        <button type="button" onClick={async () => { await call((a) => a.logout()); await mutate(() => true, undefined, { revalidate: false }); await mutate("me", null, { revalidate: false }); router.push("/"); }}>Sign out</button>
-      </div>
-    </details>
-  );
-}
-
-const NAV = [["/library", "Projects"], ["/parts", "Parts"], ["/about", "How it works"]] as const;
+const NAV = [["/library", "Projects"], ["/parts", "Parts"], ["/about", "How it works"], ["/settings", "Settings"]] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -72,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className={s.header}>
         <Logo />
         <nav aria-label="Main" className={s.nav}>{NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined}>{label}</Link>)}</nav>
-        <div className={s.right}><ModeTags /><ThemeButton /><Account /></div>
+        <div className={s.right}><ModeTags /><ThemeButton /></div>
       </header>
       <main id="main">{children}</main>
     </>

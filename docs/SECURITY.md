@@ -16,7 +16,7 @@ Private designs, accounts, the Sarvam key, the machine that runs the engines, an
 | Simulated results used as proof | Origin is stored with the result and the gate ignores anything not live or physical | Gate tests, drill |
 | An agent releases or buys something | API keys cannot approve, record physical tests or order. Ordering needs a person, an approved quote and the typed word ORDER | API tests |
 | Someone runs up the AI bill | Budget per workspace, optional ceiling per day for the whole site, money set aside before each call so parallel calls cannot share it, sizes measured by the server and not taken from the caller, rate limits, cache by content | AI and API tests |
-| Someone fills the memory or the build queue | Small body limit, files read only after sign-in and few at a time, a time limit on requests, three builds at a time per workspace taken in turn, project and datasheet limits | API tests |
+| Someone fills the memory or the build queue | Small body limit, files read only within a session and few at a time, a time limit on requests, three builds at a time per workspace taken in turn, project and datasheet limits | API tests |
 | Cross-site requests | `SameSite=Lax`, HTTP-only cookie, origin check on every change | API tests |
 | Stolen database | Passwords use scrypt. Sessions and API keys are stored only as hashes | |
 | Password guessing | Limits per address and per account; the same work is done for unknown accounts | API tests |
@@ -34,7 +34,7 @@ Requests, change messages, recordings and uploaded datasheets go to Sarvam's API
 
 - Containers share the host kernel. For untrusted public use at scale, run engines under gVisor or in small virtual machines.
 - Rate limits live in the memory of one API process.
-- There is no email verification, password reset or two-step sign-in.
+- The studio has no sign-in: a browser session owns its projects. Accounts exist only in the API, without email verification, password reset or two-step sign-in.
 - Uploaded PDFs are not scanned for malware. The server stores them and sends them to Document AI; it does not render them.
 - No outside security review has been done.
 

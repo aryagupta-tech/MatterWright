@@ -37,7 +37,7 @@ export function Notice({ tone = "info", children, action }: { tone?: "info" | "f
 
 const ADVICE: Record<string, string> = {
   stale_head: "Someone else changed this design while you were working. The latest version is on screen now; make your change again.",
-  unauthenticated: "You have been signed out. Sign in again to carry on.",
+  unauthenticated: "This session has ended. Start a new design from the front page.",
 };
 /** Errors say what happened and what to do next. */
 export function Trouble({ error, retry }: { error: unknown; retry?: () => void }) {

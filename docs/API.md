@@ -8,7 +8,7 @@ Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls tha
 | --- | --- |
 | `POST /auth/signup` | `{email,password,name}` → `Me` |
 | `POST /auth/login` | `{email,password}` → `Me` |
-| `POST /auth/guest` | → `Me` (isolated workspace, expires) |
+| `POST /auth/guest` | → `Me` (private workspace, kept 30 days). The studio starts one by itself; it has no sign-in page |
 | `POST /auth/logout` | → `204` |
 | `GET /me` | → `Me` |
 | `GET /usage` | → AI calls and cost of this workspace, by service |

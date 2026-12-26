@@ -14,12 +14,22 @@ export function useOffline(): boolean {
 }
 
 /** Anyone can begin. If there is no session yet, start a guest one quietly. */
-export async function ensureSession(): Promise<Me> {
+let starting: Promise<Me> | null = null;
+export function ensureSession(): Promise<Me> { return (starting ??= begin().finally(() => { starting = null; })); }
+async function begin(): Promise<Me> {
   const me = await call((a) => a.me());
   if (me) return me;
   const guest = await call((a) => a.guest());
   await globalMutate("me", guest, { revalidate: false });
   return guest;
+}
+
+/** For pages that need a session to show anything. Starts one if there is none. */
+export function useSession() {
+  const me = useMe();
+  const none = me.data === null;
+  useEffect(() => { if (none) void ensureSession().catch(() => {}); }, [none]);
+  return me;
 }
 
 export const useProject = (id: string) =>

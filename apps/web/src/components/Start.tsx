@@ -99,7 +99,7 @@ export function Start() {
         {rec.error && <Notice action={<button type="button" className="link" onClick={rec.clearError}>Dismiss</button>}><p>{rec.error}</p></Notice>}
         <Trouble error={make.error} retry={() => void make.run()} />
         <p className={`${s.foot} muted small`}>
-          {offline ? "AI is offline, so voice and translation are off and briefs are read in English with built-in rules." : me && !me.user.guest ? "Small USB-powered devices with keys, knobs, screens, lights and climate sensors." : "No account needed. You start as a guest, and guest projects are kept for 7 days."}{" "}
+          {offline ? "AI is offline, so voice and translation are off and briefs are read in English with built-in rules." : "No sign-up. Your projects stay private to this browser for 30 days."}{" "}
           <Link href="/about">What can it make?</Link>
         </p>
       </section>
