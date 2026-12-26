@@ -48,6 +48,10 @@ The stack publishes ports on `127.0.0.1` only. A Cloudflare Tunnel connects outw
 
 4. `docker compose --profile public up -d`
 
+### On a small server
+
+At its busiest the whole stack was measured at about 2.1 GB, and under 300 MB when nobody is building. It runs on a server with 2 processors, 2 GB of memory and 4 GB of swap: add `COMPOSE_FILE=docker-compose.yml:docker-compose.small.yml` to `.env` and build with `docker compose --parallel 1 build`. Builds take longer there. Run the tunnel on one machine only: two machines with the same token share the visitors, and they do not share projects.
+
 The site is up while this machine is awake and online. To take it down: `docker compose --profile public stop tunnel`.
 
 With `MW_COOKIE_SECURE=1`, Chrome and Firefox still accept the cookie on `localhost`; Safari does not.

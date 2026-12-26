@@ -1,0 +1,6 @@
+# For a server with 2 processors and 2 GB of memory plus swap. In .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.small.yml
+services:
+  engine-eda: { cpus: 1.6, mem_limit: 1000m, memswap_limit: 2600m }
+  engine-cad: { cpus: 1.4, mem_limit: 800m, memswap_limit: 2200m }
+  engine-firmware: { cpus: 1.4, mem_limit: 700m, memswap_limit: 2100m }
