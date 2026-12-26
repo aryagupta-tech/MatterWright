@@ -13,6 +13,7 @@ from mw_engine import EngineError
 from .pcb import BoardBuilder
 
 VERSION = "2.6.0"
+ROUNDING_UM = 10
 NONDETERMINISM = [
     "Freerouting runs on one thread and gives the same tracks for the same input and version on the same processor type",
     "A different KiCad or Freerouting version, or another processor type, can choose different tracks",
@@ -38,7 +39,10 @@ def route(bb: BoardBuilder, folder: Path, budget: float) -> dict[str, Any]:
     if not ok or not dsn.exists():
         raise EngineError("dsn_export", "KiCad could not export the board for routing. Check that the outline is closed and every footprint has its own reference.")
     text = dsn.read_text(encoding="utf-8")
-    dsn.write_text(re.sub(r"\(pcb \S+", "(pcb board.dsn", text, count=1), encoding="utf-8")
+    text = re.sub(r"\(pcb \S+", "(pcb board.dsn", text, count=1)
+    # The router rounds diagonal tracks and can land a few micrometres inside the rule, so it is given a stricter one.
+    text = re.sub(r"\(clearance (\d+(?:\.\d+)?)", lambda m: f"(clearance {float(m[1]) + ROUNDING_UM:g}" if abs(float(m[1]) - clearance * 1000) < 0.5 else m[0], text)
+    dsn.write_text(text, encoding="utf-8")
     env = dict(os.environ, HOME=str(folder), XDG_CONFIG_HOME=str(folder / "fr"), XDG_STATE_HOME=str(folder / "fr"))
     cmd = ["freerouting-cli", "-de", str(dsn), "-do", str(ses), "--router.max_threads=1", "--router.autorouter.max_passes=100",
            "--router.optimizer.improvement_threshold=0.001", "--usage_and_diagnostic_data.disable_analytics=true"]

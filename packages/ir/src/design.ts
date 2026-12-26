@@ -28,7 +28,7 @@ export const Requirement = z.object({
     .object({
       name: z.enum([
         "button_count", "encoder_count", "display_count", "led_count", "temperature_sensor_count", "humidity_sensor_count",
-        "unit_cost_usd", "width_mm", "depth_mm", "height_mm", "supply_voltage_v", "current_ma", "usb_hid",
+        "unit_cost_usd", "width_mm", "depth_mm", "height_mm", "supply_voltage_v", "current_ma", "usb_hid", "mechanical_keys",
       ]),
       op: z.enum(["==", "<=", ">="]),
       value: z.number(),

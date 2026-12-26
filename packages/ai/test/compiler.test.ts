@@ -23,3 +23,8 @@ test("key bindings parse strictly", () => {
   assert.deepEqual(parseAction("volume_up"), { type: "media", usage: "volume_up" });
   assert.equal(parseAction("rm -rf"), null);
 });
+test("mechanical keys are a requirement, not decoration", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  const has = (t: string) => compile(t, extractOffline(t), env, {}).view.requirements.some((r) => r.metric?.name === "mechanical_keys");
+  assert.ok(has("a macro pad with 6 mechanical keys")); assert.ok(!has("a pad with 6 keys"));
+});

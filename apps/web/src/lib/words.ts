@@ -79,6 +79,7 @@ function measuredBy(r: Requirement): string {
     case "unit_cost_usd": return "Adding up the price of every part";
     case "width_mm": case "depth_mm": case "height_mm": return "Measuring the finished 3D model";
     case "supply_voltage_v": case "current_ma": return "Calculating it from the part data";
+    case "mechanical_keys": return "Looking up the switch type";
     case "usb_hid": return "Reading the firmware settings";
     default: return "Counting them in the finished design";
   }
@@ -90,7 +91,7 @@ export function howChecked(r: Requirement): string {
 
 const MEASURE: Record<string, string> = {
   button_count: "Buttons", encoder_count: "Knobs", display_count: "Screens", led_count: "Lights", temperature_sensor_count: "Temperature sensors", humidity_sensor_count: "Humidity sensors",
-  unit_cost_usd: "Cost for one", width_mm: "Width", depth_mm: "Depth", height_mm: "Height", supply_voltage_v: "Supply", current_ma: "Current", usb_hid: "Works as a USB keyboard",
+  unit_cost_usd: "Cost for one", width_mm: "Width", depth_mm: "Depth", height_mm: "Height", supply_voltage_v: "Supply", current_ma: "Current", usb_hid: "Works as a USB keyboard", mechanical_keys: "Mechanical keys",
 };
 export const measureName = (name: string) => MEASURE[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replace(/_/g, " ");
 export function measureValue(v: number, unit: string): string {

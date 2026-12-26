@@ -45,7 +45,10 @@ export function evaluateGate(g: GateInput): GateView {
   const mandatory = mandatoryChecks(g.design);
   const reqOf = (id: string): Pick<Requirement, "id"> | undefined => (id.startsWith("req.") ? { id: id.slice(4) } : undefined);
   const usable = (checkId: string, node: NodeKind) => g.evidence.filter((e) => e.checkId === checkId && e.revisionHash === g.revisionHash).map((e) => ({ e, stale: e.inputKey !== g.currentKeys[node] }));
+  // Checks behind an unfinished step are covered by that step's own blocker.
+  const unfinished = new Set(g.incomplete.map((n) => n.kind));
   for (const m of mandatory) {
+    if (unfinished.has(m.node)) continue;
     const all = usable(m.checkId, m.node);
     const where = { checkId: m.checkId, ...(reqOf(m.checkId) ? { requirementId: reqOf(m.checkId)!.id } : {}) };
     const live = all.filter((x) => !x.stale && x.e.origin === "live");

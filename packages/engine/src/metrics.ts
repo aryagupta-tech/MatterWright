@@ -31,6 +31,7 @@ export function requirementProblems(d: Design): { requirementId: string; message
     button_count: count("buttons"), encoder_count: count("encoders"), display_count: d.firmware.display ? 1 : 0, led_count: d.firmware.leds.length,
     temperature_sensor_count: d.firmware.sensors.length, humidity_sensor_count: d.firmware.sensors.length,
     unit_cost_usd: e.unitCostUsd, width_mm: e.widthMm, depth_mm: e.depthMm, height_mm: e.heightMm, supply_voltage_v: 5, usb_hid: d.firmware.usb.hid ? 1 : 0,
+    mechanical_keys: d.components.every((c) => d.parts[c.partId]!.category !== "switch" || d.parts[c.partId]!.tags.includes("mx")) ? 1 : 0,
   };
   return d.requirements.flatMap((r) => {
     if (!r.metric) return [];
@@ -38,7 +39,7 @@ export function requirementProblems(d: Design): { requirementId: string; message
     if (got === undefined) return [];
     const { op, value, unit } = r.metric;
     const ok = op === "==" ? got === value : op === "<=" ? got <= value : got >= value;
-    return ok ? [] : [{ requirementId: r.id, priority: r.priority, message: `${r.statement}: this design comes to ${fmt(got, unit)}, limit ${fmt(value, unit)}` }];
+    return ok ? [] : [{ requirementId: r.id, priority: r.priority, message: ["mechanical_keys", "usb_hid"].includes(r.metric.name) ? `${r.statement}: this design does not have that` : `${r.statement}: this design comes to ${fmt(got, unit)}, limit ${fmt(value, unit)}` }];
   });
 }
 const fmt = (v: number, unit: string) => (unit === "USD" ? `$${v.toFixed(2)}` : unit === "count" ? String(v) : `${v} ${unit}`);

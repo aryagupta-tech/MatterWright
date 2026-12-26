@@ -208,6 +208,8 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
       else req({ kind: "function", statement: plural(count, "button"), priority: want.button?.optional ? "should" : "must", source, metric: { name: "button_count", op: "==", value: count, unit: "count" }, acceptance: ["fw.buttons"] });
     }
   }
+  const mechanical = buttons ? /\b(mechanical|cherry|mx)\b[\w -]{0,14}\b(keys?|switch(es)?|buttons?|keyboard)\b|\bmechanical\b/i.exec(english) : null;
+  if (mechanical) req({ kind: "interface", statement: "Mechanical key switches", priority: "must", source: { type: "user", quote: mechanical[0] }, metric: { name: "mechanical_keys", op: "==", value: 1, unit: "count" } });
   // Knob
   let encoders = 0;
   if (want.knob || functionAnswer === "control") {

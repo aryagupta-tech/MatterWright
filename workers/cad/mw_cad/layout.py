@@ -428,9 +428,10 @@ def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: di
         if i.role == "keyswitch":
             assert i.opening
             if mode == "well":
-                cw, ch = i.accessory.get("w", CAP_W), i.accessory.get("h", CAP_W)
+                # The part data states the room a keycap needs; a narrow cap does not shrink it.
+                cw, ch = max(i.accessory.get("w", CAP_W), i.opening.w), max(i.accessory.get("h", CAP_W), i.opening.h)
                 turned = i.placement["rotation"] % 180 == 90
-                s = Shape2("rect", i.body.x, i.body.y, ch if turned else cw, cw if turned else ch, i.body.rot, 1.6).grown(max(oc, 0.6))
+                s = Shape2("rect", i.body.x, i.body.y, ch if turned else cw, cw if turned else ch, i.body.rot, 0.4).grown(max(oc, 0.6))
             else:
                 s = replace(i.opening, w=max(i.opening.w, i.body.w), h=max(i.opening.h, i.body.h)).grown(oc)
                 s = replace(s, r=min(oc, 1.0))

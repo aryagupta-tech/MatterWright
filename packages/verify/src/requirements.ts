@@ -57,6 +57,10 @@ function measure(d: Design, name: NonNullable<Requirement["metric"]>["name"], ge
       const usb = u && d.parts[u.partId]!.pins.some((p) => /VBUS|5V/i.test(p.name));
       return { value: usb ? 5 : null, how: "The controller module is powered from its USB connector", limits: ["USB nominal voltage, not measured"] };
     }
+    case "mechanical_keys": {
+      const keys = d.components.map((c) => d.parts[c.partId]).filter((p) => p?.category === "switch");
+      return { value: keys.length > 0 && keys.every((p) => p!.tags.includes("mx")) ? 1 : 0, how: `Looked up the switch type of ${keys.length} buttons in the catalog`, limits: [] };
+    }
     case "usb_hid": return { value: d.firmware.usb.hid ? 1 : 0, how: "The firmware configuration declares a USB keyboard interface", limits: ["The compiled binary is checked separately by the firmware checks"] };
     case "current_ma": {
       const total = loadCurrentMa(d);
