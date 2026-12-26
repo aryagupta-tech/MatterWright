@@ -103,6 +103,7 @@ def pcb(job: Job) -> None:
     # Leave room in the job's own time limit to save a partial board.
     info = route(bb, w, max(20.0, job.request.get("timeoutS", 420) * 0.75))
     job.tool("Freerouting", info["version"])
+    bb.trim_escapes()
     job.progress(75, "Pouring ground copper")
     bb.add_pours()
     open_count = bb.unrouted()

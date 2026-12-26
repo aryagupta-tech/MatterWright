@@ -81,7 +81,7 @@ def drc(job: Job) -> None:
     errors, warnings = tally(data["violations"])
     job.check(
         "pcb.drc", "PCB design rule check", "FAIL" if errors else "PASS", "eda-rule-check",
-        f"KiCad checked the board against the {r['name']} limits ({', '.join(limits)}). {'No errors' if not errors else plural(errors, 'error')} and {plural(warnings, 'warning')} found.",
+        f"KiCad checked the board against the {r['name']} limits ({', '.join(limits)}). {'No errors' if not errors else plural(errors, 'error')} and {plural(warnings, 'warning') if warnings else 'no warnings'} found.",
         measurements=[{"name": "Errors", "value": errors, "unit": "count", "op": "==", "threshold": 0}, {"name": "Warnings", "value": warnings, "unit": "count"}],
         findings=[finding(v) for v in sorted(data["violations"], key=lambda v: v["severity"] != "error")], assumptions=assume,
         limitations=["Copper pours are checked as stored in the board file", "Solderability and part heights are not covered"], evidenceFiles=files,

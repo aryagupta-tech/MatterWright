@@ -199,6 +199,53 @@ class BoardBuilder:
             self.board.Add(z)
         pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
 
+    def escapes(self) -> None:
+        """Fixed straight track out of pads the router cannot reach by itself.
+
+        That is a supply pad finer than a supply track, and any pad of a part
+        with its own keep-out: the router adds its clearance to the keep-out,
+        KiCad does not, so to the router such pads look walled in.
+        """
+        g = self.rules["design"]
+        for ref, fp in self.fps.items():
+            walled = any(z.GetIsRuleArea() for z in fp.Zones())
+            for pad in fp.Pads():
+                net = self.m.pin_net.get((ref, pad.GetNumber()))
+                if not net or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD or not (walled or net["class"] in ("power", "ground")):
+                    continue
+                w, h = pcbnew.ToMM(pad.GetSizeX()), pcbnew.ToMM(pad.GetSizeY())
+                if min(w, h) >= g["powerTrackMm"] and not walled:
+                    continue
+                layer = pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu
+                a = math.radians(pad.GetOrientationDegrees())
+                along = (math.cos(a), -math.sin(a)) if w >= h else (math.sin(a), math.cos(a))
+                c, mid = pad.GetPosition(), fp.GetPosition()
+                away = 1 if (c.x - mid.x) * along[0] + (c.y - mid.y) * along[1] >= 0 else -1
+                reach = max(w, h) / 2 + g["powerTrackMm"] / 2 + 0.8
+                t = pcbnew.PCB_TRACK(self.board)
+                t.SetStart(c), t.SetEnd(pcbnew.VECTOR2I(c.x + MM(along[0] * away * reach), c.y + MM(along[1] * away * reach)))
+                t.SetWidth(MM(max(self.rules["minTrackMm"], min(g["trackMm"], w, h)))), t.SetLayer(layer), t.SetNet(pad.GetNet()), t.SetLocked(True)
+                self.board.Add(t)
+
+    def trim_escapes(self) -> None:
+        """Cut each escape back to the last point where a routed track or via meets it."""
+        tracks = list(self.board.GetTracks())
+        for t in [t for t in tracks if t.IsLocked()]:
+            a, b = t.GetStart(), t.GetEnd()
+            dx, dy = b.x - a.x, b.y - a.y
+            size = math.hypot(dx, dy)
+            far = 0.0
+            for o in tracks:
+                if o is t or o.IsLocked() or o.GetNetCode() != t.GetNetCode() or not o.IsOnLayer(t.GetLayer()):
+                    continue
+                for q in (o.GetStart(), o.GetEnd()):
+                    along = ((q.x - a.x) * dx + (q.y - a.y) * dy) / size
+                    if abs((q.x - a.x) * dy - (q.y - a.y) * dx) / size <= MM(0.05) and 0 < along <= size + MM(0.05):
+                        far = max(far, along)
+            t.SetLocked(False)
+            if MM(0.1) < far < size:
+                t.SetEnd(pcbnew.VECTOR2I(round(a.x + dx * far / size), round(a.y + dy * far / size)))
+
     def edge_gap(self) -> float:
         return max(self.rules["minEdgeClearanceMm"], 0.5)
 
@@ -305,7 +352,10 @@ class BoardBuilder:
             if c.get("label"):
                 t = self.text(clean(c["label"], 24), 1.2, bold=True)
                 tb = mm_box(t.GetBoundingBox())
-                if self.place_text([t], around(box, tb[2] - tb[0], tb[3] - tb[1], True), hard, soft, False):
+                cx, low = (box[0] + box[2]) / 2, box[3] - (tb[3] - tb[1]) / 2
+                # On a key, print inside its own outline so rows of keys stay unambiguous.
+                own = [(cx, low - k / 4) for k in range(3, 16)] if self.m.parts[c["partId"]]["category"] == "switch" else []
+                if self.place_text([t], own, hard, [], False) or self.place_text([t], around(box, tb[2] - tb[0], tb[3] - tb[1], True), hard, soft, False):
                     self.board.Add(t)
                 else:
                     self.notes.append(f"No room to print the label for {ref}")

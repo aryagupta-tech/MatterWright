@@ -51,7 +51,7 @@ def erc(job: Job) -> None:
     found = "No errors" if not errors else plural(errors, "error")
     job.check(
         "sch.erc", "Electrical rule check", "FAIL" if errors else "PASS", "eda-rule-check",
-        f"KiCad checked every pin and wire in the schematic. {found} and {plural(warnings, 'warning')} found.",
+        f"KiCad checked every pin and wire in the schematic. {found} and {plural(warnings, 'warning') if warnings else 'no warnings'} found.",
         measurements=[{"name": "Errors", "value": errors, "unit": "count", "op": "==", "threshold": 0}, {"name": "Warnings", "value": warnings, "unit": "count"}, {"name": "Violations not counted", "value": len(allv) - len(counted), "unit": "count"}],
         findings=[finding(v, 100.0) for v in counted],  # KiCad 9 writes schematic positions in units of 100 mm
         assumptions=["KiCad's default pin conflict table and severities are used", *skipped],

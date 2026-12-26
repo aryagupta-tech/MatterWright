@@ -291,8 +291,9 @@ def buttons(job: Job, c: Circuit) -> None:
             rows.append({"name": f"{who} settle time, fastest", "value": round(result["fastest"], 2), "unit": "us"})
         if result["slowest"] > window:
             finds.append({"message": f"{who} needs {result['slowest'] / 1000:.1f} ms to read as released, longer than the {window / 1000:g} ms debounce time", "severity": "error", "refs": sorted({x for n in nets for x in lines[n]})})
+    every = "The line settles" if len(lines) == 1 else f"All {len(lines)} lines settle"
     job.check("sim.button_settle", title, "FAIL" if finds else "PASS", "circuit-simulation",
-              f"ngspice released each button line and timed how long it takes to read as high. {'At least one line is slower than the debounce time.' if finds else f'All {len(lines)} lines settle well inside the {window / 1000:g} ms debounce time.' if max(r['value'] for r in rows) < window / 2 else f'All {len(lines)} lines settle inside the {window / 1000:g} ms debounce time.'}",
+              f"ngspice released each button line and timed how long it takes to read as high. {'At least one line is slower than the debounce time.' if finds else f'{every} well inside the {window / 1000:g} ms debounce time.' if max(r['value'] for r in rows) < window / 2 else f'{every} inside the {window / 1000:g} ms debounce time.'}",
               measurements=rows, findings=finds, evidenceFiles=files,
               assumptions=[f"Internal pull-up between {PULLUP_OHM[0] / 1000:g} and {PULLUP_OHM[1] / 1000:g} kOhm, input high at {VIH:g} V with a 3.3 V supply: {RP2040}", f"{BUTTON_F * 1e12:g} pF of track, pin and switch capacitance on each line", "Firmware turns on the internal pull-ups",
                            *([f"External pull-ups on {', '.join(external)} work together with the internal ones"] if external else [])],

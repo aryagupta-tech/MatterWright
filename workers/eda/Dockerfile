@@ -27,7 +27,7 @@ RUN set -eu; \
 COPY --from=router /usr/local/bin/freerouting-cli /usr/local/bin/freerouting-cli
 COPY common/runner.py common/mw_engine.py /app/
 COPY eda /app/eda
-ENV PYTHONPATH=/app:/app/eda PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app:/app/eda PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MW_TOOLCHAIN="kicad 9.0.2, freerouting 2.6.0, ngspice 44.2"
 USER 10001:10001
 WORKDIR /tmp
 VOLUME /spool

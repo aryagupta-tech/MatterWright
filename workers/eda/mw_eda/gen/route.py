@@ -26,7 +26,14 @@ def route(bb: BoardBuilder, folder: Path, budget: float) -> dict[str, Any]:
     clearance = bb.rules["design"]["clearanceMm"]
     # The router keeps only its normal clearance to the outline, so it is shown a smaller board.
     bb.add_outline(max(0.0, bb.edge_gap() - clearance))
+    bb.escapes()
+    # Specctra has no way to escape a quote, so user text stays out of the file.
+    values = {ref: fp.GetValue() for ref, fp in bb.fps.items()}
+    for ref, fp in bb.fps.items():
+        fp.SetValue(ref)
     ok = pcbnew.ExportSpecctraDSN(bb.board, str(dsn))
+    for ref, fp in bb.fps.items():
+        fp.SetValue(values[ref])
     bb.add_outline(0.0)
     if not ok or not dsn.exists():
         raise EngineError("dsn_export", "KiCad could not export the board for routing. Check that the outline is closed and every footprint has its own reference.")

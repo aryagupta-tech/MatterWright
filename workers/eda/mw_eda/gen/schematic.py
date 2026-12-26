@@ -266,7 +266,7 @@ class Frame:
 def frame(key: str, title: str, cells: list[Cell], width: float) -> Frame:
     pad, head, gap = 3.81, 7.62, 3.81
     sizes = [(c.box[2] - c.box[0], c.box[3] - c.box[1]) for c in cells]
-    alike = len(cells) > 2 and max(s[1] for s in sizes) - min(s[1] for s in sizes) < 6
+    alike = len(cells) > 2 and all(max(s[i] for s in sizes) - min(s[i] for s in sizes) < 10 for i in (0, 1))
     cw = max(s[0] for s in sizes)
     if alike:
         width = min(width, 2 * pad + math.ceil(math.sqrt(len(cells))) * (cw + gap))
@@ -290,8 +290,9 @@ def pack(frames: list[Frame]) -> tuple[tuple[str, float, float], dict[str, tuple
         taken = [(W - 122, H - 46, W, H)]  # title block
         spots: dict[str, tuple[float, float]] = {}
         for f in frames:
-            spot = next(((x, y) for x in _steps(x0, x1 - f.w) for y in _steps(y0, y1 - f.h)
-                         if not any(x < t[2] + GRID and x + f.w > t[0] - GRID and y < t[3] + GRID and y + f.h > t[1] - GRID for t in taken)), None)
+            free = [(max((x + f.w - x0) / (x1 - x0), (y + f.h - y0) / (y1 - y0)), y, x) for x in _steps(x0, x1 - f.w) for y in _steps(y0, y1 - f.h)
+                    if not any(x < t[2] + GRID and x + f.w > t[0] - GRID and y < t[3] + GRID and y + f.h > t[1] - GRID for t in taken)]
+            spot = min(free)[:0:-1] if free else None  # grow evenly in both directions, then top-left
             if spot is None:
                 break
             spots[f.key] = spot
