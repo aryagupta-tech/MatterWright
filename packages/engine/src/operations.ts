@@ -1,0 +1,175 @@
+import { releaseBlockers } from "@matterwright/catalog";
+import { affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { estimateMetrics, requirementProblems } from "./metrics.ts";
+import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
+
+export interface Preview {
+  design: Design | null;
+  feasible: boolean;
+  problems: string[];
+  diff: ProposalView["diff"];
+  impact: ProposalView["impact"];
+  deltas: ProposalView["deltas"];
+  requirementEffects: ProposalView["requirementEffects"];
+}
+
+const CATEGORY_CHOICE = { "mcu-module": "mcu", switch: "switchPart", encoder: "encoderPart", display: "displayPart", sensor: "sensorPart", led: "ledPart" } as const;
+
+/** Best verified default when an edit introduces a block the design did not have. */
+function defaultPart(catalog: Catalog, category: Part["category"]): string | null {
+  return [...catalog.values()].filter((p) => p.category === category && !releaseBlockers(p).length && !(category === "led" && p.electrical.forwardVoltageV === undefined)).sort((a, b) => price(a) - price(b) || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
+}
+const price = (p: Part) => Math.min(Infinity, ...p.pricing.filter((x) => x.basis === "listed" && x.currency === "USD").map((x) => x.unitPrice));
+
+const FALLBACK_KEYS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+
+function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
+  const s = inp.spec;
+  const setMetric = (name: string, value: number) => {
+    // A direct instruction about a count is a new user decision, so the matching requirement follows it, visibly.
+    inp.requirements = inp.requirements.map((r) => (r.metric?.name === name && r.metric.op === "==" && r.metric.value !== value ? { ...r, statement: describeCount(name, value), source: { type: "clarification" as const, question: "Changed in the studio", answer: String(value) }, metric: { ...r.metric, value } } : r));
+  };
+  switch (op.op) {
+    case "set_button_count":
+      s.buttons = Array.from({ length: op.value }, (_, i) => s.buttons[i] ?? { label: `Key ${i + 1}`, action: { type: "key" as const, mods: ["ctrl", "shift"] as ("ctrl" | "shift")[], key: FALLBACK_KEYS[i]! } });
+      setMetric("button_count", op.value);
+      break;
+    case "set_encoder_count":
+      s.encoders = op.value;
+      inp.encoderBindings = Array.from({ length: op.value }, (_, i) => inp.encoderBindings[i] ?? DEFAULT_ENCODER);
+      setMetric("encoder_count", op.value);
+      break;
+    case "set_led_count": s.leds = op.value; inp.ledModes = inp.ledModes.slice(0, op.value); setMetric("led_count", op.value); break;
+    case "set_display": s.display = op.partId !== null; inp.choices.displayPart = op.partId; setMetric("display_count", op.partId ? 1 : 0); break;
+    case "set_env_sensor": s.envSensor = op.present; setMetric("temperature_sensor_count", op.present ? 1 : 0); setMetric("humidity_sensor_count", op.present ? 1 : 0); break;
+    case "swap_part": {
+      const to = catalog.get(op.toPartId), from = catalog.get(op.fromPartId);
+      if (!to || !from) throw new Infeasible([`${op.toPartId} is not in the catalog`]);
+      if (to.category !== from.category) throw new Infeasible([`${to.name} cannot replace ${from.name}: they do different jobs`]);
+      const key = CATEGORY_CHOICE[to.category as keyof typeof CATEGORY_CHOICE];
+      if (!key) throw new Infeasible([`${from.name} is chosen by the module it belongs to and cannot be swapped alone`]);
+      inp.choices[key] = to.id;
+      break;
+    }
+    case "set_layout": inp.choices.layout = op.style; break;
+    case "set_mechanical": inp.mechanical = { ...inp.mechanical, ...op.patch }; break;
+    case "set_binding": {
+      const m = /^(SW|ENC)(\d+)$/.exec(op.ref);
+      const i = m ? Number(m[2]) - 1 : -1;
+      if (m?.[1] === "SW" && s.buttons[i] && op.event === "press") s.buttons[i] = { ...s.buttons[i]!, action: op.action };
+      else if (m?.[1] === "ENC" && inp.encoderBindings[i]) inp.encoderBindings[i] = { ...inp.encoderBindings[i]!, [op.event]: op.action };
+      else throw new Infeasible([`There is no control named ${op.ref} with that event`]);
+      if (op.action.type === "led_toggle" && Number(op.action.ref.replace("LED", "")) > s.leds) throw new Infeasible([`There is no light named ${op.action.ref}`]);
+      break;
+    }
+    case "set_label": {
+      const m = /^(SW|ENC)(\d+)$/.exec(op.ref);
+      const i = m ? Number(m[2]) - 1 : -1;
+      if (m?.[1] === "SW" && s.buttons[i]) s.buttons[i] = { ...s.buttons[i]!, label: op.label };
+      else if (m?.[1] === "ENC" && inp.encoderBindings[i]) inp.encoderBindings[i] = { ...inp.encoderBindings[i]!, label: op.label };
+      else throw new Infeasible([`There is no control named ${op.ref}`]);
+      break;
+    }
+    case "set_display_title": inp.displayTitle = op.title; break;
+    case "set_led_mode": {
+      const i = Number(op.ref.replace("LED", "")) - 1;
+      if (!(i >= 0 && i < s.leds)) throw new Infeasible([`There is no light named ${op.ref}`]);
+      inp.ledModes[i] = op.mode;
+      break;
+    }
+    case "rename_product": s.title = op.name; break;
+    case "set_quantity": s.quantity = op.value; break;
+    case "set_requirement_value":
+      if (!inp.requirements.some((r) => r.id === op.requirementId && r.metric)) throw new Infeasible([`Requirement ${op.requirementId} has no numeric limit`]);
+      inp.requirements = inp.requirements.map((r) => (r.id === op.requirementId ? { ...r, statement: restate(r.statement, r.metric!.value, op.value), source: { type: "clarification" as const, question: "Limit changed by you", answer: String(op.value) }, metric: { ...r.metric!, value: op.value } } : r));
+      break;
+  }
+}
+const restate = (s: string, from: number, to: number) => (s.includes(String(from)) ? s.replace(String(from), String(to)) : `${s} (now ${to})`);
+const describeCount = (name: string, value: number) => {
+  const noun: Record<string, string> = { button_count: "button", encoder_count: "knob", led_count: "light", display_count: "display", temperature_sensor_count: "temperature sensor", humidity_sensor_count: "humidity sensor" };
+  return value === 0 ? `No ${noun[name]}` : `${value} ${noun[name]}${value === 1 ? "" : "s"}`;
+};
+
+/** Apply operations to an IR. Never mutates the base; returns why it cannot be done instead of a compromised design. */
+export function applyOperations(base: Design, ops: Operation[], live: Catalog): Design {
+  const inp = structuredClone(extract(base));
+  // Parts already in the revision keep their frozen data; new parts come from the live catalog.
+  const catalog: Catalog = new Map([...live, ...Object.entries(base.parts)]);
+  for (const op of ops) applyOne(inp, op, catalog);
+  const need: [keyof DesignInputs["choices"], boolean, Part["category"]][] = [
+    ["switchPart", inp.spec.buttons.length > 0, "switch"], ["encoderPart", inp.spec.encoders > 0, "encoder"], ["displayPart", inp.spec.display, "display"], ["sensorPart", inp.spec.envSensor, "sensor"], ["ledPart", inp.spec.leds > 0, "led"],
+  ];
+  for (const [key, on, category] of need) if (on && !inp.choices[key]) (inp.choices as unknown as Record<string, string | null>)[key] = defaultPart(live, category);
+  return synthesize(inp, catalog);
+}
+
+export function preview(base: Design, ops: Operation[], live: Catalog): Preview {
+  const b = estimateMetrics(base);
+  const same = { unitCostUsd: [b.unitCostUsd, b.unitCostUsd], widthMm: [b.widthMm, b.widthMm], depthMm: [b.depthMm, b.depthMm], heightMm: [b.heightMm, b.heightMm] } as Preview["deltas"];
+  let design: Design;
+  try {
+    design = applyOperations(base, ops, live);
+  } catch (e) {
+    if (e instanceof Infeasible) return { design: null, feasible: false, problems: e.problems, diff: [], impact: { rebuild: [], reuse: [] }, deltas: same, requirementEffects: [] };
+    throw e;
+  }
+  const a = estimateMetrics(design);
+  const hard = requirementProblems(design);
+  const before = new Set(requirementProblems(base).map((p) => p.requirementId));
+  const { direct, downstream, unaffected } = affectedNodes(base, design);
+  const effects: Preview["requirementEffects"] = design.requirements.flatMap((r) => {
+    const old = base.requirements.find((x) => x.id === r.id);
+    const nowBad = hard.find((p) => p.requirementId === r.id);
+    if (old && old.metric?.value !== r.metric?.value) return [{ requirementId: r.id, statement: r.statement, before: old.statement, after: r.statement }];
+    if (nowBad && !before.has(r.id)) return [{ requirementId: r.id, statement: r.statement, before: "met", after: "not met" }];
+    if (!nowBad && before.has(r.id)) return [{ requirementId: r.id, statement: r.statement, before: "not met", after: "met" }];
+    return [];
+  });
+  const unverified = Object.values(design.parts).filter((p) => !base.parts[p.id]).flatMap((p) => { const x = releaseBlockers(p); return x.length ? [`${p.name} is not verified yet, so the design could not be released: ${x[0]}`] : []; });
+  return {
+    design, feasible: true, problems: [...hard.filter((p) => p.priority === "must").map((p) => p.message), ...unverified],
+    diff: diffDesigns(base, design), impact: { rebuild: [...direct, ...downstream], reuse: unaffected },
+    deltas: { unitCostUsd: [b.unitCostUsd, a.unitCostUsd], widthMm: [b.widthMm, a.widthMm], depthMm: [b.depthMm, a.depthMm], heightMm: [b.heightMm, a.heightMm] },
+    requirementEffects: effects,
+  };
+}
+
+/** Human-readable differences between two revisions. */
+export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
+  const out: ProposalView["diff"] = [];
+  const put = (path: string, label: string, x: unknown, y: unknown) => { const p = show(x), q = show(y); if (p !== q) out.push({ path, label, before: p, after: q }); };
+  put("product.name", "Name", a.product.name, b.product.name);
+  const count = (d: Design, block: string) => d.architecture.blocks.find((x) => x.id === block)?.refs.filter((r) => !/^[RC]\d/.test(r)).length ?? 0;
+  for (const [id, label] of [["buttons", "Buttons"], ["encoders", "Knobs"], ["display", "Displays"], ["climate", "Climate sensors"], ["lights", "Lights"]] as const) put(`architecture.${id}`, label, count(a, id), count(b, id));
+  const role = (d: Design, block: string) => { const c = d.components.find((x) => x.block === block); return c ? d.parts[c.partId]!.name : "none"; };
+  for (const [id, label] of [["controller", "Controller"], ["buttons", "Switch part"], ["encoders", "Knob part"], ["display", "Display part"], ["climate", "Sensor part"], ["lights", "Light part"]] as const) if (count(a, id) && count(b, id)) put(`components.${id}`, label, role(a, id), role(b, id));
+  put("board.size", "Circuit board", `${a.board.widthMm} × ${a.board.heightMm} mm`, `${b.board.widthMm} × ${b.board.heightMm} mm`);
+  put("board.layoutStyle", "Layout", a.board.layoutStyle, b.board.layoutStyle);
+  const m = { style: "Case shape", wallMm: "Wall thickness (mm)", cornerRadiusMm: "Corner radius (mm)", tiltDeg: "Tilt (degrees)", openingClearanceMm: "Opening clearance (mm)", boardClearanceMm: "Board clearance (mm)", finish: "Finish" } as const;
+  for (const [k, label] of Object.entries(m) as [keyof typeof m, string][]) put(`mechanical.${k}`, label, a.mechanical[k], b.mechanical[k]);
+  for (const k of ["body", "base", "accent"] as const) put(`mechanical.color.${k}`, `${k[0]!.toUpperCase()}${k.slice(1)} colour`, a.mechanical.color[k], b.mechanical.color[k]);
+  put("mechanical.process", "Process", a.mechanical.process.id, b.mechanical.process.id);
+  const labels = (d: Design) => new Map(d.components.filter((c) => c.label).map((c) => [c.ref, c.label!]));
+  const la = labels(a), lb = labels(b);
+  for (const [ref, v] of lb) if (la.has(ref)) put(`components.${ref}.label`, `Label on ${ref}`, la.get(ref), v);
+  for (const y of b.firmware.bindings) {
+    const x = a.firmware.bindings.find((q) => q.ref === y.ref && q.event === y.event);
+    if (x) put(`firmware.${y.ref}.${y.event}`, `${lb.get(y.ref) ?? y.ref} ${y.event === "press" ? "press" : y.event === "cw" ? "clockwise" : "counter-clockwise"}`, describeAction(x.action), describeAction(y.action));
+  }
+  put("firmware.display.title", "Display title", a.firmware.display?.title ?? "none", b.firmware.display?.title ?? "none");
+  for (const r of b.requirements) { const o = a.requirements.find((x) => x.id === r.id); if (o) put(`requirements.${r.id}`, `Requirement ${r.id}`, o.statement, r.statement); }
+  put("manufacturing.quantity", "Quantity", a.manufacturing.quantity, b.manufacturing.quantity);
+  return out;
+}
+const show = (v: unknown) => (typeof v === "string" ? v : String(v));
+
+export function describeAction(a: Design["firmware"]["bindings"][number]["action"]): string {
+  switch (a.type) {
+    case "key": return [...a.mods.map((m) => ({ ctrl: "Ctrl", shift: "Shift", alt: "Alt", gui: "Cmd/Win" })[m]), a.key].join(" + ");
+    case "media": return { volume_up: "Volume up", volume_down: "Volume down", mute: "Mute", play_pause: "Play or pause", next: "Next track", previous: "Previous track", stop: "Stop" }[a.usage];
+    case "led_toggle": return `Toggle ${a.ref}`;
+    case "next_page": return "Next display page";
+    case "none": return "Nothing";
+  }
+}
