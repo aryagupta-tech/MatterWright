@@ -33,7 +33,12 @@ export class Api {
     }
   }
   async request(text: string, language?: string): Promise<ProjectView> {
-    const p = await this.call<ProjectView>("POST", "/projects", { text, ...(language ? { language } : {}) });
+    let p: ProjectView;
+    // The API limits how fast projects are made. Waiting is what a polite client does.
+    for (;;) {
+      try { p = await this.call<ProjectView>("POST", "/projects", { text, ...(language ? { language } : {}) }); break; }
+      catch (e) { if ((e as { status?: number }).status !== 429) throw e; await pause(20_000); }
+    }
     return this.until(() => this.call<ProjectView>("GET", `/projects/${p.id}`), (v) => v.stage !== "compiling", 90);
   }
   finished(id: string, maxS = 900): Promise<RevisionView> {

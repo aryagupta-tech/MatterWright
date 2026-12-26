@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
 import { mutate } from "swr";
 import { call } from "../../lib/api";
-import { mm, plural, usd } from "../../lib/format";
+import { mm, plural, rupees } from "../../lib/format";
 import { useAction } from "../../lib/hooks";
 import { htmlLang, languageName } from "../../lib/languages";
 import { canEdit, howChecked } from "../../lib/words";
@@ -148,7 +148,7 @@ function Candidates({ p }: { p: ProjectView }) {
             <div className={s.candText}>
               <div className="row between"><h3>{c.name}</h3>{c.recommended && <span className="tag tag-mark">Best match</span>}</div>
               <p className="small muted">{c.tagline}</p>
-              {c.metrics.unitCostUsd > 0 && <p className={s.price}><strong>{usd(c.metrics.unitCostUsd)}</strong> <span className="small muted">for one, estimated</span></p>}
+              {c.metrics.unitCostUsd > 0 && <p className={s.price}><strong>{rupees(c.metrics.unitCostUsd)}</strong> <span className="small muted">for one, estimated</span></p>}
               {c.feasible ? (
                 <ul className={s.trade}>{c.tradeoffs.good.map((t) => <li key={t} data-sign="+">{t}</li>)}{c.tradeoffs.bad.map((t) => <li key={t} data-sign="−">{t}</li>)}</ul>
               ) : <div className={s.why}><p><strong>Why it is ruled out</strong></p>{c.problems.map((x) => <p key={x} className="small">{x}</p>)}</div>}

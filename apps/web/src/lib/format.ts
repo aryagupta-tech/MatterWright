@@ -1,5 +1,10 @@
-export const usd = (v: number) => `$${v.toFixed(2)}`;
-export const inr = (v: number) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+import { INR_PER_USD, inr, rupees, type Part } from "@matterwright/ir";
+export { INR_PER_USD, inr, rupees };
+/** What a shop asks, in rupees, with its own currency beside it. */
+export function listedPrice(p: Part["pricing"][number]): string {
+  if (p.currency === "INR") return inr(p.unitPrice);
+  return `${rupees(p.currency === "EUR" ? p.unitPrice / 0.92 : p.unitPrice)} (${p.currency === "EUR" ? "€" : "$"}${p.unitPrice < 0.1 ? p.unitPrice : p.unitPrice.toFixed(2)})`;
+}
 /** Millimetres to one decimal, without a trailing zero. */
 /** A hair below the half, so 20.45 and 20.4499 read the same. */
 export const mm = (v: number) => String(Math.round((v - 0.002) * 10) / 10);

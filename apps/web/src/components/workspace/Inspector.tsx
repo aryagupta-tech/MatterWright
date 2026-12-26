@@ -2,7 +2,7 @@
 import type { Design, Operation } from "@matterwright/ir";
 import useSWR from "swr";
 import { call } from "../../lib/api";
-import { day, mm, plural } from "../../lib/format";
+import { listedPrice, day, mm, plural } from "../../lib/format";
 import { sketchSize } from "../../lib/geometry";
 import { actionLabel, BLOCK_THING, FINISH, PROCESS, STYLE } from "../../lib/words";
 import { Icon } from "../icons";
@@ -133,7 +133,7 @@ function PartPanel({ ref_ }: { ref_: string }) {
         {w.mode === "engineer" && <><div><dt>Reference</dt><dd>{c.ref}, {c.value}</dd></div>{part.kicad && <div><dt>Footprint</dt><dd className="mono">{part.kicad.footprint}</dd></div>}</>}
       </dl>
       <div><h3>Price</h3>
-        {part.pricing.length ? <ul className={s.prices}>{part.pricing.map((p, i) => <li key={i}><strong>{p.currency === "INR" ? "₹" : p.currency === "EUR" ? "€" : "$"}{p.unitPrice.toFixed(2)}</strong><span><a href={p.url} target="_blank" rel="noreferrer noopener">{p.supplier}</a><br /><span className="muted small">{p.basis === "listed" ? "Listed" : "Estimate"} for {p.quantity}+, {day(p.observedAt)}</span></span></li>)}</ul> : <p className="muted small">No price has been recorded for this part.</p>}
+        {part.pricing.length ? <ul className={s.prices}>{part.pricing.map((p, i) => <li key={i}><strong>{listedPrice(p)}</strong><span><a href={p.url} target="_blank" rel="noreferrer noopener">{p.supplier}</a><br /><span className="muted small">{p.basis === "listed" ? "Listed" : "Estimate"} for {p.quantity}+, {day(p.observedAt)}</span></span></li>)}</ul> : <p className="muted small">No price has been recorded for this part.</p>}
       </div>
       <div><h3>Where the data came from</h3>
         <ul className={s.sources}>{part.evidence.map((e) => <li key={e.id}><a href={e.url} target="_blank" rel="noreferrer noopener">{e.title}</a><span className="muted small">{e.publisher}{e.revision !== "unstated" ? `, ${e.revision}` : ""}. Read {day(e.retrievedAt)}</span></li>)}</ul>

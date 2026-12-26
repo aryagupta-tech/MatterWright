@@ -1,4 +1,4 @@
-import type { CheckOutcome, Design, Operation } from "@matterwright/ir";
+import { rupees, type CheckOutcome, type Design, type Operation } from "@matterwright/ir";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { diffDesigns, preview, summarize, type Preview } from "./operations.ts";
 import type { Catalog } from "./synthesize.ts";
@@ -69,7 +69,7 @@ export function proposeRepairs(d: Design, failed: CheckOutcome[], live: Catalog,
     options.push({
       operations: ops, preview: p, addresses: [...fixesReq.map((id) => `req.${id}`), ...nonReq],
       summary: summarize(p.diff),
-      rationale: `Keeps every mandatory requirement. Estimated cost ${signed(e.unitCostUsd - b.unitCostUsd, "$")}, width ${signed(e.widthMm - b.widthMm, "", " mm")}, depth ${signed(e.depthMm - b.depthMm, "", " mm")}. Affected parts are rebuilt and checked again.`,
+      rationale: `Keeps every mandatory requirement. Estimated cost ${e.unitCostUsd < b.unitCostUsd ? "−" : "+"}${rupees(Math.abs(e.unitCostUsd - b.unitCostUsd))}, width ${signed(e.widthMm - b.widthMm, "", " mm")}, depth ${signed(e.depthMm - b.depthMm, "", " mm")}. Affected parts are rebuilt and checked again.`,
       rank: broken.length * 1000 + ops.length * 50 + change + Math.max(0, e.unitCostUsd - b.unitCostUsd),
     });
   }
@@ -97,4 +97,4 @@ export function improve(d: Design, goal: "cheaper" | "smaller", live: Catalog): 
   return best?.ops ?? null;
 }
 
-const signed = (v: number, pre = "", post = "") => `${v < 0 ? "−" : "+"}${pre}${Math.abs(v).toFixed(pre === "$" ? 2 : 1)}${post}`;
+const signed = (v: number, pre = "", post = "") => `${v < 0 ? "−" : "+"}${pre}${Math.abs(v).toFixed(1)}${post}`;

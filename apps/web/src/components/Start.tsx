@@ -19,8 +19,8 @@ import s from "./Start.module.css";
 const EXAMPLES: { lang: string; text: string; english?: string; name: string; sketch: SketchSpec }[] = [
   {
     lang: "hi-IN", name: "Desk controller",
-    text: "मुझे मेज़ के लिए एक कंट्रोलर चाहिए: चार बटन, आवाज़ के लिए एक नॉब और छोटी OLED स्क्रीन, 35 डॉलर से कम में।",
-    english: "A controller for my desk: four buttons, a volume knob and a small OLED screen, under 35 dollars.",
+    text: "मुझे मेज़ के लिए एक कंट्रोलर चाहिए: चार बटन, आवाज़ के लिए एक नॉब और छोटी OLED स्क्रीन, 3200 रुपये से कम में।",
+    english: "A controller for my desk: four buttons, a volume knob and a small OLED screen, under 3200 rupees.",
     sketch: { w: 104, d: 84, keys: [4, 1, 11, 54], knob: [80, 26, 14], screen: [14, 14, 40, 24], notes: [{ text: "छोटी OLED स्क्रीन", at: [34, 14], to: [54, 24], side: "left" }, { text: "नॉब", at: [80, 12], to: [168, 24], side: "right" }, { text: "चार बटन", at: [83, 72], to: [180, 142], side: "right" }] },
   },
   {

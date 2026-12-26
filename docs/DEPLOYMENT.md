@@ -54,7 +54,7 @@ With `MW_COOKIE_SECURE=1`, Chrome and Firefox still accept the cookie on `localh
 
 ## Growing beyond one machine
 
-The API keeps no design state in memory, so Postgres and the object store can be managed services. Three things need work first: rate limits and live events are per process, the spool is a shared volume, and only one API process may run the orchestrator. See [limitations](LIMITATIONS.md).
+The API keeps no design state in memory, so Postgres and the object store can be managed services. Three things need work first: rate limits and live events are per process, the spool is a shared volume, and only one API process may run the orchestrator.
 
 ## Backup and restore
 

@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { ViewAngle } from "../../three/ProductScene";
-import { mm, usd } from "../../lib/format";
+import { mm, rupees } from "../../lib/format";
 import { caseSize, placedParts } from "../../lib/geometry";
 import { LEVEL } from "../../lib/words";
 import { Icon } from "../icons";
@@ -63,7 +63,7 @@ export function ProductView() {
         <div className={s.wide}><dt>Name</dt><dd>{w.design.product.name}</dd></div>
         <div><dt>Version</dt><dd>{w.revision.number}</dd></div>
         <div className={s.wide}><dt>Size{size.measured ? "" : ", planned"}</dt><dd>{mm(size.w)} × {mm(size.d)} × {mm(size.h)} mm</dd></div>
-        <div><dt>Cost, est.</dt><dd>{usd(w.shown.manufacturing.costModel.unitUsd)}</dd></div>
+        <div><dt>Cost, est.</dt><dd>{rupees(w.shown.manufacturing.costModel.unitUsd)}</dd></div>
         <button type="button" onClick={() => w.go("checks")}><span>Status</span><strong>{building ? "Building" : LEVEL[w.revision.level].label}</strong></button>
       </dl>
     </div>

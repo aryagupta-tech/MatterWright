@@ -1,4 +1,4 @@
-import type { Design, Part } from "@matterwright/ir";
+import { INR_PER_USD, rupees, type Design, type Part } from "@matterwright/ir";
 
 type Line = Design["manufacturing"]["costModel"]["lines"][number];
 
@@ -8,7 +8,7 @@ type Line = Design["manufacturing"]["costModel"]["lines"][number];
  * Nothing here is a quote.
  */
 export const RATES = {
-  inrPerUsd: 88,
+  inrPerUsd: INR_PER_USD,
   eurPerUsd: 0.92,
   pcbSetupUsd: 4, pcbBatchMin: 5, pcbPerCm2Usd: 0.03,
   plasticUsdPerCm3: 0.035, plasticSetupUsd: 0.5, shellThicknessFactor: 1.35,
@@ -35,14 +35,14 @@ export function costModel(d: Pick<Design, "components" | "accessories" | "parts"
     const part = d.parts[id]!;
     const need = n * quantity, order = purchase(part, need);
     if (!order) { unpriced.push(id); lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: 0, formula: "No listed price was found, so this part is not in the total" }); continue; }
-    lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: cents(order.usd / quantity), formula: `Buy ${order.buy}${order.buy > need ? ` (${need} needed, smallest quantity sold)` : ""} for $${order.usd.toFixed(2)}${quantity > 1 ? ` ÷ ${quantity} units` : ""} (${order.note})` });
+    lines.push({ id: `part:${id}`, label: `${part.name} × ${n}`, category: "components", unitUsd: cents(order.usd / quantity), formula: `Buy ${order.buy}${order.buy > need ? ` (${need} needed, smallest quantity sold)` : ""} for ${rupees(order.usd)}${quantity > 1 ? ` ÷ ${quantity} units` : ""} (${order.note})` });
   }
   const area = (d.board.widthMm * d.board.heightMm) / 100;
   const boards = Math.max(RATES.pcbBatchMin, quantity);
-  lines.push({ id: "pcb", label: "Bare circuit board", category: "pcb", unitUsd: cents((RATES.pcbSetupUsd + boards * area * RATES.pcbPerCm2Usd) / boards), formula: `(${RATES.pcbSetupUsd} setup + ${boards} boards × ${area.toFixed(1)} cm² × ${RATES.pcbPerCm2Usd}) ÷ ${boards}; planning formula` });
+  lines.push({ id: "pcb", label: "Bare circuit board", category: "pcb", unitUsd: cents((RATES.pcbSetupUsd + boards * area * RATES.pcbPerCm2Usd) / boards), formula: `(${rupees(RATES.pcbSetupUsd)} setup + ${boards} boards × ${area.toFixed(1)} cm² × ${rupees(RATES.pcbPerCm2Usd)}) ÷ ${boards}; planning formula` });
   const w = d.board.widthMm / 10 + 1, h = d.board.heightMm / 10 + 1, z = 2.2, t = d.mechanical.wallMm / 10;
   const cm3 = (2 * w * h + 2 * (w + h) * z) * t * RATES.shellThicknessFactor;
-  lines.push({ id: "enclosure", label: "Printed enclosure material", category: "enclosure", unitUsd: cents(RATES.plasticSetupUsd + cm3 * RATES.plasticUsdPerCm3), formula: `${RATES.plasticSetupUsd} + ${cm3.toFixed(0)} cm³ × ${RATES.plasticUsdPerCm3}; planning formula, own printer, no labour` });
+  lines.push({ id: "enclosure", label: "Printed enclosure material", category: "enclosure", unitUsd: cents(RATES.plasticSetupUsd + cm3 * RATES.plasticUsdPerCm3), formula: `${rupees(RATES.plasticSetupUsd)} + ${cm3.toFixed(0)} cm³ × ${rupees(RATES.plasticUsdPerCm3)}; planning formula, own printer, no labour` });
   return { model: { id: "mw-planning@1", basis: "estimate", lines, unitUsd: cents(lines.reduce((s, l) => s + l.unitUsd, 0)) }, unpriced };
 }
 

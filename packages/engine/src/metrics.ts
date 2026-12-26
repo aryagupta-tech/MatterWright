@@ -1,4 +1,4 @@
-import { planCase, type Design } from "@matterwright/ir";
+import { rupees, planCase, type Design } from "@matterwright/ir";
 
 export interface DesignMetrics { unitCostUsd: number; widthMm: number; depthMm: number; heightMm: number }
 
@@ -31,4 +31,4 @@ export function requirementProblems(d: Design): { requirementId: string; message
     return ok ? [] : [{ requirementId: r.id, priority: r.priority, message: ["mechanical_keys", "usb_hid"].includes(r.metric.name) ? `${r.statement}: this design does not have that` : `${r.statement}: this design comes to ${fmt(got, unit)}, limit ${fmt(value, unit)}` }];
   });
 }
-const fmt = (v: number, unit: string) => (unit === "USD" ? `$${v.toFixed(2)}` : unit === "count" ? String(v) : `${v} ${unit}`);
+const fmt = (v: number, unit: string) => (unit === "USD" ? rupees(v) : unit === "count" ? String(v) : `${v} ${unit}`);

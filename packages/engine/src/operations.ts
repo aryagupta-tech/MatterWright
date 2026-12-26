@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
 
@@ -81,7 +81,7 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
     case "set_quantity": s.quantity = op.value; break;
     case "set_requirement_value":
       if (!inp.requirements.some((r) => r.id === op.requirementId && r.metric)) throw new Infeasible([`Requirement ${op.requirementId} has no numeric limit`]);
-      inp.requirements = inp.requirements.map((r) => (r.id === op.requirementId ? { ...r, statement: restate(r.statement, r.metric!.value, op.value), source: { type: "clarification" as const, question: "Limit changed by you", answer: String(op.value) }, metric: { ...r.metric!, value: op.value } } : r));
+      inp.requirements = inp.requirements.map((r) => (r.id === op.requirementId ? { ...r, statement: r.metric!.unit === "USD" ? `Costs at most ${rupees(op.value)} in parts and materials` : restate(r.statement, r.metric!.value, op.value), source: { type: "clarification" as const, question: "Limit changed by you", answer: r.metric!.unit === "USD" ? rupees(op.value) : String(op.value) }, metric: { ...r.metric!, value: op.value } } : r));
       break;
   }
 }

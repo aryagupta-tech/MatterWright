@@ -1,6 +1,6 @@
 "use client";
 import type { ProposalView } from "@matterwright/ir";
-import { mm, usd } from "../../lib/format";
+import { mm, rupees } from "../../lib/format";
 import { STEP } from "../../lib/words";
 import { Notice, Spinner, Trouble } from "../ui";
 import { useWorkspace } from "./context";
@@ -28,7 +28,7 @@ export function ProposalPanel({ proposal: p }: { proposal: ProposalView }) {
         {p.feasible && <>
           <Outline p={p} />
           <dl className={s.deltas}>
-            {delta("Cost", p.deltas.unitCostUsd, usd, "each")}
+            {delta("Cost", p.deltas.unitCostUsd, rupees, "each")}
             {delta("Width", p.deltas.widthMm, mm, "mm")}
             {delta("Depth", p.deltas.depthMm, mm, "mm")}
             {delta("Height", p.deltas.heightMm, mm, "mm")}

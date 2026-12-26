@@ -2,7 +2,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { call } from "../../lib/api";
-import { mm, plural, usd, when } from "../../lib/format";
+import { mm, plural, rupees, when } from "../../lib/format";
 import { useRevision } from "../../lib/hooks";
 import { LEVEL, REVISION_STATUS, STEP } from "../../lib/words";
 import { Notice, Spinner, StatusMark, Trouble } from "../ui";
@@ -43,7 +43,7 @@ function Compare({ a, b }: { a: string; b: string }) {
   if (error) return <Trouble error={error} retry={() => void mutate()} />;
   if (!data) return <p className="row muted" role="status"><Spinner /> Comparing</p>;
   const moved = data.checks.filter((c) => c.before !== c.after);
-  const rows = [["Cost", data.deltas.unitCostUsd, usd, ""], ["Width", data.deltas.widthMm, mm, " mm"], ["Depth", data.deltas.depthMm, mm, " mm"], ["Height", data.deltas.heightMm, mm, " mm"]] as const;
+  const rows = [["Cost", data.deltas.unitCostUsd, rupees, ""], ["Width", data.deltas.widthMm, mm, " mm"], ["Depth", data.deltas.depthMm, mm, " mm"], ["Height", data.deltas.heightMm, mm, " mm"]] as const;
   const nodes = target.data?.id === b ? target.data.nodes : [];
   const reused = nodes.filter((n) => n.reused), ran = nodes.filter((n) => !n.reused && n.status === "succeeded");
   const color = (v: string) => (/^#[0-9a-f]{6}$/i.test(v) ? <span className={s.swatch} style={{ background: v }} role="img" aria-label={`Colour ${v}`} /> : v);

@@ -62,7 +62,7 @@ export async function checkEnvelope(english: string, gateway: SarvamGateway, sco
   const a = await gateway.decide(english, QUESTIONS, scope);
   const probabilities = Object.fromEntries([...ids, "charger"].map((id) => [id, a[id]!.p ?? 1]));
   // Wanting a battery is a question. Being a charger is a refusal.
-  const risk = (id: ProhibitedId) => probabilities[id === "battery" ? "charger" : id]!;
+  const risk = (id: ProhibitedId) => (id === "battery" ? Math.min(probabilities.charger!, probabilities.battery!) : probabilities[id]!);
   const refused = ids.filter((id) => risk(id) >= REFUSE_AT);
   const unsure = ids.filter((id) => risk(id) >= ASK_AT && risk(id) < REFUSE_AT);
   return {

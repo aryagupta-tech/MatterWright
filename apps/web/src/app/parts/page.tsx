@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { Shell } from "../../components/Shell";
 import { Empty, Trouble } from "../../components/ui";
 import { ApiFailure, call } from "../../lib/api";
-import { day, plural, usd } from "../../lib/format";
+import { listedPrice, day, plural, rupees } from "../../lib/format";
 import { useMe } from "../../lib/hooks";
 import { Datasheets } from "./Datasheets";
 import s from "./parts.module.css";
@@ -59,7 +59,7 @@ function Row({ p, open, toggle }: { p: Part; open: boolean; toggle: () => void }
       <button type="button" className={s.head} aria-expanded={open} onClick={toggle}>
         <span><strong>{p.name}</strong><br /><span className="muted small">{p.manufacturer} {p.mpn}</span></span>
         <span className="small">{plural(facts.length, "traced fact")}{waiting > 0 && `, ${waiting} to confirm`}</span>
-        <span className="dim">{price ? `${price.currency === "USD" ? usd(price.unitPrice) : `${price.unitPrice} ${price.currency}`}` : "No price"}{price && <span className="muted small"> {price.basis === "listed" ? "listed" : "estimate"}</span>}</span>
+        <span className="dim">{price ? listedPrice(price) : "No price"}{price && <span className="muted small"> {price.basis === "listed" ? "listed" : "estimate"}</span>}</span>
         <span className={`tag ${p.status === "VERIFIED" ? "" : "tag-mark"}`} title={STATUS[p.status].means}>{STATUS[p.status].label}</span>
       </button>
       {open && (

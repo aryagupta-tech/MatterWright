@@ -29,7 +29,7 @@ The Sarvam key is read from `.env`, which git ignores. Only the `api` container 
 
 Requests, change messages, recordings and uploaded datasheets go to Sarvam's API to be processed. Account names, emails and finished designs are not sent. With no key set, nothing leaves the machine.
 
-## Known gaps
+## Before a larger deployment
 
 - Containers share the host kernel. For untrusted public use at scale, run engines under gVisor or in small virtual machines.
 - Rate limits live in the memory of one API process.

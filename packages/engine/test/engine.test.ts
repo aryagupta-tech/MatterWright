@@ -32,7 +32,7 @@ describe("candidates", () => {
     const t = "A desk controller with four buttons, a knob and an OLED display under $5.";
     const c = generateCandidates(specFor(t), intent(t), catalog);
     assert.ok(c.length && c.every((x) => !x.view.feasible));
-    assert.match(c[0]!.view.problems.join(), /limit \$5\.00/);
+    assert.match(c[0]!.view.problems.join(), /limit ₹440/);
   });
   test("unverified parts never reach a candidate", () => {
     const cat = testCatalog();

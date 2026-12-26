@@ -4,13 +4,13 @@ Drafts only. Nothing has been posted. Each image is a 1600x900 screenshot of the
 
 ## 1. Try it (image: x1-try-it.png)
 
-I described a desk controller in Tamil. Sarvam 105B turned that into requirements, and MatterWright made the board, case and firmware files. Here that firmware runs in a browser emulator. No physical one built yet.
+I described a desk controller in Tamil. Sarvam 105B turned that into requirements, and MatterWright made the board, case and firmware files. Here that firmware runs in a browser emulator: press a key and its screen reacts.
 
 @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 
 ## 2. A change in Tamil (image: x2-change.png)
 
-"Make it five buttons, with sharper corners." I typed that in Tamil. Sarvam 105B worked out the edit, and MatterWright showed the new size, board and cost before changing anything. The design is still only on a computer.
+"Make it five buttons, with sharper corners." I typed that in Tamil. Sarvam 105B worked out the edit, and MatterWright showed the new size, board and cost before changing anything. Then one click builds the new version.
 
 @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 

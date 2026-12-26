@@ -3,7 +3,7 @@ import type { ArtifactView, OrderStatus, OrderView, PrototypeView, QuoteView, Te
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import { call } from "../../lib/api";
-import { day, plural, usd, when } from "../../lib/format";
+import { INR_PER_USD, day, plural, rupees, when } from "../../lib/format";
 import { useAction, useMe } from "../../lib/hooks";
 import type { BenchNote } from "../../lib/types";
 import { useRecorder } from "../../lib/voice";
@@ -192,20 +192,20 @@ function Quote({ q, approved, ordered, refresh }: { q: QuoteView; approved: bool
   const order = useAction(async () => { await call((a) => a.order(q.id)); setPlacing(false); refresh(); });
   return (
     <li>
-      <div className={s.quoteHead}><div><h3>{plural(q.quantity, "device")}</h3><p className="small muted">{q.provider.name}. {QUOTE[q.status]}</p></div><p className={s.total}><strong>{usd(q.totalUsd)}</strong><span className="small muted">{usd(q.totalUsd / q.quantity)} each</span></p></div>
+      <div className={s.quoteHead}><div><h3>{plural(q.quantity, "device")}</h3><p className="small muted">{q.provider.name}. {QUOTE[q.status]}</p></div><p className={s.total}><strong>{rupees(q.totalUsd)}</strong><span className="small muted">{rupees(q.totalUsd / q.quantity)} each</span></p></div>
       <div className="row wrap"><span className={`tag ${q.confirmed ? "" : "tag-mark"}`}>{q.confirmed ? "Confirmed price" : "Estimate, not a price"}</span>{q.provider.mode === "mock" && <span className="tag">Simulated supplier</span>}{q.leadTimeDays !== null && <span className="small muted">About {plural(q.leadTimeDays, "day")}</span>}{q.validUntil && <span className="small muted">Valid until {day(q.validUntil)}</span>}</div>
-      <details><summary>What it includes</summary><table><tbody>{q.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="small muted">{l.basis === "estimate" ? "Estimate" : "Confirmed"}</td><td style={{ textAlign: "right" }}>{usd(l.amountUsd)}</td></tr>)}</tbody></table></details>
+      <details><summary>What it includes</summary><table><tbody>{q.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="small muted">{l.basis === "estimate" ? "Estimate" : "Confirmed"}</td><td style={{ textAlign: "right" }}>{rupees(l.amountUsd)}</td></tr>)}</tbody></table></details>
       <p className="small muted">{q.disclaimer}</p>
       {editable && <div className="row wrap">
         {q.status === "draft" && <button type="button" className="btn btn-sm" disabled={!approved || act.busy} onClick={() => void act.run("request")}>Ask for a price</button>}
         {q.status === "requested" && <button type="button" className="btn btn-sm" onClick={() => setRecording(true)}>Enter the price you received</button>}
-        {q.status === "quoted" && <button type="button" className="btn btn-sm btn-main" disabled={act.busy} onClick={() => void act.run("approve")}>Approve {usd(q.totalUsd)}</button>}
+        {q.status === "quoted" && <button type="button" className="btn btn-sm btn-main" disabled={act.busy} onClick={() => void act.run("approve")}>Approve {rupees(q.totalUsd)}</button>}
         {q.status === "approved" && !ordered && <button type="button" className="btn btn-sm btn-main" onClick={() => setPlacing(true)}>Place the order</button>}
       </div>}
       <Trouble error={act.error} />
       <Sheet title="Place this order" open={placing} onClose={() => setPlacing(false)}>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); void order.run(); }}>
-          <p>{plural(q.quantity, "device")} for <strong>{usd(q.totalUsd)}</strong> from {q.provider.name}.</p>
+          <p>{plural(q.quantity, "device")} for <strong>{rupees(q.totalUsd)}</strong> from {q.provider.name}.</p>
           <Notice>{q.provider.mode === "mock" ? <p>This supplier is simulated. Nothing will be bought and no money moves.</p> : <p>MatterWright records the order and freezes the files. You still send it to the supplier yourself.</p>}</Notice>
           <label className="field"><span>Type ORDER to confirm</span><input className="input" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
           <Trouble error={order.error} />
@@ -219,10 +219,10 @@ function Quote({ q, approved, ordered, refresh }: { q: QuoteView; approved: bool
 function Received({ q, done }: { q: QuoteView; done: () => void }) {
   const [f, setF] = useState({ total: "", days: "", until: "", reference: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const save = useAction(async () => { await call((a) => a.recordQuote(q.id, { lines: [{ label: `${q.quantity} devices, all included`, category: "total", amountUsd: Number(f.total) }], leadTimeDays: Number(f.days), validUntil: f.until, reference: f.reference.trim() })); done(); });
+  const save = useAction(async () => { await call((a) => a.recordQuote(q.id, { lines: [{ label: `${q.quantity} devices, all included`, category: "total", amountUsd: Number(f.total) / INR_PER_USD }], leadTimeDays: Number(f.days), validUntil: f.until, reference: f.reference.trim() })); done(); });
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); void save.run(); }}>
-      <label className="field"><span>Total in US dollars</span><input className="input" type="number" min="0" step="0.01" required value={f.total} onChange={set("total")} /></label>
+      <label className="field"><span>Total in rupees</span><input className="input" type="number" min="0" step="0.01" required value={f.total} onChange={set("total")} /></label>
       <div className={s.two}><label className="field"><span>Days until it ships</span><input className="input" type="number" min="0" max="365" required value={f.days} onChange={set("days")} /></label><label className="field"><span>Valid until</span><input className="input" type="date" required value={f.until} onChange={set("until")} /></label></div>
       <label className="field"><span>Supplier's quote number</span><input className="input" required maxLength={80} value={f.reference} onChange={set("reference")} /></label>
       <Trouble error={save.error} />

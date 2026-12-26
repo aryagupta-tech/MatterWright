@@ -2,7 +2,7 @@
 
 The IR is one JSON document per design version, defined in [`packages/ir/src/design.ts`](../packages/ir/src/design.ts) with zod. The current version is `1.0.0`. Everything the platform exports is derived from it.
 
-Units are millimetres, volts, milliamps, US dollars and degrees. On the board, x points right, y points down and rotation is counter-clockwise, as in KiCad. In the enclosure, y is flipped and z rises from the top face of the board.
+Units are millimetres, volts, milliamps, US dollars and degrees. People see amounts in rupees, converted at one planning rate in [`money.ts`](../packages/ir/src/money.ts). On the board, x points right, y points down and rotation is counter-clockwise, as in KiCad. In the enclosure, y is flipped and z rises from the top face of the board.
 
 ## Sections
 

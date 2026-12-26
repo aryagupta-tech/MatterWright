@@ -1,4 +1,4 @@
-import type { CheckOutcome, Design, Requirement } from "@matterwright/ir";
+import { rupees, type CheckOutcome, type Design, type Requirement } from "@matterwright/ir";
 
 /**
  * Independent verification. Nothing in this package may import from
@@ -47,7 +47,7 @@ function measure(d: Design, name: NonNullable<Requirement["metric"]>["name"], ge
     case "unit_cost_usd": {
       const c = recomputeUnitCost(d);
       if (c.missing.length) return { value: null, how: `No listed price for ${c.missing.join(", ")}`, limits: [] };
-      return { value: c.usd, how: `Listed component prices ($${c.componentsUsd.toFixed(2)}) plus planning formulas for board and enclosure ($${c.planningUsd.toFixed(2)})`, limits: ["An estimate, not a quote", "Excludes labour, shipping, taxes and import duty", "Prices are as listed on the dates shown in the catalog"] };
+      return { value: c.usd, how: `Listed component prices (${rupees(c.componentsUsd)}) plus planning formulas for board and enclosure (${rupees(c.planningUsd)})`, limits: ["An estimate, not a quote", `Prices in other currencies are converted at a planning rate of ₹${INR_PER_USD} to the dollar`, "Excludes labour, shipping, taxes and import duty", "Prices are as listed on the dates shown in the catalog"] };
     }
     case "width_mm": return { value: geo?.widthMm ?? null, how: geo ? "Measured on the exported enclosure solid" : "The enclosure has not been measured", limits: ["Nominal model size; printed parts vary"] };
     case "depth_mm": return { value: geo?.depthMm ?? null, how: geo ? "Measured on the exported enclosure solid" : "The enclosure has not been measured", limits: ["Nominal model size; printed parts vary"] };

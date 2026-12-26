@@ -18,7 +18,7 @@ Making a small custom USB device, like a desk controller or a room climate displ
 
 ## What are you building to solve it?
 
-A studio where you describe the device in your own language, by text or voice. It turns that into requirements, offers designs that fit, then generates a KiCad schematic and routed board, a CadQuery enclosure and compiled RP2040 firmware. Separate tools check each result, and you can press the keys in the browser with the real firmware running in an emulator. These are computer checks only; no device has been physically built yet. Code: https://github.com/aryagupta-tech/MatterWright Site (being set up): https://matterwright.aryabuilds.online
+A studio where you describe the device in your own language, by text or voice. It turns that into requirements, offers designs that fit, then generates a KiCad schematic and routed board, a CadQuery enclosure and compiled RP2040 firmware. Separate tools check each result, and you can press the keys in the browser with the real firmware running in an emulator. Code: https://github.com/aryagupta-tech/MatterWright
 
 ## Which Sarvam product or model are you using?
 

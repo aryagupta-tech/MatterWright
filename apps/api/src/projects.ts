@@ -1,8 +1,6 @@
 import { AiError, checkEnvelope, compile, extract, interpretEdit, isVoiceLanguage, SarvamGateway, type CompiledSpec, type EnvelopeResult, type Extraction } from "@matterwright/ai";
 import { diffDesigns, estimateMetrics, excludedOptions, generateCandidates, improve, inputsFor, Infeasible, preview, proposeRepairs, summarize, synthesize, type Choices, type DeviceSpec } from "@matterwright/engine";
-import {
-  Design, GRAPH, hashOf, type CandidateView, type CheckOutcome, type EvidenceRecord, type GateView, type MessageView, type NodeKind, type Operation, type Part, type ProjectCard, type ProjectView, type ProposalView, type ReleaseLevel, type RevisionSummary, type RevisionView, type Role,
-} from "@matterwright/ir";
+import { rupees, Design, GRAPH, hashOf, type CandidateView, type CheckOutcome, type EvidenceRecord, type GateView, type MessageView, type NodeKind, type Operation, type Part, type ProjectCard, type ProjectView, type ProposalView, type ReleaseLevel, type RevisionSummary, type RevisionView, type Role } from "@matterwright/ir";
 import { evaluateGate, testPlan } from "@matterwright/verify";
 import type { Actor } from "./auth.ts";
 import { newId } from "./config.ts";
@@ -326,7 +324,7 @@ export function describeProposal(p: ProposalView): string {
   if (!p.feasible) return `That is not possible as asked. ${p.problems.join(" ")}`;
   const d = p.deltas, parts = [`${p.summary}.`];
   const [c0, c1] = d.unitCostUsd;
-  if (Math.abs(c1 - c0) >= 0.01) parts.push(`It would cost $${c1.toFixed(2)} instead of $${c0.toFixed(2)}.`);
+  if (Math.abs(c1 - c0) >= 0.01) parts.push(`It would cost ${rupees(c1)} instead of ${rupees(c0)}.`);
   if (d.widthMm[0] !== d.widthMm[1] || d.depthMm[0] !== d.depthMm[1]) parts.push(`It would measure ${Math.round(d.widthMm[1])} by ${Math.round(d.depthMm[1])} mm.`);
   if (p.problems.length) parts.push(`Watch out: ${p.problems.join(" ")}`);
   parts.push("Nothing changes until you apply it.");

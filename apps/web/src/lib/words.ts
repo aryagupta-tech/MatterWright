@@ -1,4 +1,4 @@
-import type { Action, CheckResult, EvidenceRecord, Me, NodeKind, OrderStatus, ProjectStage, ReleaseLevel, Requirement, RevisionSummary, Role } from "@matterwright/ir";
+import { rupees, type Action, type CheckResult, type EvidenceRecord, type Me, type NodeKind, type OrderStatus, type ProjectStage, type ReleaseLevel, type Requirement, type RevisionSummary, type Role } from "@matterwright/ir";
 
 /** Plain-language names for everything the engine calls by an ID. Creator mode shows only these. */
 
@@ -95,7 +95,7 @@ const MEASURE: Record<string, string> = {
 };
 export const measureName = (name: string) => MEASURE[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replace(/_/g, " ");
 export function measureValue(v: number, unit: string): string {
-  if (unit === "USD") return `$${v.toFixed(2)}`;
+  if (unit === "USD") return rupees(v);
   const n = Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000);
   return unit && unit !== "count" ? `${n} ${unit}` : n;
 }

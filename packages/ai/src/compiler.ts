@@ -1,4 +1,4 @@
-import type { Action, Question, Requirement, SpecView } from "@matterwright/ir";
+import { INR_PER_USD, inr, rupees, type Action, type Question, type Requirement, type SpecView } from "@matterwright/ir";
 import { z } from "zod";
 import type { EnvelopeResult } from "./envelope.ts";
 import type { SarvamGateway, Scope } from "./gateway.ts";
@@ -132,7 +132,6 @@ export function extractOffline(text: string): Extraction {
   };
 }
 
-const INR_PER_USD = 88;
 const COLORS: Record<string, { body: string; base: string; accent: string }> = {
   white: { body: "#f1f0ec", base: "#d9d8d2", accent: "#e4572e" }, black: { body: "#26272a", base: "#17181a", accent: "#e4572e" }, grey: { body: "#8f9296", base: "#3a3c40", accent: "#f2c14e" }, cream: { body: "#e9e5da", base: "#2a2b2e", accent: "#e4572e" },
   red: { body: "#b93a32", base: "#2a2b2e", accent: "#f1f0ec" }, orange: { body: "#e07a3f", base: "#2a2b2e", accent: "#f1f0ec" }, yellow: { body: "#e3b341", base: "#2a2b2e", accent: "#26272a" }, green: { body: "#4f7a5b", base: "#26302a", accent: "#e9e5da" }, blue: { body: "#3d5f8f", base: "#20242c", accent: "#f2c14e" }, pink: { body: "#dba3a6", base: "#3a2f33", accent: "#f1f0ec" },
@@ -274,9 +273,9 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
       if (l.unit !== "USD" && l.unit !== "INR") { dropped.push("cost limit without a currency"); continue; }
       const usd = l.unit === "INR" ? l.value / INR_PER_USD : l.value;
       const value = Math.round(usd * 100) / 100;
-      if (l.unit === "INR") assumptions.push(`₹${l.value.toLocaleString("en-IN")} is treated as $${value.toFixed(2)} at a planning rate of ₹${INR_PER_USD} to the dollar.`);
+      assumptions.push(`Dollars are converted at a planning rate of ₹${INR_PER_USD}. It is not a live exchange rate.`);
       out.unitCostUsd = Math.min(out.unitCostUsd ?? Infinity, value);
-      req({ kind: "cost", statement: l.unit === "INR" ? `Costs at most ₹${l.value.toLocaleString("en-IN")} ($${value.toFixed(2)}) in parts and materials` : `Costs at most $${value} in parts and materials`, priority: "must", source: { type: "user", quote: l.quote }, metric: { name: "unit_cost_usd", op: "<=", value, unit: "USD" } });
+      req({ kind: "cost", statement: l.unit === "INR" ? `Costs at most ${inr(l.value)} in parts and materials` : `Costs at most $${value} (${rupees(value)}) in parts and materials`, priority: "must", source: { type: "user", quote: l.quote }, metric: { name: "unit_cost_usd", op: "<=", value, unit: "USD" } });
     } else {
       if (l.unit === "USD" || l.unit === "INR") { dropped.push(`${l.metric} limit without a length unit`); continue; }
       const mm = Math.round(l.value * { mm: 1, cm: 10, inch: 25.4 }[l.unit] * 10) / 10;
