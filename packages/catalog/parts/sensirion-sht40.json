@@ -185,7 +185,7 @@
     }
   },
   "notes": [
-    "No price is recorded. LCSC had no page for this part, JLCPCB showed no price, and other distributors refused automated access.",
+    "No price is recorded. The only listed price that could be read was Rutronik24 at 0.98 EUR with a minimum of one 2500 piece reel, for companies only, which does not help a small build. LCSC had no page for this part, JLCPCB showed no price, and other distributors refused automated access.",
     "The pads are under the package, so it needs hot air, a hot plate or reflow; an iron alone will not do.",
     "The library footprint without a central pad follows the datasheet advice not to solder the die pad.",
     "Keep the sensor away from the controller and regulator, with air holes above it.",
