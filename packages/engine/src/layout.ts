@@ -38,9 +38,9 @@ const single = (it: LayoutItem): Cell => {
   return { items: [{ ref: it.ref, part: it.part, cx: w / 2, cy: h / 2 }], w, h };
 };
 
-/** Uniform grid of identical controls. */
+/** Uniform grid of identical controls. The gap keeps neighbouring pads apart where they reach the courtyard edge. */
 function grid(items: LayoutItem[], cols: number): Cell {
-  const { w, h } = courtyardSize(items[0]!.part);
+  const size = courtyardSize(items[0]!.part), w = size.w + LAYOUT.gap, h = size.h + LAYOUT.gap;
   const rows = Math.ceil(items.length / cols);
   return {
     items: items.map((it, i) => ({ ref: it.ref, part: it.part, cx: (i % cols) * w + w / 2, cy: Math.floor(i / cols) * h + h / 2 })),

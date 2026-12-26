@@ -121,14 +121,21 @@ def i2c(job: Job, c: Circuit) -> None:
             devices = sorted({p["ref"] for p in c.nets[line]["pins"] if c.parts[p["ref"]]["category"] != "resistor"})
             modules = [r for r in devices if c.el(r).get("hasI2cPullups")]
             if not slow and modules:
-                known = [c.el(r).get("resistanceOhm") for r in modules]
+                known = [c.el(r).get("i2cPullupOhm") for r in modules]
                 slow = fast = [k or MODULE_PULLUP for k in known]
                 refs = modules
                 if not all(known):
                     verdict = "REVIEW_REQUIRED" if verdict == "PASS" else verdict
                     assume.append(f"{', '.join(modules)} carries its own pull-ups; their value is not in the part data, so {MODULE_PULLUP / 1000:g} kOhm is assumed")
             elif modules:
-                assume.append(f"Extra pull-ups inside {', '.join(modules)} are left out of the rise time; they would make the line faster")
+                stated = {r: c.el(r)["i2cPullupOhm"] for r in modules if c.el(r).get("i2cPullupOhm")}
+                slow += [o * 1.05 for o in stated.values()]
+                fast += [o * 0.95 for o in stated.values()]
+                if stated:
+                    assume.append(f"Pull-ups inside {', '.join(stated)} act in parallel, with 5% tolerance")
+                left = [r for r in modules if r not in stated]
+                if left:
+                    assume.append(f"Pull-ups of unknown value inside {', '.join(left)} are left out; they would make the line faster")
             if not slow:
                 verdict = "FAIL"
                 finds.append({"message": f"{line} has no pull-up resistor to a supply", "severity": "error", "refs": devices})

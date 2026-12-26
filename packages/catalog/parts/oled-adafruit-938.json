@@ -72,7 +72,8 @@
       60
     ],
     "i2cMaxHz": 400000,
-    "hasI2cPullups": true
+    "hasI2cPullups": true,
+    "i2cPullupOhm": 10000
   },
   "mechanical": {
     "body": {
@@ -261,6 +262,11 @@
       "locator": "Header JP1",
       "status": "derived",
       "note": "Drawn for this project"
+    },
+    "electrical.i2cPullupOhm": {
+      "evidence": "adafruit-938-pcb",
+      "locator": "10 k network on SDA and SCL",
+      "status": "verified"
     }
   },
   "notes": [

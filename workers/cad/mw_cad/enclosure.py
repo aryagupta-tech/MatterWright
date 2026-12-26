@@ -163,7 +163,7 @@ def _base(p: Plan) -> cq.Solid:
     w, soft = p.wall, p.mech["style"] != "crisp"
     inset = min(1.0, w - 0.8)
     low = p.floor_at(cy + oh / 2) - 5
-    lip_t = max(p.mech["process"]["minWallMm"], 1.4)
+    lip_t = max(p.mech["process"]["minWallMm"] + 0.1, 1.4)       # the two corner curves are not exact offsets of each other
     lip_h = min(LIP_HEIGHT, -p.t - LIP_BOARD_GAP - p.seam)
     iw, ih, ir = ow - 2 * (w + SEAM_FIT), oh - 2 * (w + SEAM_FIT), max(p.r_in - SEAM_FIT, 0.6)
 

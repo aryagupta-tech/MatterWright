@@ -77,6 +77,7 @@ export const PartElectrical = z.object({
   i2cAddresses: z.array(z.number().int()).optional(),
   i2cMaxHz: z.number().optional(),
   hasI2cPullups: z.boolean().optional(),
+  i2cPullupOhm: z.number().optional().describe("Value of the pull-ups on the module, when its schematic states it"),
   forwardVoltageV: z.number().optional(),
   resistanceOhm: z.number().optional(),
   capacitanceF: z.number().optional(),

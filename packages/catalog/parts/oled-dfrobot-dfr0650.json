@@ -60,7 +60,8 @@
       60
     ],
     "i2cMaxHz": 400000,
-    "hasI2cPullups": true
+    "hasI2cPullups": true,
+    "i2cPullupOhm": 10000
   },
   "mechanical": {
     "body": {
@@ -300,6 +301,11 @@
       "locator": "Pinout table",
       "status": "derived",
       "note": "Drawn for this project"
+    },
+    "electrical.i2cPullupOhm": {
+      "evidence": "dfr0650-schematic",
+      "locator": "R10 to R13, 10 k on both sides of the level shifter",
+      "status": "verified"
     }
   },
   "notes": [

@@ -136,7 +136,8 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
       else if (n === "SCL") join("I2C_SCL", "i2c", t.ref, p.number);
     }
   }
-  if (i2cTargets.length && !i2cTargets.some((t) => t.part.electrical.hasI2cPullups)) {
+  // Module pull-ups are usually 10 k, too weak alone for 400 kHz, so the board always carries its own.
+  if (i2cTargets.length) {
     const r = byTag("resistor", "i2c-pullup");
     for (const [ref, net] of [["R1", "I2C_SDA"], ["R2", "I2C_SCL"]] as const) {
       components.push({ ref, partId: r.id, block: "bus", value: r.value ?? r.mpn });
