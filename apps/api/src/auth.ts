@@ -35,6 +35,17 @@ export async function createAccount(db: Db, a: { email: string | null; password:
   });
   return { userId, orgId };
 }
+/** A guest becomes an account in place, so everything they made comes along. Their old sessions end. */
+export async function upgradeGuest(db: Db, guest: { userId: string; orgId: string }, a: { email: string; password: string; name: string }): Promise<{ userId: string; orgId: string }> {
+  const pw = await hashPassword(a.password);
+  await db.tx(async (t) => {
+    if ((await t.query("select 1 from users where email = $1", [a.email])).length) throw new ApiFailure(409, "email_taken", "An account with this email already exists");
+    if (!(await t.query("update users set email = $2, name = $3, password_hash = $4, guest = false where id = $1 and guest returning id", [guest.userId, a.email, a.name, pw])).length) throw new ApiFailure(409, "not_guest", "This session already has an account");
+    await t.query("update orgs set name = $2, ai_budget_inr = 25 where id = $1", [guest.orgId, `${a.name}'s workspace`]);
+    await t.query("delete from sessions where user_id = $1", [guest.userId]);
+  });
+  return guest;
+}
 export async function login(db: Db, email: string, password: string): Promise<{ userId: string; orgId: string }> {
   const u = (await db.query("select u.id, u.password_hash, m.org_id from users u join memberships m on m.user_id = u.id where u.email = $1 order by m.org_id limit 1", [email]))[0];
   if (!(await verifyPassword(password, u?.password_hash ?? null)) || !u) throw new ApiFailure(401, "bad_login", "Email or password is wrong");

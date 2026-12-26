@@ -106,7 +106,8 @@ function Firmware() {
   const uf2 = files.find((a) => a.name.endsWith(".uf2"));
   const results = revision.evidence.filter((e) => e.checkId.startsWith("fw."));
   // Lights and sensors are tested only when the device has them, so an absent one must not colour the summary.
-  const has = { "fw.leds": revision.design.firmware.leds.length > 0, "fw.sensor": revision.design.firmware.sensors.length > 0 } as Record<string, boolean>;
+  const part = (re: RegExp) => revision.design.components.some((c) => re.test(c.ref));
+  const has = { "fw.buttons": part(/^SW\d/), "fw.encoder": part(/^ENC\d/), "fw.display": !!revision.design.firmware.display, "fw.leds": revision.design.firmware.leds.length > 0, "fw.sensor": revision.design.firmware.sensors.length > 0 } as Record<string, boolean>;
   const run = results.filter((e) => e.result !== "NOT_RUN" || has[e.checkId] !== false);
   const worst = run.find((e) => e.result === "FAIL") ?? run.find((e) => e.result !== "PASS") ?? run[0];
   const line = build?.status === "succeeded" ? `Compiled${build.reused ? ", reused from an earlier version" : ""}` : build?.status === "running" ? "Compiling now" : build?.status === "failed" ? `Did not compile. ${build.error?.message ?? ""}` : "Not compiled yet";

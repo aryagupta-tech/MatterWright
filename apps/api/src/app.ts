@@ -6,7 +6,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
-import { actorFromKey, actorFromSession, createAccount, createKey, hashToken, login, openSession, type Actor, type Scope } from "./auth.ts";
+import { actorFromKey, actorFromSession, createAccount, upgradeGuest, createKey, hashToken, login, openSession, type Actor, type Scope } from "./auth.ts";
 import { newId, type Config } from "./config.ts";
 import type { Db, Row } from "./db.ts";
 import { countPages } from "./pdf.ts";
@@ -94,7 +94,8 @@ export function createApp(d: Deps): Hono<Env> {
   };
 
   // ---- public -------------------------------------------------------------
-  api.post("/auth/signup", async (c) => { limit.take(`auth:${ip(c)}`, 20, 600_000); const b = await json(c, z.object({ email: Email, password: z.string().min(10, "Use at least 10 characters").max(200), name: Text(60) })); return start(c, await createAccount(db, { ...b, guest: false }), 30); });
+  api.post("/auth/signup", async (c) => { limit.take(`auth:${ip(c)}`, 20, 600_000); const b = await json(c, z.object({ email: Email, password: z.string().min(10, "Use at least 10 characters").max(200), name: Text(60) })); const token = getCookie(c, "mw_session"), was = token ? await actorFromSession(db, token) : null;
+    return start(c, was?.guest ? await upgradeGuest(db, was, b) : await createAccount(db, { ...b, guest: false }), 30); });
   api.post("/auth/login", async (c) => { limit.take(`auth:${ip(c)}`, 20, 600_000); const b = await json(c, z.object({ email: Email, password: z.string().max(200) })); limit.take(`login:${b.email}`, 8, 600_000); return start(c, await login(db, b.email, b.password), 30); });
   api.post("/auth/guest", async (c) => { limit.take(`guest:${ip(c)}`, 20, 3_600_000); return start(c, await createAccount(db, { email: null, password: null, name: "Guest", guest: true }), config.guestDays); });
   api.post("/auth/logout", async (c) => { const t = getCookie(c, "mw_session"); if (t) await db.query("delete from sessions where token_hash = $1", [hashToken(t)]); deleteCookie(c, "mw_session", { path: "/" }); return c.body(null, 204); });

@@ -12,10 +12,11 @@ import { RecordingLine, TalkButton } from "../Voice";
 import { useWorkspace } from "./context";
 import s from "./Talk.module.css";
 
-const IDEAS = ["Make it six buttons", "Make the corners rounder", "Bring the cost down"];
 
 export function Talk({ onProposal }: { onProposal: () => void }) {
-  const { project: p, setProposal, editable, clearDraft } = useWorkspace();
+  const { project: p, design, setProposal, editable, clearDraft } = useWorkspace();
+  const keys = design.components.filter((c) => /^SW\d/.test(c.ref)).length;
+  const ideas = [keys === 0 ? "Add a button" : keys === 6 ? "Make it four buttons" : "Make it six buttons", "Make the corners rounder", "Bring the cost down"];
   const { data: me } = useMe();
   const offline = me?.ai.mode === "offline";
   const [lang, setLang] = usePref<string>("language", p.intent.language);
@@ -55,7 +56,7 @@ export function Talk({ onProposal }: { onProposal: () => void }) {
           </li>
         ))}
         {pending && <><li className={s.you}><p lang={htmlLang(pending.language)}>{pending.text}</p></li><li className={s.reply} role="status"><span className="row muted"><Spinner size={14} /> Working out what would change</span></li></>}
-        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}><p className="muted small">Ask for a change in any language. You see the effect before anything is applied.</p>{IDEAS.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
+        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}><p className="muted small">Ask for a change in any language. You see the effect before anything is applied.</p>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
         <li ref={end} aria-hidden="true" />
       </ol>
       <form className={s.box} onSubmit={(e) => { e.preventDefault(); if (text.trim() && !send.busy) void send.run(text.trim(), lang); }}>

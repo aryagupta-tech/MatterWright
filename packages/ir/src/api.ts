@@ -22,8 +22,12 @@ export interface SpecView {
   conflicts: { message: string; requirementIds: string[] }[];
   unsupported: { message: string; alternative?: string }[];
   envelope: { verdict: "supported" | "unsupported" | "ambiguous"; reasons: string[]; decidedBy: string[] };
+  /** Catalog parts that were not offered, and why. */
+  excluded?: string[];
+  /** The reason for a refusal in the language of the request. */
+  localDetail?: string;
 }
-export interface Question { id: string; question: string; why: string; options: { value: string; label: string }[]; allowOther: boolean; answer?: string }
+export interface Question { id: string; question: string; why: string; options: { value: string; label: string }[]; allowOther: boolean; answer?: string; local?: { question: string; why: string } }
 
 export interface CandidateView {
   id: string;

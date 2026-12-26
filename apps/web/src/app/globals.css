@@ -12,7 +12,7 @@
   --ink-2: #435a6c;
   --ink-3: #586d7e;
   --line: #bdcad3;
-  --line-2: #8499a8;
+  --line-2: #6f8595;
   --mark: #ffd21f;
   --mark-deep: #f2bd00;
   --on-mark: #0f2333;
@@ -117,7 +117,7 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
 .seg button:hover:not([aria-checked="true"]):not([aria-pressed="true"]):not(:disabled) { background: var(--well); }
 .seg [aria-checked="true"], .seg [aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 .seg button:focus-visible { outline-offset: -3px; }
-.seg [aria-checked="true"]:focus-visible { outline-color: var(--mark); }
+.seg [aria-checked="true"]:focus-visible, .seg [aria-pressed="true"]:focus-visible { outline-color: var(--sheet); }
 .seg button:disabled { color: var(--ink-3); }
 
 /* A slider is a ruler with a marker. */

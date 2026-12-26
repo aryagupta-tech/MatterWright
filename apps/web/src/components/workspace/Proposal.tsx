@@ -13,6 +13,8 @@ const Val = ({ v }: { v: string }) => (isColor(v) ? <span className={s.swatch} s
 export function ProposalPanel({ proposal: p }: { proposal: ProposalView }) {
   const w = useWorkspace();
   const engineer = w.mode === "engineer";
+  // The line below about what was asked for says the same in plain words.
+  const changes = p.diff.filter((d) => engineer || !d.path.startsWith("requirements."));
   const names = (kinds: ProposalView["impact"]["rebuild"]) => kinds.map((k) => STEP[k]?.thing ?? k);
   const delta = (label: string, [a, b]: [number, number], f: (v: number) => string, unit: string) => {
     const d = b - a;
@@ -35,7 +37,7 @@ export function ProposalPanel({ proposal: p }: { proposal: ProposalView }) {
           </dl>
         </>}
 
-        {p.diff.length > 0 && <div><h3>What changes</h3><ul className={s.diff}>{p.diff.map((d) => <li key={d.path + d.label}><span>{d.label}{engineer && <code>{d.path}</code>}</span><span><Val v={d.before} /><span aria-label="becomes" className={s.to} /><strong><Val v={d.after} /></strong></span></li>)}</ul></div>}
+        {changes.length > 0 && <div><h3>What changes</h3><ul className={s.diff}>{changes.map((d) => <li key={d.path + d.label}><span>{d.label}{engineer && <code>{d.path}</code>}</span><span><Val v={d.before} /><span aria-label="becomes" className={s.to} /><strong><Val v={d.after} /></strong></span></li>)}</ul></div>}
 
         {p.requirementEffects.length > 0 && <div><h3>What you asked for</h3><ul className={s.effects}>{p.requirementEffects.map((r) => <li key={r.requirementId}><p>{r.statement}</p><p className="small"><span className="muted">{r.before}</span><span aria-label="becomes" className={s.to} /><strong>{r.after}</strong></p></li>)}</ul></div>}
 

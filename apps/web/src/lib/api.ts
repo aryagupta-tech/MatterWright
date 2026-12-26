@@ -89,7 +89,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   try {
     res = await fetch(path.startsWith("/api/") ? path : BASE + path, { method, headers, body: payload, credentials: "same-origin", cache: "no-store" });
   } catch {
-    throw new ApiFailure(0, "unreachable", "Cannot reach MatterWright right now. Your work is saved on the server.");
+    throw new ApiFailure(0, "unreachable", "Cannot reach MatterWright right now. Check your connection and try again.");
   }
   if (!res.ok) throw await failure(res);
   return res;

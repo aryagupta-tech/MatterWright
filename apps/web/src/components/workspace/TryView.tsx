@@ -3,6 +3,7 @@ import type { Firmware } from "@matterwright/ir";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LiveState } from "../../three/ProductScene";
 import { call } from "../../lib/api";
+import { useMedia } from "../../lib/hooks";
 import { actionLabel, KEY_NAME, MEDIA_LABEL, MOD_LABEL } from "../../lib/words";
 import { Icon } from "../icons";
 import { Empty, Slider, Spinner } from "../ui";
@@ -47,6 +48,9 @@ export function TryView() {
   const [turns, setTurns] = useState<Record<string, number>>({});
   const [lights, setLights] = useState<Record<string, number>>({});
   const [climate, setClimate] = useState({ t: 24, h: 55 });
+  const room = useRef(climate);
+  room.current = climate;
+  const touch = useMedia("(pointer: coarse)");
   const [frame, setFrame] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const device = useRef<EmulatedDevice | null>(null);
@@ -76,6 +80,8 @@ export function TryView() {
         dev.on("usb", () => setUsb(true)),
         dev.on("state", (e) => { if (e.state !== "running") { setState("failed"); setWhy(e.reason); } }),
       );
+      // The room the sliders show is the room the sensor feels from the first reading.
+      if (fw.sensors.length) dev.setClimate(room.current.t, room.current.h);
       dev.start();
       setState("running");
     }).catch((e: unknown) => { if (!gone) { setState("failed"); setWhy(e instanceof Error ? e.message : String(e)); } });
@@ -97,6 +103,14 @@ export function TryView() {
     return <div className="page"><Empty title={revision.status === "building" ? "The firmware is still being made" : "There is no firmware to run yet"} action={<button type="button" className="btn" onClick={() => w.go("product")}>Back to the product</button>}>{b?.error?.message ?? "You can press its keys here as soon as the firmware has been compiled."}</Empty></div>;
   }
   const controls = design.components.filter((c) => /^(SW|ENC)\d/.test(c.ref));
+  const keys = controls.some((c) => c.ref.startsWith("SW")), knob = controls.some((c) => c.ref.startsWith("ENC"));
+  const how = [
+    keys && (touch ? "Tap the keys." : "Click the keys."),
+    knob && (touch ? "Turn the knob with the minus and plus buttons." : "Scroll over the knob to turn it."),
+    !controls.length && (fw.sensors.length ? "Move the sliders to change the room." : "It runs by itself."),
+  ].filter(Boolean).join(" ");
+  // Without a screen the readings are only visible in what the device sends.
+  const reading = !hasDisplay && fw.sensors.length ? [...log].reverse().map((l) => /ev=climate .*t_c100=(-?\d+) rh_c100=(\d+)/.exec(l)).find(Boolean) : null;
   const does = (ref: string, ev: "press" | "cw" | "ccw") => actionLabel(fw.bindings.find((b) => b.ref === ref && b.event === ev)?.action);
   const hold = (ref: string) => ({
     onPointerDown: (e: React.PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); press(ref, true); }, onPointerUp: () => press(ref, false), onPointerCancel: () => press(ref, false),
@@ -105,20 +119,21 @@ export function TryView() {
   return (
     <div className={s.try}>
       <div className={s.stage}>
-        <ProductScene design={design} glbUrl={glb} sizes={false} live={live} onPress={press} onTurn={turn} label={`${design.product.name}, running in an emulator. Click its keys and scroll over its knob, or use the buttons beside it.`} />
+        <ProductScene design={design} glbUrl={glb} sizes={false} live={live} onPress={press} onTurn={turn} label={`${design.product.name}, running in an emulator. ${controls.length ? "Use the buttons beside it to work its controls." : ""}`} />
         <p className={s.label}>{sampleMode ? "Sample behaviour, no firmware is running" : "Emulated, not physical testing"}</p>
         {state === "starting" && <p className={s.boot} role="status"><Spinner /> Starting the firmware</p>}
-        <p className={s.how}>Click the keys. Scroll over the knob to turn it.</p>
+        <p className={s.how}>{how}</p>
       </div>
       <aside className={s.side} aria-label="Device in the emulator">
         {state === "failed" && <div className="notice notice-fail" role="alert"><div className="grow"><p><strong>The firmware stopped.</strong></p><p>{why}</p></div></div>}
-        <section>
+        {!hasDisplay && fw.sensors.length > 0 && <section><h3>What it sends over USB</h3><p role="status">{reading ? <strong>{(Number(reading[1]) / 100).toFixed(1)} °C, {(Number(reading[2]) / 100).toFixed(0)} %</strong> : <span className="muted">Waiting for the first reading</span>}</p></section>}
+        {controls.length > 0 && <section>
           <div className="row between"><h3>What the computer receives</h3>{sent.length > 0 && <button type="button" className="link small" onClick={() => setSent([])}>Clear</button>}</div>
           <ol className={s.sent} aria-live="polite">
             {!sent.length && <li className={s.nothing}>{usb || sampleMode ? "Nothing yet. Press a key." : state === "running" ? "Connecting over USB" : "Nothing yet"}</li>}
             {sent.slice(0, 7).map((x) => <li key={x.id}><strong>{x.text}</strong>{x.times > 1 && <span className="dim"> × {x.times}</span>}<span className="muted dim small">{(x.t / 1000).toFixed(1)} s</span></li>)}
           </ol>
-        </section>
+        </section>}
         {hasDisplay && <section><h3>Its screen</h3><canvas ref={preview} className={s.oled} width={fw.display!.width * 4} height={fw.display!.height * 4} role="img" aria-label="The picture the firmware is drawing on the screen" /></section>}
         {controls.length > 0 && <section><h3>Controls</h3>
           <ul className={s.controls}>{controls.map((c) => c.ref.startsWith("ENC") ? (

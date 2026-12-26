@@ -2,7 +2,7 @@
 import type { ProjectView } from "@matterwright/ir";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ApiFailure, type StreamState } from "../../lib/api";
 import { useMedia, usePref, useProject, useProjectEvents, useRevision } from "../../lib/hooks";
 import { canEdit, LEVEL, ROLE } from "../../lib/words";
@@ -54,8 +54,14 @@ export function Workspace({ id }: { id: string }) {
   const setParam = (key: string, value: string | null) => {
     const q = new URLSearchParams(params.toString());
     if (value) q.set(key, value); else q.delete(key);
-    router.replace(q.size ? `${path}?${q}` : path, { scroll: false });
+    router.push(q.size ? `${path}?${q}` : path, { scroll: false });
   };
+  // On a phone the row of views is wider than the screen, so the open one is brought into sight.
+  const tabs = useRef<HTMLUListElement>(null), ready = !!revision.data;
+  useEffect(() => {
+    const row = tabs.current, on = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
+  }, [view, ready]);
 
   if (project.error && !p) return <Bare><Missing error={project.error} retry={() => void project.mutate()} /></Bare>;
   if (!p) return <Bare><div className={s.loading} role="status"><Spinner /> Opening the project</div></Bare>;
@@ -67,7 +73,7 @@ export function Workspace({ id }: { id: string }) {
       <div className={s.app}>
         <Header project={p} stream={stream} />
         <nav className={s.tabs} aria-label="Views of this project">
-          <ul>{VIEWS.filter((v) => !v.only || v.only === mode).map((v) => <li key={v.id}><button type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => setParam("view", v.id === "product" ? null : v.id)}>{v[mode]}</button></li>)}</ul>
+          <ul ref={tabs}>{VIEWS.filter((v) => !v.only || v.only === mode).map((v) => <li key={v.id}><button type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => setParam("view", v.id === "product" ? null : v.id)}>{v[mode]}</button></li>)}</ul>
           <div className={s.mode}><Segmented label="How much detail to show" value={mode} onChange={setMode} options={[{ value: "creator", label: "Creator", title: "Plain words and visual controls" }, { value: "engineer", label: "Engineer", title: "Adds nets, pins, hashes and raw files" }]} /></div>
         </nav>
         <Body />

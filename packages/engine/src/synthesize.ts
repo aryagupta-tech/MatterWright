@@ -38,6 +38,13 @@ const pinNamed = (part: Part, test: (name: string) => boolean): string => {
 const has = (...names: string[]) => (n: string) => names.includes(n);
 
 /** Pure function: the same inputs and catalog snapshot always give the same Design. */
+/** The device's own screen fits 16 letters. A longer name ends at a whole word. */
+export function shortTitle(name: string): string {
+  if (name.length <= 16) return name;
+  const cut = name.slice(0, 17).lastIndexOf(" ");
+  return name.slice(0, cut > 3 ? cut : 16).trim();
+}
+
 export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   const problems: string[] = [];
   const get = (id: string | null, what: string): Part => {
@@ -275,6 +282,6 @@ export function extract(d: Design): DesignInputs {
     mechanical: { ...mech, processId: process.id },
     encoderBindings: encs.map((c) => ({ label: c.label ?? "Knob", cw: action(c.ref, "cw"), ccw: action(c.ref, "ccw"), press: action(c.ref, "press") })),
     ledModes: d.firmware.leds.map((l) => l.mode),
-    displayTitle: d.firmware.display?.title ?? d.product.name.slice(0, 16),
+    displayTitle: d.firmware.display?.title ?? shortTitle(d.product.name),
   };
 }

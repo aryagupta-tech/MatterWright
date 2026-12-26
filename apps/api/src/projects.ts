@@ -135,16 +135,32 @@ export class Projects {
     }
   }
 
+  /** The same sentences in the language of the request, or null when it was English or cannot be translated now. The English is always shown too. */
+  private async inTheirWords(id: string, english: string[]): Promise<string[] | null> {
+    const row = (await this.db.query("select org_id, intent from projects where id = $1", [id]))[0]!, lang = (row.intent as ProjectView["intent"]).language;
+    if (lang === "en-IN" || !this.ai.live) return null;
+    try { return await Promise.all(english.map(async (t) => (await this.ai.translate(t, "en-IN", lang, { orgId: row.org_id as string, projectId: id })).text)); }
+    catch { return null; }
+  }
+
   private async apply(id: string, english: string, x: Extraction, env: EnvelopeResult, answers: Record<string, string>): Promise<void> {
     const c: CompiledSpec = compile(english, x, env, answers);
     const save = (stage: string, detail: string | null, candidates: unknown[] = []) => this.db.query("update projects set stage=$2, stage_detail=$3, spec=$4, questions=$5, device=$6, candidates=$7, name=$8, updated_at=now() where id=$1", [id, stage, detail, JSON.stringify(c.view), JSON.stringify(c.questions), c.device ? JSON.stringify(c.device) : null, JSON.stringify(candidates), c.view.title]);
-    if (c.view.envelope.verdict === "unsupported") await save("rejected", [...c.view.envelope.reasons, env.alternative ? `You could try: ${env.alternative}` : ""].filter(Boolean).join(" "));
-    else if (!c.device) await save("clarifying", null);
+    if (c.view.envelope.verdict === "unsupported") {
+      const detail = [...c.view.envelope.reasons, env.alternative ? `You could try: ${env.alternative}` : ""].filter(Boolean).join(" ");
+      const local = await this.inTheirWords(id, [detail]);
+      if (local) c.view.localDetail = local[0]!;
+      await save("rejected", detail);
+    } else if (!c.device) {
+      const local = await this.inTheirWords(id, c.questions.flatMap((q) => [q.question, q.why]));
+      if (local) c.questions.forEach((q, i) => { q.local = { question: local[2 * i]!, why: local[2 * i + 1]! }; });
+      await save("clarifying", null);
+    }
     else {
       const project = (await this.db.query("select intent from projects where id = $1", [id]))[0]!;
       const spec = c.device satisfies DeviceSpec;
       const found = generateCandidates(spec, project.intent, this.catalog);
-      c.view.unsupported.push(...excludedOptions(spec, this.catalog).map((o) => ({ message: `${o.name} was ruled out: ${o.reason}` })));
+      c.view.excluded = excludedOptions(spec, this.catalog).map((o) => `${o.name}: ${o.reason}`);
       await save("choosing", found.some((k) => k.view.feasible) ? null : "Nothing in the verified catalog meets every limit. The options below show how close each one gets.", found.map((k) => ({ view: k.view, choices: k.choices, possible: !!k.design })));
     }
     this.changed(id);

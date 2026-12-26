@@ -18,10 +18,21 @@ export function Inspector() {
   return (
     <div className={s.inspector}>
       <div className={s.scroll}>
-        {w.selected ? <PartPanel ref_={w.selected} /> : w.revision.status === "building" ? <BuildList /> : <Controls />}
+        {w.selected ? <PartPanel ref_={w.selected} /> : w.revision.status === "building" ? <BuildList /> : <>{w.revision.level !== "DRAFT" && !w.draft.length && <Ready />}<Controls /></>}
       </div>
       <DraftBar />
     </div>
+  );
+}
+
+/** The build is over: say so, and say what to do with it. */
+function Ready() {
+  const w = useWorkspace();
+  return (
+    <section className={s.ready} aria-label="Design ready">
+      <p><strong>Your design is ready.</strong> Every required check passed.</p>
+      <div className="row"><button type="button" className="btn btn-main grow" onClick={() => w.go("try")}>Try it</button><button type="button" className="btn grow" onClick={() => w.go("make")}>Get the files</button></div>
+    </section>
   );
 }
 
@@ -32,7 +43,7 @@ export function DraftBar() {
   return (
     <div className={s.draft}>
       <Trouble error={w.error} />
-      {w.draft.length > 0 && <div className="row"><button type="button" className="btn" disabled={!!w.busy} onClick={() => { w.clearDraft(); w.clearError(); }}>Undo</button><button type="button" className="btn btn-main grow" disabled={!!w.busy} onClick={() => void w.preview()}>{w.busy === "preview" ? <><Spinner /> Working it out</> : `See the effect of ${plural(w.draft.length, "change")}`}</button></div>}
+      {w.draft.length > 0 && <div className="row"><button type="button" className="btn" disabled={!!w.busy} onClick={() => { w.clearDraft(); w.clearError(); }}>Clear changes</button><button type="button" className="btn btn-main grow" disabled={!!w.busy} onClick={() => void w.preview()}>{w.busy === "preview" ? <><Spinner /> Working it out</> : `See the effect of ${plural(w.draft.length, "change")}`}</button></div>}
     </div>
   );
 }

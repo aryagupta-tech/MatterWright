@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { compile, extractOffline } from "@matterwright/ai";
 import { affectedNodes, hashOf, type CheckOutcome, type Design } from "@matterwright/ir";
-import { applyOperations, estimateMetrics, extract, generateCandidates, improve, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, type DeviceSpec } from "../src/index.ts";
+import { applyOperations, estimateMetrics, extract, generateCandidates, improve, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, shortTitle, type DeviceSpec } from "../src/index.ts";
 import { testCatalog } from "./catalog.ts";
 
 const catalog = testCatalog();
@@ -147,4 +147,7 @@ describe("repair", () => {
     }
   });
   test("what cannot be repaired is escalated", () => { const r = proposeRepairs(design(), [fail("fw.boot")], catalog); assert.equal(r.options.length, 0); assert.equal(r.unrepairable.length, 1); });
+});
+test("the title on the device ends at a whole word", () => {
+  for (const [name, want] of [["Room climate display", "Room climate"], ["USB desk controller", "USB desk"], ["Macro pad", "Macro pad"], ["Extraordinarilylong", "Extraordinarilyl"], ["Sixteen letters!", "Sixteen letters!"]] as const) assert.equal(shortTitle(name), want);
 });

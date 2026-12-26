@@ -15,7 +15,7 @@ import { LEVEL, STAGE } from "../../lib/words";
 import s from "./library.module.css";
 
 export default function Library() {
-  const { data: me } = useMe();
+  const { data: me, error: meError, mutate: again } = useMe();
   const list = useSWR<ProjectCard[], ApiFailure>(me ? ["projects"] : null, () => call((a) => a.projects()));
   const [q, setQ] = useState("");
   const shown = (list.data ?? []).filter((p) => `${p.name} ${p.summary}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -24,7 +24,7 @@ export default function Library() {
       <div className="page">
         <div className="page-head"><h1>Projects</h1><div className="row grow" style={{ justifyContent: "flex-end" }}>{(list.data?.length ?? 0) > 5 && <label style={{ maxWidth: 260 }} className="grow"><span className="sr">Find a project</span><input className="input" type="search" placeholder="Find a project" value={q} onChange={(e) => setQ(e.target.value)} /></label>}<Link className="btn btn-main" href="/">New project</Link></div></div>
         {me === null && <Empty title="No projects here yet" action={<div className="row"><Link className="btn btn-main" href="/">Describe a device</Link><Link className="btn" href="/login?next=/library">Sign in</Link></div>}>Sign in to see your projects, or start one without an account.</Empty>}
-        <Trouble error={list.error} retry={() => void list.mutate()} />
+        <Trouble error={meError ?? list.error} retry={() => { void again(); void list.mutate(); }} />
         {me && !list.data && !list.error && <div role="status" aria-label="Loading projects" className="stack">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 66 }} />)}</div>}
         {list.data?.length === 0 && <Empty title="No projects yet" action={<Link className="btn btn-main" href="/">Describe a device</Link>}>Say or type what you want to make, and it will be kept here.</Empty>}
         {list.data && list.data.length > 0 && <ul className={s.list}>{shown.map((p) => <Row key={p.id} p={p} refresh={() => void list.mutate()} guest={me?.user.guest ?? true} />)}</ul>}

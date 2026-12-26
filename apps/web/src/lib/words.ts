@@ -80,6 +80,7 @@ function measuredBy(r: Requirement): string {
     case "width_mm": case "depth_mm": case "height_mm": return "Measuring the finished 3D model";
     case "supply_voltage_v": case "current_ma": return "Calculating it from the part data";
     case "mechanical_keys": return "Looking up the switch type";
+    case "temperature_sensor_count": case "humidity_sensor_count": return "Checking that the sensor is in the finished design";
     case "usb_hid": return "Reading the firmware settings";
     default: return "Counting them in the finished design";
   }

@@ -395,6 +395,23 @@ describe("limits, money and sharing", () => {
       assert.equal((await fay.call("GET", `/projects/${p.id}`)).status, 404);
     } finally { await box.close(); }
   });
+  test("a guest who signs up keeps the work, and the old guest session ends", async () => {
+    const box = await boot();
+    try {
+      const g = new Client(box); await g.call("POST", "/auth/guest");
+      const p = await g.project(), old = g.cookie;
+      await new Client(box).signup("taken");
+      assert.equal((await g.call("POST", "/auth/signup", { email: "taken@example.com", password: "correct horse battery", name: "Jo" })).body.error.code, "email_taken");
+      await g.signup("jo");
+      const me = (await g.call("GET", "/me")).body;
+      assert.equal(me.user.guest, false); assert.equal(me.user.email, "jo@example.com");
+      assert.equal((await g.call("GET", `/projects/${p.id}`)).status, 200);
+      const before = new Client(box); before.cookie = old;
+      assert.equal((await before.call("GET", `/projects/${p.id}`)).status, 401);
+      const second = await g.signup("kim");
+      assert.notEqual((await second.call("GET", "/me")).body.user.id, me.user.id, "an account is never overwritten by a second sign-up");
+    } finally { await box.close(); }
+  });
   test("a measurement without a calibration date is kept but does not count", async () => {
     const box = await boot();
     try {

@@ -41,10 +41,12 @@
   .header { gap: 10px; }
   .name { flex-direction: column; gap: 0; }
   .name h1 { max-width: 40vw; }
-  .tabs { position: sticky; top: 0; z-index: 35; background: var(--film); padding: 0; flex-wrap: wrap; gap: 0; }
-  .tabs ul { padding: 0 6px; width: 100%; }
+  .tabs { position: sticky; top: -46px; z-index: 35; background: var(--film); padding: 0; flex-wrap: wrap; gap: 0; }
+  .tabs ul { position: relative; padding: 0 28px 0 6px; width: 100%; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
   .tabs li button { height: 46px; }
-  .mode { display: none; }
+  .mode { order: -1; width: 100%; height: 46px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .mode > * { width: 100%; }
+  .mode button { flex: 1; min-height: 34px !important; }
   .withPanel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
   .centre { height: min(62dvh, 560px); }
   .side { border-left: 0; border-top: 1px solid var(--ink); }

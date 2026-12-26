@@ -30,7 +30,7 @@ export function Login() {
         <form className="stack" style={{ gap: 18 }} onSubmit={(e) => { e.preventDefault(); void enter.run("account"); }}>
           <h1>{how === "up" ? "Create an account" : "Sign in"}</h1>
           <Segmented label="Account" value={how} onChange={setHow} options={[{ value: "up", label: "New account" }, { value: "in", label: "I have an account" }]} />
-          {me?.user.guest && <Notice><p>Guest projects stay with the guest session. They do not move to an account, so download anything you want to keep first.</p></Notice>}
+          {me?.user.guest && <Notice><p>{how === "up" ? "Your guest projects come with you into the new account." : "Your guest projects stay with the guest session. To keep them, make a new account instead."}</p></Notice>}
           {how === "up" && <label className="field"><span>Your name</span><input className="input" required maxLength={80} autoComplete="name" value={f.name} onChange={set("name")} /></label>}
           <label className="field"><span>Email</span><input className="input" type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
           <label className="field"><span>Password</span><input className="input" type="password" required minLength={how === "up" ? 10 : undefined} autoComplete={how === "up" ? "new-password" : "current-password"} value={f.password} onChange={set("password")} />{how === "up" && <span className="hint">At least 10 characters.</span>}</label>

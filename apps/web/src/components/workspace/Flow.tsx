@@ -23,8 +23,8 @@ export function Flow({ project: p }: { project: ProjectView }) {
       {p.stage === "error" && <Stopped p={p} />}
       {p.stage === "clarifying" && <Questions p={p} />}
       {answered && !busy && p.stage !== "rejected" && <section className={s.part}><h2>Your answers</h2><dl className={s.answers}>{p.questions.map((q) => <div key={q.id}><dt>{q.question}</dt><dd>{answerText(q)}</dd></div>)}</dl></section>}
-      {p.spec && p.stage !== "rejected" && !busy && <Spec p={p} />}
       {p.stage === "choosing" && <Candidates p={p} />}
+      {p.spec && p.stage !== "rejected" && !busy && <Spec p={p} />}
       {p.stage === "designing" && !p.headRevisionId && <Working text="Setting up the design" />}
     </div>
   );
@@ -71,8 +71,8 @@ function Questions({ p }: { p: ProjectView }) {
           const listed = q.options.some((o) => o.value === answers[q.id]);
           return (
             <fieldset key={q.id} disabled={!can || send.busy}>
-              <legend>{q.question}</legend>
-              <p className="muted small">{q.why}</p>
+              <legend>{q.local ? <><span lang={htmlLang(p.intent.language)}>{q.local.question}</span><span className="muted small" style={{ display: "block", fontWeight: 400 }}>{q.question}</span></> : q.question}</legend>
+              <p className="muted small">{q.local ? <><span lang={htmlLang(p.intent.language)}>{q.local.why}</span><br />{q.why}</> : q.why}</p>
               <div className={s.chips}>
                 {q.options.map((o) => <label key={o.value}><input type="radio" name={q.id} value={o.value} checked={answers[q.id] === o.value} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.value }))} /><span>{o.label}</span></label>)}
                 {q.allowOther && <input className="input" aria-label={`Something else: ${q.question}`} placeholder="Something else" value={listed ? "" : answers[q.id] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))} />}
@@ -161,6 +161,7 @@ function Candidates({ p }: { p: ProjectView }) {
         ))}
       </ul>
       {!can && <p className="muted small">Only the owner or an engineer can choose.</p>}
+      {(p.spec?.excluded?.length ?? 0) > 0 && <details className="small"><summary>Parts we did not use</summary><ul className="stack" style={{ gap: 6, paddingTop: 8 }}>{p.spec!.excluded!.map((x) => <li key={x} className="muted">{x}</li>)}</ul></details>}
     </section>
   );
 }
@@ -193,7 +194,8 @@ function Rejected({ p }: { p: ProjectView }) {
   return (
     <section className={s.part} aria-labelledby="r">
       <h2 id="r">We should not design this one</h2>
-      <p className={s.lead}>{p.stageDetail ?? p.spec?.envelope.reasons[0]}</p>
+      {p.spec?.localDetail && <p className={s.lead} lang={htmlLang(p.intent.language)}>{p.spec.localDetail}</p>}
+      <p className={p.spec?.localDetail ? "muted" : s.lead}>{p.stageDetail ?? p.spec?.envelope.reasons[0]}</p>
       {p.spec && p.spec.unsupported.length > 0 && <ul className={s.reasons}>{p.spec.unsupported.map((u) => <li key={u.message}>{u.message}</li>)}</ul>}
       {alternatives.length > 0 && <div className={s.alt}><h3>What we can make instead</h3>{alternatives.map((u, i) => <Fragment key={i}><p>{u.alternative}</p><button type="button" className="btn btn-main" disabled={start.busy} onClick={() => void start.run(u.alternative!)}>{start.busy ? <><Spinner /> Starting</> : "Design this instead"}</button></Fragment>)}</div>}
       <Trouble error={start.error} />

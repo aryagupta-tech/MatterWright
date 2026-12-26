@@ -4,7 +4,7 @@ import { purchase } from "./cost.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { gpioCount } from "./pins.ts";
 import type { Choices, DeviceSpec } from "./spec.ts";
-import { DEFAULT_ENCODER, DEFAULT_MECHANICAL, Infeasible, ledLogicProblem, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
+import { DEFAULT_ENCODER, DEFAULT_MECHANICAL, Infeasible, ledLogicProblem, shortTitle, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
 
 export interface Candidate { view: CandidateView; design: Design | null; choices: Choices }
 
@@ -18,7 +18,7 @@ export function inputsFor(spec: DeviceSpec, intent: Design["intent"], choices: C
     mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}) },
     encoderBindings: Array.from({ length: spec.encoders }, () => DEFAULT_ENCODER),
     ledModes: [],
-    displayTitle: spec.title.slice(0, 16),
+    displayTitle: shortTitle(spec.title),
   };
 }
 
