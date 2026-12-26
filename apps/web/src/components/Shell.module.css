@@ -1,0 +1,20 @@
+.header { display: flex; align-items: center; gap: 28px; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 650; font-stretch: 118%; letter-spacing: -0.02em; font-size: 1.125rem; }
+.nav { display: flex; gap: 22px; margin-left: 8px; }
+.nav a { padding: 6px 0; text-decoration: none; border-bottom: 2px solid transparent; }
+.nav a:hover { border-color: var(--line-2); }
+.nav a[aria-current] { border-color: var(--ink); font-weight: 500; }
+.right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.accountGap { width: 72px; }
+.menu { position: relative; }
+.menu summary { list-style: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--ink); border-radius: 50%; cursor: pointer; font-weight: 600; background: var(--sheet); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu > div { position: absolute; right: 0; top: 40px; z-index: 40; width: 220px; background: var(--sheet); border: 1px solid var(--ink); border-radius: 3px; padding: 6px; display: grid; }
+.menu p { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; overflow-wrap: anywhere; }
+.menu a, .menu button { padding: 8px 10px; text-align: left; border: 0; background: none; text-decoration: none; border-radius: 2px; }
+.menu a:hover, .menu button:hover { background: var(--well); }
+@media (max-width: 720px) {
+  .header { flex-wrap: wrap; height: auto; padding: 10px 16px 0; gap: 6px 12px; }
+  .nav { order: 3; width: 100%; margin: 0; gap: 22px; }
+  .nav a { padding: 9px 0 8px; }
+}

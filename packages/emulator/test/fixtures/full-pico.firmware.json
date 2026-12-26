@@ -1,0 +1,346 @@
+{
+ "platform": "rp2040",
+ "sdkBoard": "pico",
+ "usb": {
+  "hid": true,
+  "productName": "Studio console"
+ },
+ "pins": [
+  {
+   "role": "SW1",
+   "gpio": 2,
+   "net": "SW1"
+  },
+  {
+   "role": "SW2",
+   "gpio": 3,
+   "net": "SW2"
+  },
+  {
+   "role": "SW3",
+   "gpio": 4,
+   "net": "SW3"
+  },
+  {
+   "role": "SW4",
+   "gpio": 5,
+   "net": "SW4"
+  },
+  {
+   "role": "SW5",
+   "gpio": 6,
+   "net": "SW5"
+  },
+  {
+   "role": "SW6",
+   "gpio": 7,
+   "net": "SW6"
+  },
+  {
+   "role": "SW7",
+   "gpio": 8,
+   "net": "SW7"
+  },
+  {
+   "role": "SW8",
+   "gpio": 9,
+   "net": "SW8"
+  },
+  {
+   "role": "SW9",
+   "gpio": 10,
+   "net": "SW9"
+  },
+  {
+   "role": "SW10",
+   "gpio": 11,
+   "net": "SW10"
+  },
+  {
+   "role": "SW11",
+   "gpio": 12,
+   "net": "SW11"
+  },
+  {
+   "role": "SW12",
+   "gpio": 13,
+   "net": "SW12"
+  },
+  {
+   "role": "ENC1_A",
+   "gpio": 14,
+   "net": "ENC1_A"
+  },
+  {
+   "role": "ENC1_B",
+   "gpio": 15,
+   "net": "ENC1_B"
+  },
+  {
+   "role": "ENC1_SW",
+   "gpio": 20,
+   "net": "ENC1_SW"
+  },
+  {
+   "role": "ENC2_A",
+   "gpio": 21,
+   "net": "ENC2_A"
+  },
+  {
+   "role": "ENC2_B",
+   "gpio": 27,
+   "net": "ENC2_B"
+  },
+  {
+   "role": "ENC2_SW",
+   "gpio": 28,
+   "net": "ENC2_SW"
+  },
+  {
+   "role": "LED1",
+   "gpio": 16,
+   "net": "LED1"
+  },
+  {
+   "role": "LED2",
+   "gpio": 17,
+   "net": "LED2"
+  },
+  {
+   "role": "LED3",
+   "gpio": 18,
+   "net": "LED3"
+  },
+  {
+   "role": "LED4",
+   "gpio": 19,
+   "net": "LED4"
+  },
+  {
+   "role": "LED5",
+   "gpio": 22,
+   "net": "LED5"
+  },
+  {
+   "role": "LED6",
+   "gpio": 26,
+   "net": "LED6"
+  },
+  {
+   "role": "I2C_SDA",
+   "gpio": 0,
+   "net": "I2C_SDA"
+  },
+  {
+   "role": "I2C_SCL",
+   "gpio": 1,
+   "net": "I2C_SCL"
+  }
+ ],
+ "bindings": [
+  {
+   "ref": "SW1",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "c",
+    "mods": [
+     "ctrl"
+    ]
+   }
+  },
+  {
+   "ref": "SW2",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "v",
+    "mods": [
+     "ctrl"
+    ]
+   }
+  },
+  {
+   "ref": "SW3",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "Z",
+    "mods": [
+     "ctrl",
+     "shift"
+    ]
+   }
+  },
+  {
+   "ref": "SW4",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "F13",
+    "mods": []
+   }
+  },
+  {
+   "ref": "SW5",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "ENTER",
+    "mods": []
+   }
+  },
+  {
+   "ref": "SW6",
+   "event": "press",
+   "action": {
+    "type": "key",
+    "key": "PAGEDOWN",
+    "mods": []
+   }
+  },
+  {
+   "ref": "SW7",
+   "event": "press",
+   "action": {
+    "type": "media",
+    "usage": "previous"
+   }
+  },
+  {
+   "ref": "SW8",
+   "event": "press",
+   "action": {
+    "type": "media",
+    "usage": "play_pause"
+   }
+  },
+  {
+   "ref": "SW9",
+   "event": "press",
+   "action": {
+    "type": "media",
+    "usage": "next"
+   }
+  },
+  {
+   "ref": "SW10",
+   "event": "press",
+   "action": {
+    "type": "led_toggle",
+    "ref": "LED4"
+   }
+  },
+  {
+   "ref": "SW11",
+   "event": "press",
+   "action": {
+    "type": "led_toggle",
+    "ref": "LED1"
+   }
+  },
+  {
+   "ref": "SW12",
+   "event": "press",
+   "action": {
+    "type": "none"
+   }
+  },
+  {
+   "ref": "ENC1",
+   "event": "cw",
+   "action": {
+    "type": "media",
+    "usage": "volume_up"
+   }
+  },
+  {
+   "ref": "ENC1",
+   "event": "ccw",
+   "action": {
+    "type": "media",
+    "usage": "volume_down"
+   }
+  },
+  {
+   "ref": "ENC1",
+   "event": "press",
+   "action": {
+    "type": "media",
+    "usage": "mute"
+   }
+  },
+  {
+   "ref": "ENC2",
+   "event": "cw",
+   "action": {
+    "type": "key",
+    "key": "RIGHT",
+    "mods": []
+   }
+  },
+  {
+   "ref": "ENC2",
+   "event": "ccw",
+   "action": {
+    "type": "key",
+    "key": "LEFT",
+    "mods": []
+   }
+  },
+  {
+   "ref": "ENC2",
+   "event": "press",
+   "action": {
+    "type": "next_page"
+   }
+  }
+ ],
+ "debounceMs": 8,
+ "i2c": {
+  "instance": 0,
+  "hz": 400000
+ },
+ "display": {
+  "ref": "DS1",
+  "driver": "ssd1306",
+  "width": 128,
+  "height": 64,
+  "address": 60,
+  "title": "Studio console"
+ },
+ "sensors": [
+  {
+   "ref": "U2",
+   "driver": "sht4x",
+   "address": 68,
+   "periodMs": 2000
+  }
+ ],
+ "leds": [
+  {
+   "ref": "LED1",
+   "mode": "on"
+  },
+  {
+   "ref": "LED2",
+   "mode": "breathe"
+  },
+  {
+   "ref": "LED3",
+   "mode": "keypress"
+  },
+  {
+   "ref": "LED4",
+   "mode": "toggle"
+  },
+  {
+   "ref": "LED5",
+   "mode": "breathe"
+  },
+  {
+   "ref": "LED6",
+   "mode": "keypress"
+  }
+ ]
+}

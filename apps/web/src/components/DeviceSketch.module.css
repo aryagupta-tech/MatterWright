@@ -1,0 +1,14 @@
+.svg { width: 100%; height: auto; overflow: visible; }
+.svg * { vector-effect: non-scaling-stroke; }
+.body { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.thin { fill: none !important; stroke: var(--line-2); stroke-width: 1; }
+.key { stroke: var(--ink); stroke-width: 1; fill: var(--sheet); }
+.line { stroke: var(--ink); stroke-width: 1; fill: none; }
+.screen rect { fill: var(--ink); }
+.screen path { stroke: var(--sheet); stroke-width: 1.5; fill: none; }
+.light circle { fill: var(--mark); stroke: var(--ink); stroke-width: 1; }
+.light path { stroke: var(--ink); stroke-width: 0.75; fill: none; }
+.centre { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 9 3 2 3; fill: none; }
+.note path { stroke: var(--ink); stroke-width: 1; fill: none; }
+.note circle { fill: var(--ink); }
+.note text { font-size: 12.5px; font-stretch: 86%; fill: var(--ink); font-weight: 500; }

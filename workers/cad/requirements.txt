@@ -1,0 +1,24 @@
+# Runtime wheels for linux aarch64 and x86_64, CPython 3.13. Installed with --no-deps.
+# cadquery-ocp-novtk is the same OCCT binding as cadquery-ocp without VTK. Modules that
+# cadquery imports but this worker never calls are stubbed in mw_cad/kernel.py.
+cadquery==2.8.0 \
+    --hash=sha256:0acaddf36415551c26c3f8237907980ba86c277e211c32398121c839f719c81f
+cadquery-ocp-novtk==7.9.3.1.1 \
+    --hash=sha256:d8f68b05c2917fb0f5ea569ed88c697d47cc57a7b293929d863b52c99ace9312 \
+    --hash=sha256:ffcd04d4efa087d3aa942360020265a1ac0e12407bd7bcfeb37e70b4d1ee72df
+numpy==2.5.5 \
+    --hash=sha256:ae2b8285d0b4eed24739c3ca9ec0fa424a0247489c01e1d5fe2815a599e11d33 \
+    --hash=sha256:824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4
+trimesh==5.2.6 \
+    --hash=sha256:157a7a72b69928e3664e308635e9ab70cd494fa49d6dbaab8882b6d1e65a7ae4
+manifold3d==4.0.0 \
+    --hash=sha256:4ff5ab24843bb16fcb575c543f44ebef9df338a569961c094de5f0d847fb37b4 \
+    --hash=sha256:c1e75f6692936a4a96a6f875c2d5ed230ea1327cfa9700249ccec944dc0a7a74
+multimethod==1.12 \
+    --hash=sha256:fd0c473c43558908d97cc06e4d68e8f69202f167db46f7b4e4058893e7dbdf60
+runtype==0.5.3 \
+    --hash=sha256:ea8cc6828217ebfda5c159dce969e832efd865a09d6ad1fc993f5bf5e1a627ee
+pyparsing==3.3.2 \
+    --hash=sha256:850ba148bd908d7e2411587e247a1e4f0327839c40e2e5e6d05a007ecc69911d
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

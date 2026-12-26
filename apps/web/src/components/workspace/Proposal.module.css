@@ -1,0 +1,24 @@
+.proposal { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.scroll { flex: 1; overflow-y: auto; padding: 16px; display: grid; gap: 18px; align-content: start; }
+.proposal h2 { font-size: var(--t-lg); font-stretch: 100%; letter-spacing: 0; }
+.proposal h3 { font-size: var(--t-sm); color: var(--ink-2); font-weight: 500; margin-bottom: 4px; }
+.deltas { border-top: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+.deltas > div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.deltas dt { color: var(--ink-2); }
+.to { display: inline-block; width: 18px; height: 9px; margin: 0 6px; vertical-align: 0; background: linear-gradient(var(--ink-2), var(--ink-2)) left center / 16px 1px no-repeat; position: relative; }
+.to::after { content: ""; position: absolute; right: 2px; top: 1.5px; width: 5px; height: 5px; border: solid var(--ink-2); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.diff li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.diff li > span:first-child::first-letter { text-transform: uppercase; }
+.diff code { display: block; color: var(--ink-2); }
+.swatch { display: inline-block; width: 26px; height: 16px; border: 1px solid var(--ink); border-radius: 2px; vertical-align: -3px; }
+.effects li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.impact { display: grid; gap: 6px; font-size: var(--t-sm); }
+.count { display: inline-block; min-width: 22px; text-align: center; border: 1px solid currentColor; border-radius: 2px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.outline svg { width: 100%; max-height: 170px; }
+.outline svg * { vector-effect: non-scaling-stroke; }
+.after { fill: var(--mark); stroke: var(--ink); stroke-width: 1.5; }
+.before { fill: none; stroke: var(--on-mark); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.line { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+.actions { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--ink); background: var(--sheet); }
+.proposal pre { overflow-x: auto; padding: 10px; background: var(--well); }
+@media (max-width: 860px) { .actions { position: sticky; bottom: 0; z-index: 5; } }

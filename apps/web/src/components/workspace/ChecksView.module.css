@@ -1,0 +1,63 @@
+.checks { max-width: 1240px; margin: 0 auto; padding: 28px 28px 72px; display: grid; gap: 26px; }
+.gate { display: grid; gap: 20px; }
+.gateTop { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.gate h2 { font-size: var(--t-2xl); }
+.levels { display: grid; grid-template-columns: repeat(5, 1fr); }
+.levels li { position: relative; padding-top: 20px; font-size: var(--t-sm); color: var(--ink-2); padding-right: 10px; }
+.levels li::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 1px solid var(--line-2); }
+.levels li:last-child::before { right: auto; width: 0; }
+.levels li i { position: absolute; left: 0; top: 0; width: 1px; height: 15px; background: var(--ink-2); }
+.levels li[data-state="done"]::before { border-top: 3px solid var(--ink); top: 6px; }
+.levels li[data-state="now"] { color: var(--ink); font-weight: 600; }
+.levels li[data-state="now"] i { width: 13px; height: 15px; background: var(--mark); border: 1px solid var(--on-mark); }
+.blockers { display: grid; gap: 8px; justify-items: start; }
+.blockers h3 { font-size: var(--t-md); }
+.blockers ul { list-style: square; padding-left: 20px; display: grid; gap: 4px; max-width: 90ch; }
+.blockers button { text-align: left; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 44px; align-items: start; }
+.main { display: grid; gap: 30px; }
+.main h2 { margin-bottom: 10px; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 0; border-block: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+.tally span { display: inline-flex; align-items: center; gap: 7px; }
+.req { padding: 14px 0 6px; border-top: 1px solid var(--line-2); }
+.req header { display: flex; gap: 12px; align-items: flex-start; }
+.req header > svg { margin-top: 3px; }
+.req h3 { font-size: var(--t-lg); }
+.req .list, .pending { margin-left: 32px; }
+.pending { padding: 4px 0 10px; }
+.list { margin-top: 6px; }
+.list > li { border-top: 1px solid var(--line); }
+.row { width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 4px; border: 0; background: none; text-align: left; }
+.row:hover { background: var(--sheet); }
+.open { background: var(--sheet); outline: 1px solid var(--ink); }
+.open .row { font-weight: 600; padding-inline: 12px; }
+.detail { padding: 4px 16px 18px 37px; display: grid; gap: 12px; max-width: 72ch; }
+.measures { display: grid; gap: 10px; }
+.measure svg { width: 100%; max-width: 380px; height: 25px; }
+.scale { stroke: var(--line-2); fill: none; }
+.val { fill: var(--ink-3); }
+.valBad { fill: var(--fail); }
+.limit { stroke: var(--ink); stroke-width: 2; fill: none; }
+.findings { list-style: square; padding-left: 20px; font-size: var(--t-sm); }
+.meta { font-size: var(--t-sm); border-top: 1px solid var(--line); }
+.meta > div { display: grid; grid-template-columns: 116px 1fr; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.meta dt { color: var(--ink-2); }
+.meta dd { overflow-wrap: anywhere; }
+.aside { display: grid; gap: 28px; }
+.repair { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border: 1px solid var(--ink); background: var(--sheet); }
+.repair ul { display: grid; gap: 12px; width: 100%; }
+.repair li + li { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .checks { padding: 20px 16px 56px; }
+  .levels { grid-template-columns: 1fr; gap: 0; }
+  .levels li { padding: 5px 0 5px 26px; }
+  .levels li::before { left: 6px; right: auto; top: 0; bottom: 0; border: 0; border-left: 1px solid var(--line-2); width: 0; }
+  .levels li:last-child::before { bottom: 50%; } .levels li:first-child::before { top: 50%; }
+  .levels li[data-state="done"]::before { border-top: 0; border-left: 3px solid var(--ink); left: 5px; }
+  .levels li i, .levels li[data-state="now"] i { left: 0; top: 50%; width: 13px; height: 1px; }
+  .levels li[data-state="now"] i { height: 13px; margin-top: -6px; }
+  .req .list, .pending { margin-left: 0; }
+  .detail { padding-left: 14px; }
+}

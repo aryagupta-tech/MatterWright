@@ -1,0 +1,11 @@
+# Allow list: nothing but the firmware engine's own inputs enters the context.
+*
+!workers/common/runner.py
+!workers/common/mw_engine.py
+!workers/firmware
+!packages/emulator/src
+!packages/emulator/package.json
+workers/firmware/tests
+**/node_modules
+**/__pycache__
+**/.DS_Store

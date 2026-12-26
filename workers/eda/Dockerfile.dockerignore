@@ -1,0 +1,8 @@
+# Only what the engine needs at run time; tests are mounted by test.sh.
+*
+!common/runner.py
+!common/mw_engine.py
+!eda/mw_eda
+!eda/lib
+**/__pycache__
+**/.DS_Store

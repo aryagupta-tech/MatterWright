@@ -1,0 +1,13 @@
+.list { border-top: 1px solid var(--ink); }
+.list > li { border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 1fr 200px 110px auto; gap: 20px; align-items: center; padding: 6px 0; }
+.main { display: grid; gap: 1px; padding: 8px 0; text-decoration: none; min-width: 0; }
+.main:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act { display: flex; min-width: 96px; justify-content: flex-end; }
+@media (max-width: 860px) {
+  .row { grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 0; }
+  .main { grid-column: 1; padding: 0; }
+  .act { grid-column: 2; grid-row: 1; min-width: 0; align-self: start; }
+  .row > :nth-child(3) { text-align: right; }
+}
