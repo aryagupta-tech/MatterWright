@@ -4,6 +4,8 @@ Say what you want in your own language. Get a circuit board, a case and working 
 
 ![The studio running a design's compiled firmware in the browser](docs/media/x1-try-it.png)
 
+**Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
+
 **Watch:** [15 seconds](docs/media/matterwright-15s.mp4) · [2 minute demo](docs/media/matterwright-demo.mp4)
 
 Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackathon), open initiative track.
