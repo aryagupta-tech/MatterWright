@@ -65,6 +65,7 @@
   "electrical": {
     "supplyMinV": 3.3,
     "supplyMaxV": 5,
+    "supplyBasis": "nominal",
     "currentTypMa": 40,
     "i2cAddresses": [
       61,
@@ -192,13 +193,15 @@
       "evidence": "adafruit-938",
       "locator": "Description",
       "quote": "we include a 3.3V regulator and all pins are fully level shifted so you can use with 3V or 5V devices",
-      "status": "verified"
+      "status": "verified",
+      "note": "The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.supplyMaxV": {
       "evidence": "adafruit-938",
       "locator": "Description",
       "quote": "we include a 3.3V regulator and all pins are fully level shifted so you can use with 3V or 5V devices",
-      "status": "verified"
+      "status": "verified",
+      "note": "The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.currentTypMa": {
       "evidence": "adafruit-938",

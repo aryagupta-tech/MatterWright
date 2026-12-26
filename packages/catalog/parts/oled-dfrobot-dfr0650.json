@@ -53,6 +53,7 @@
   "electrical": {
     "supplyMinV": 3.3,
     "supplyMaxV": 5,
+    "supplyBasis": "nominal",
     "currentTypMa": 24,
     "currentMaxMa": 30,
     "i2cAddresses": [
@@ -232,13 +233,15 @@
       "evidence": "dfr0650-wiki",
       "locator": "Specification",
       "quote": "Operating voltage 3.3V to 5V",
-      "status": "verified"
+      "status": "verified",
+      "note": "The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.supplyMaxV": {
       "evidence": "dfr0650-wiki",
       "locator": "Specification",
       "quote": "Operating voltage 3.3V to 5V",
-      "status": "verified"
+      "status": "verified",
+      "note": "The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.currentTypMa": {
       "evidence": "dfr0650-wiki",

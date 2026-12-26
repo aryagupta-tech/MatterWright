@@ -65,6 +65,7 @@
   "electrical": {
     "supplyMinV": 3.3,
     "supplyMaxV": 5,
+    "supplyBasis": "nominal",
     "currentTypMa": 20,
     "currentMaxMa": 31,
     "i2cAddresses": [
@@ -207,13 +208,14 @@
       "locator": "Description",
       "quote": "The design is completely 5V-ready, with an onboard regulator",
       "status": "verified",
-      "note": "Page says it works from a 3 V or 5 V controller; 3.3 V is used as the lower bound"
+      "note": "The page says it works from a 3 V or 5 V controller. The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.supplyMaxV": {
       "evidence": "adafruit-326",
       "locator": "Description",
       "quote": "The design is completely 5V-ready, with an onboard regulator",
-      "status": "verified"
+      "status": "verified",
+      "note": "The source names supported supply voltages without a tolerance, so supplyBasis is nominal: 3.3 V is a supported rail, not a measured lower limit"
     },
     "electrical.currentTypMa": {
       "evidence": "adafruit-326",
