@@ -61,3 +61,7 @@
   .req .list, .pending { margin-left: 0; }
   .detail { padding-left: 14px; }
 }
+
+.review { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; }
+.review summary { cursor: pointer; font-weight: 500; }
+.review form { max-width: 56ch; margin-top: 14px; font-size: var(--t-sm); overflow-wrap: anywhere; }

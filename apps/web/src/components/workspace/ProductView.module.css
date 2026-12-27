@@ -3,12 +3,12 @@
 .stage > :first-child { bottom: 82px; background: none; }
 .wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-2); }
 .sketch { position: absolute; left: 14px; top: 14px; background: var(--mark); color: var(--on-mark); border: 1px solid var(--on-mark); padding: 3px 9px; font-size: var(--t-sm); font-weight: 500; border-radius: var(--r-s); }
-.angles { position: absolute; right: 14px; top: 14px; display: flex; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; background: var(--sheet); }
+.angles { position: absolute; right: 14px; top: 14px; display: flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--sheet); }
 .angles button { border: 0; background: none; padding: 5px 11px; min-height: 32px; font-size: var(--t-sm); }
 .angles button + button { border-left: 1px solid var(--line); }
 .angles button:hover { background: var(--well); }
 .angles button:focus-visible { outline-offset: -3px; }
-.angles button[aria-pressed="true"] { font-weight: 600; box-shadow: inset 0 -3px var(--mark), inset 0 -4px var(--ink); }
+.angles button[aria-pressed="true"] { font-weight: 600; background: var(--well); }
 .tools { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 16px; min-height: 58px; }
 .explode { width: 180px; margin-right: 8px; }
 .toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 11px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); font-size: var(--t-sm); white-space: nowrap; }
@@ -17,7 +17,7 @@
 .find { width: 170px; }
 .find select { background-color: var(--well); min-height: 34px; padding-block: 4px; font-size: var(--t-sm); text-overflow: ellipsis; }
 /* The title block a drawing carries in its lower right corner. */
-.block { position: absolute; right: 14px; bottom: 88px; display: grid; grid-template-columns: auto auto; background: var(--sheet); border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; box-shadow: var(--lift); font-size: var(--t-sm); }
+.block { position: absolute; right: 14px; bottom: 88px; display: grid; grid-template-columns: auto auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; padding: 5px; overflow: hidden; box-shadow: var(--lift); font-size: var(--t-sm); }
 .block > div { padding: 4px 10px 5px; border-bottom: 1px solid var(--line); }
 .block > div.wide { border-right: 1px solid var(--line); }
 .block dt, .block button span { font-size: 0.75rem; color: var(--ink-2); line-height: 1.25; }

@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { compile, extractOffline } from "@matterwright/ai";
 import { applyOperations, generateCandidates, purchase } from "@matterwright/engine";
 import type { CheckOutcome, Design, EvidenceRecord, NodeKind } from "@matterwright/ir";
-import { checkConsistency, checkElectrical, checkRequirements, evaluateGate, mandatoryChecks, recomputeUnitCost, type GateInput } from "../src/index.ts";
+import { checkConsistency, checkElectrical, checkRequirements, evaluateGate, mandatoryChecks, testPlan, recomputeUnitCost, type GateInput } from "../src/index.ts";
 import { testCatalog } from "../../engine/test/catalog.ts";
 
 const catalog = testCatalog();
@@ -85,4 +85,16 @@ describe("release gate", () => {
     assert.equal(phys({}), "PHYSICALLY_TESTED");
     for (const r of [{ origin: "synthetic" as const }, { pass: false }, { revisionHash: "x" }, { exclusionReason: "expired" }]) assert.equal(phys(r), "PROTOTYPE_APPROVED");
   });
+});
+
+test("bench procedures keep independent width, depth, height and current limits", () => {
+  const d = copy();
+  for (const [index, name] of (["width_mm", "depth_mm", "height_mm", "current_ma"] as const).entries()) {
+    d.requirements.push({ ...d.requirements[0]!, id: "R" + (100 + index), priority: "must", metric: { name, value: 80 + index, op: index === 1 ? ">=" : "<=", unit: index === 3 ? "mA" : "mm" } });
+  }
+  const plan = testPlan(d);
+  assert.equal(plan.find(p => p.id === "size-width-R100")?.measurement?.max, 80);
+  assert.equal(plan.find(p => p.id === "size-depth-R101")?.measurement?.min, 81);
+  assert.equal(plan.find(p => p.id === "size-height-R102")?.measurement?.max, 82);
+  assert.equal(plan.find(p => p.id === "usb-current")?.measurement?.max, 83);
 });

@@ -24,7 +24,7 @@ export function MakeView() {
   return (
     <div className={s.make}>
       <Segmented label="Make" value={tab} onChange={setTab} options={[{ value: "files", label: "Files to make it" }, { value: "test", label: "Build and test one" }, { value: "order", label: "Have it made" }]} />
-      {!approved && tab !== "files" && <Notice tone="mark"><p><strong>This version is not approved for a prototype yet.</strong> You can read the plan and prepare estimates. Building and ordering open once a reviewer approves it under Checks.</p></Notice>}
+      {!approved && <Notice tone="mark"><p><strong>This version is not approved for a prototype yet.</strong> You can read the plan and prepare estimates. Building and ordering open once a reviewer approves it under Checks.</p></Notice>}
       {tab === "files" && <Files />}
       {tab === "test" && <Lab approved={approved} />}
       {tab === "order" && <Orders approved={approved} />}
@@ -35,7 +35,7 @@ export function MakeView() {
 const GROUPS: { title: string; what: string; match: RegExp }[] = [
   { title: "Everything in one folder", what: "Design, files, results and a list of checksums.", match: /engineering-package|manifest/i },
   { title: "Print the case", what: "Open these in your slicer, or send them to a print shop.", match: /\.stl$|\.3mf$/i },
-  { title: "Order the circuit board", what: "Upload the fabrication file to a board maker.", match: /fabrication|gerber|drill/i },
+  { title: "Circuit board files", what: "Fabrication files for review before ordering.", match: /fabrication|gerber|drill/i },
   { title: "Buy and place the parts", what: "What to buy, and where each part goes.", match: /bom|placement/i },
   { title: "Put the firmware on it", what: "Copy this file to the controller over USB.", match: /\.uf2$/i },
   { title: "Change it yourself", what: "Open the editable originals in CAD or KiCad.", match: /\.step$|kicad|\.pdf$|source/i },
@@ -67,6 +67,7 @@ function FileLinks({ files }: { files: ArtifactView[] }) {
 
 function Lab({ approved }: { approved: boolean }) {
   const { project, revision, editable } = useWorkspace();
+  const { data: me } = useMe();
   const plan = useSWR(["plan", revision.id], () => call((a) => a.testPlan(revision.id)), { revalidateOnFocus: false });
   const protos = useSWR(["prototypes", project.id], () => call((a) => a.prototypes(project.id)));
   const [serial, setSerial] = useState("");
@@ -77,7 +78,8 @@ function Lab({ approved }: { approved: boolean }) {
     <div className={s.lab}>
       <section aria-labelledby="pl"><h2 id="pl">Test plan</h2>
         <Trouble error={plan.error} retry={() => void plan.mutate()} />
-        <ol className={s.plan}>{(plan.data ?? []).map((t) => <Procedure key={t.id} t={t} proto={current?.revisionId === revision.id ? current : undefined} refresh={() => void protos.mutate()} />)}</ol>
+        {approved && me?.user.guest && <p className="muted">Only a named lab operator can record physical measurements.</p>}
+        <ol className={s.plan}>{(plan.data ?? []).map((t) => <Procedure key={t.id} t={t} proto={approved && current?.revisionId === revision.id ? current : undefined} refresh={() => void protos.mutate()} />)}</ol>
         {!plan.data && !plan.error && <p className="row muted" role="status"><Spinner /> Preparing the plan</p>}
       </section>
       <section aria-labelledby="pr"><h2 id="pr">Prototypes</h2>
@@ -96,6 +98,7 @@ const range = (m: NonNullable<TestProcedure["measurement"]>) => (m.min !== undef
 function Procedure({ t, proto, refresh }: { t: TestProcedure; proto?: PrototypeView; refresh: () => void }) {
   const [entering, setEntering] = useState(false);
   const { editable } = useWorkspace();
+  const { data: me } = useMe();
   const last = proto?.results.filter((r) => r.procedureId === t.id && r.countsTowardRelease).at(-1);
   return (
     <li>
@@ -103,7 +106,7 @@ function Procedure({ t, proto, refresh }: { t: TestProcedure; proto?: PrototypeV
       {t.safety.map((x) => <p key={x} className={s.safety}>{x}</p>)}
       <ol className={s.steps}>{t.steps.map((x) => <li key={x}>{x}</li>)}</ol>
       <p className="small muted">{t.measurement ? <>Should be <strong className="dim">{range(t.measurement)}</strong>. </> : ""}{t.instrument ? `You need: ${t.instrument.toLowerCase()}.` : ""}</p>
-      {proto && editable && <button type="button" className="btn btn-sm" onClick={() => setEntering(true)}>Record a result for {proto.serial}</button>}
+      {proto && editable && me?.user.guest === false && <button type="button" className="btn btn-sm" onClick={() => setEntering(true)}>Record a result for {proto.serial}</button>}
       <Sheet title={t.title} open={entering} onClose={() => setEntering(false)}>{proto && <Entry t={t} proto={proto} done={() => { setEntering(false); refresh(); void mutate((k) => Array.isArray(k) && k[0] === "revision"); }} />}</Sheet>
     </li>
   );
@@ -196,20 +199,21 @@ function Quote({ q, approved, ordered, refresh }: { q: QuoteView; approved: bool
       <div className="row wrap"><span className={`tag ${q.confirmed ? "" : "tag-mark"}`}>{q.confirmed ? "Confirmed price" : "Estimate, not a price"}</span>{q.provider.mode === "mock" && <span className="tag">Simulated supplier</span>}{q.leadTimeDays !== null && <span className="small muted">About {plural(q.leadTimeDays, "day")}</span>}{q.validUntil && <span className="small muted">Valid until {day(q.validUntil)}</span>}</div>
       <details><summary>What it includes</summary><table><tbody>{q.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="small muted">{l.basis === "estimate" ? "Estimate" : "Confirmed"}</td><td style={{ textAlign: "right" }}>{rupees(l.amountUsd)}</td></tr>)}</tbody></table></details>
       <p className="small muted">{q.disclaimer}</p>
+      {q.provider.mode === "manual" && q.quantity !== 1 && <p className="small">For a supplier quote, estimate one prototype. Larger quantities are for planning only.</p>}
       {editable && <div className="row wrap">
-        {q.status === "draft" && <button type="button" className="btn btn-sm" disabled={!approved || act.busy} onClick={() => void act.run("request")}>Ask for a price</button>}
+        {q.status === "draft" && <button type="button" className="btn btn-sm" disabled={!approved || act.busy || (q.provider.mode === "manual" && q.quantity !== 1)} onClick={() => void act.run("request")}>Ask for a price</button>}
         {q.status === "requested" && <button type="button" className="btn btn-sm" onClick={() => setRecording(true)}>Enter the price you received</button>}
-        {q.status === "quoted" && <button type="button" className="btn btn-sm btn-main" disabled={act.busy} onClick={() => void act.run("approve")}>Approve {rupees(q.totalUsd)}</button>}
-        {q.status === "approved" && !ordered && <button type="button" className="btn btn-sm btn-main" onClick={() => setPlacing(true)}>Place the order</button>}
+        {q.status === "quoted" && <button type="button" className="btn btn-sm btn-main" disabled={!approved || act.busy} onClick={() => void act.run("approve")}>Approve {rupees(q.totalUsd)}</button>}
+        {q.status === "approved" && !ordered && <button type="button" className="btn btn-sm btn-main" disabled={!approved} onClick={() => setPlacing(true)}>Record order</button>}
       </div>}
       <Trouble error={act.error} />
-      <Sheet title="Place this order" open={placing} onClose={() => setPlacing(false)}>
+      <Sheet title="Record this order" open={placing} onClose={() => setPlacing(false)}>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); void order.run(); }}>
           <p>{plural(q.quantity, "device")} for <strong>{rupees(q.totalUsd)}</strong> from {q.provider.name}.</p>
           <Notice>{q.provider.mode === "mock" ? <p>This supplier is simulated. Nothing will be bought and no money moves.</p> : <p>MatterWright records the order and freezes the files. You still send it to the supplier yourself.</p>}</Notice>
           <label className="field"><span>Type ORDER to confirm</span><input className="input" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
           <Trouble error={order.error} />
-          <button className="btn btn-main" disabled={typed !== "ORDER" || order.busy}>{order.busy ? <><Spinner /> Placing</> : "Place the order"}</button>
+          <button className="btn btn-main" disabled={typed !== "ORDER" || order.busy}>{order.busy ? <><Spinner /> Recording</> : "Record order"}</button>
         </form>
       </Sheet>
       <Sheet title="Enter the price you received" open={recording} onClose={() => setRecording(false)}><Received q={q} done={() => { setRecording(false); refresh(); }} /></Sheet>

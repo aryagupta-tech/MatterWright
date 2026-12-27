@@ -3,12 +3,16 @@ import { readdir, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { deflateSync } from "node:zlib";
-import type { NodeView, ProposalView } from "@matterwright/ir";
+import type { NodeView, ProposalView, TestProcedure } from "@matterwright/ir";
 import { unzipSync } from "fflate";
 import { countPages } from "../src/pdf.ts";
 import { outcome } from "./fake-engine.ts";
 import { boot, Client, type Box } from "./harness.ts";
 
+async function qualify(client: Client) {
+  const user = (await client.call("GET", "/me")).body.user;
+  await client.box.db.query("insert into reviewer_credentials (user_id, verified_by, evidence_ref, expires_at) values ($1, 'test operator', 'fixture', now() + interval '1 day')", [user.id]);
+}
 const quiet = console.log;
 before(() => { console.log = () => {}; });
 after(() => { console.log = quiet; });
@@ -36,6 +40,10 @@ describe("one design from request to order", () => {
     assert.ok(manifest.files.length > 8);
     assert.match(new TextDecoder().decode(files["README.md"]), /not a certified product/);
   });
+  test("manual volume requests cannot use a single prototype approval", async () => {
+    const q = (await ann.call("POST", `/revisions/${revId}/quotes`, { quantity: 5, providerId: "manual-rfq" })).body;
+    assert.equal((await ann.call("POST", `/quotes/${q.id}/request`)).body.error.code, "prototype_only");
+  });
   test("a stored revision cannot be edited, even with direct database access", async () => {
     await assert.rejects(box.db.query("update revisions set hash = 'x' where id = $1", [revId]), /immutable/);
     await assert.rejects(box.db.query("update evidence set check_id = 'x' where revision_id = $1", [revId]), /append-only/);
@@ -59,6 +67,7 @@ describe("one design from request to order", () => {
     assert.equal((await reader.call("POST", `/projects/${projectId}/duplicate`)).status, 403);
   });
   test("synthetic results are stored, marked and never open the physical gate", async () => {
+    await qualify(ann);
     const ok = await ann.call("POST", `/revisions/${revId}/approvals`, { statement: "Reviewed schematic, board and enclosure files", scope: "one prototype" });
     assert.equal(ok.body.level, "PROTOTYPE_APPROVED");
     const p = (await ann.call("POST", `/projects/${projectId}/prototypes`, { serial: "MW-001", revisionId: revId })).body;
@@ -260,6 +269,9 @@ describe("access", () => {
     assert.equal((await bob.call("GET", `/projects/${project.id}`)).status, 200);
     assert.equal((await bob.call("POST", `/proposals/${p.id}/accept`)).status, 403);
     assert.equal((await bob.call("POST", `/revisions/${revision.id}/approvals`, { statement: "I am only a viewer of this", scope: "x" })).status, 403);
+    assert.equal((await ann.call("POST", `/projects/${project.id}/members`, { email: "bob@example.com", role: "reviewer" })).body.error.code, "not_qualified");
+    assert.equal((await bob.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed the board and the enclosure", scope: "x" })).status, 403);
+    await qualify(bob);
     await ann.call("POST", `/projects/${project.id}/members`, { email: "bob@example.com", role: "reviewer" });
     assert.equal((await bob.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed the board and the enclosure", scope: "x" })).status, 201);
     assert.equal((await bob.call("POST", `/proposals/${p.id}/accept`)).status, 403, "a reviewer does not edit");
@@ -395,7 +407,7 @@ describe("limits, money and sharing", () => {
       assert.equal((await fay.call("GET", `/projects/${p.id}`)).status, 404);
     } finally { await box.close(); }
   });
-  test("without an account, a person can approve their own design and make a key, and the key still cannot approve", async () => {
+  test("a visitor can make a key but neither can approve a prototype", async () => {
     const box = await boot();
     try {
       const g = new Client(box); await g.call("POST", "/auth/guest");
@@ -404,7 +416,7 @@ describe("limits, money and sharing", () => {
       assert.equal(k.status, 201);
       const bot = new Client(box); bot.key = k.body.key;
       assert.equal((await bot.call("POST", `/revisions/${revision.id}/approvals`, say)).status, 403);
-      assert.equal((await g.call("POST", `/revisions/${revision.id}/approvals`, say)).body.level, "PROTOTYPE_APPROVED");
+      assert.equal((await g.call("POST", `/revisions/${revision.id}/approvals`, say)).status, 403);
     } finally { await box.close(); }
   });
   test("a guest who signs up keeps the work, and the old guest session ends", async () => {
@@ -424,10 +436,68 @@ describe("limits, money and sharing", () => {
       assert.notEqual((await second.call("GET", "/me")).body.user.id, me.user.id, "an account is never overwritten by a second sign-up");
     } finally { await box.close(); }
   });
+  test("a complete test plan must come from one serial and the approved firmware", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("lab"), { project, revision } = await a.built();
+      await qualify(a);
+      const review = { statement: "Reviewed the build in the test harness", scope: "test fixture" };
+      const approve = () => a.call("POST", `/revisions/${revision.id}/approvals`, review);
+      assert.equal((await approve()).status, 201);
+      const units: string[] = [];
+      for (const serial of ["MW-A", "MW-B"]) units.push((await a.call("POST", `/projects/${project.id}/prototypes`, { serial, revisionId: revision.id })).body.id);
+      const plan: TestProcedure[] = (await a.call("GET", `/revisions/${revision.id}/test-plan`)).body.procedures;
+      // Fixture readings live only in the disposable integration database.
+      for (const [i, proc] of plan.entries()) {
+        const result = await a.call("POST", `/prototypes/${units[i % 2]}/results`, {
+          procedureId: proc.id, value: proc.measurement?.min ?? 0, pass: true, conditions: "fixture only", observation: "fixture only",
+          instrument: proc.instrument, calibrationDue: "2099-01-01",
+        });
+        assert.equal(result.status, 201);
+        assert.equal(result.body.results.at(-1).pass, true);
+      }
+      const gate = () => box.projects.gate(revision.id);
+      assert.match((await gate()).blockers[0]!.message, /single prototype/);
+      await box.db.query("update test_results set prototype_id = $1 where prototype_id = $2", units);
+      assert.equal((await gate()).level, "PHYSICALLY_TESTED");
+      await box.db.query("update prototypes set firmware_sha256 = 'wrong' where id = $1", [units[0]]);
+      assert.equal((await gate()).level, "PROTOTYPE_APPROVED");
+      const stale = (await a.call("GET", `/projects/${project.id}/prototypes`)).body.prototypes.find((p: {id: string}) => p.id === units[0]);
+      assert.equal(stale.status, "registered");
+      assert.ok(stale.results.every((r: {countsTowardRelease: boolean}) => !r.countsTowardRelease));
+      const q = (await a.call("POST", `/revisions/${revision.id}/quotes`, { providerId: "sample-fab", quantity: 1 })).body;
+      assert.equal((await a.call("POST", `/quotes/${q.id}/request`)).body.status, "quoted");
+      await box.db.query("update artifacts set sha256 = repeat('a',64) where revision_id = $1 and node = 'package'", [revision.id]);
+      assert.equal((await gate()).level, "DESIGN_CHECKED");
+      assert.equal((await approve()).status, 201);
+      assert.equal((await a.call("POST", `/quotes/${q.id}/approve`)).body.error.code, "package_changed");
+      await box.db.query("delete from reviewer_credentials");
+      assert.equal((await gate()).level, "DESIGN_CHECKED");
+    } finally { await box.close(); }
+  });
+  test("manual quotes expire even after approval", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("buyer");
+      const { revision } = await a.built();
+      await qualify(a);
+      await a.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed the package in the test harness", scope: "one" });
+      const q = (await a.call("POST", `/revisions/${revision.id}/quotes`, { quantity: 1, providerId: "manual-rfq" })).body;
+      const path = `/quotes/${q.id}`;
+      assert.equal((await a.call("POST", path + "/request")).body.status, "requested");
+      const quote = { reference: "fixture", validUntil: "2099-01-01", leadTimeDays: 3, lines: [{ label: "Fixture", category: "other", amountUsd: 1 }] };
+      assert.equal((await a.call("POST", path + "/record", quote)).body.status, "quoted");
+      assert.equal((await a.call("POST", path + "/approve")).body.status, "approved");
+      await box.db.query(`update quotes set body = body || '{"validUntil":"2000-01-01"}'::jsonb where id = $1`, [q.id]);
+      assert.equal((await a.call("POST", path + "/order", { confirm: "ORDER" })).body.error.code, "expired");
+      assert.equal((await box.db.query("select * from orders")).length, 0);
+    } finally { await box.close(); }
+  });
   test("a measurement without a calibration date is kept but does not count", async () => {
     const box = await boot();
     try {
       const a = await new Client(box).signup("hal"), { project, revision } = await a.built();
+      await qualify(a);
       await a.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed schematic, board and enclosure files", scope: "one" });
       const p = (await a.call("POST", `/projects/${project.id}/prototypes`, { serial: "MW-001", revisionId: revision.id })).body;
       const base = { procedureId: "rail-voltage", observation: "Read on the bench", instrument: "Multimeter", conditions: "22 °C", value: 3.3 };

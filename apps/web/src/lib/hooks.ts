@@ -92,8 +92,17 @@ export function useAction<A extends unknown[], T>(fn: (...a: A) => Promise<T>) {
 /** A remembered per-browser preference. */
 export function usePref<T extends string>(key: string, initial: T): [T, (v: T) => void] {
   const [value, setValue] = useState<T>(initial);
-  useEffect(() => { try { const v = localStorage.getItem(`mw-${key}`); if (v) setValue(v as T); } catch { /* storage blocked */ } }, [key]);
-  return [value, useCallback((v: T) => { setValue(v); try { localStorage.setItem(`mw-${key}`, v); } catch { /* storage blocked */ } }, [key])];
+  useEffect(() => {
+    try { const v = localStorage.getItem(`mw-${key}`); if (v) setValue(v as T); } catch { /* storage blocked */ }
+    const sync = (e: Event) => setValue((e as CustomEvent<T>).detail);
+    window.addEventListener(`mw-pref-${key}`, sync);
+    return () => window.removeEventListener(`mw-pref-${key}`, sync);
+  }, [key]);
+  return [value, useCallback((v: T) => {
+    setValue(v);
+    try { localStorage.setItem(`mw-${key}`, v); } catch { /* storage blocked */ }
+    window.dispatchEvent(new CustomEvent(`mw-pref-${key}`, { detail: v }));
+  }, [key])];
 }
 
 export function useMedia(query: string): boolean {

@@ -8,7 +8,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import type { NodeView, ProposalView, PrototypeView, RevisionView } from "@matterwright/ir";
+import type { NodeView, ProposalView, RevisionView } from "@matterwright/ir";
 import { Api } from "../bench/client.ts";
 
 const REFERENCE = "I want a small USB-powered desk controller with four customizable buttons, a rotary knob and an OLED display. It should fit on my desk, have a minimalist enclosure and cost under $35.";
@@ -85,35 +85,26 @@ const drills: [string, () => Promise<string>][] = [
     base = { project, rev: await api.finished(c.rev.id) };
     return r.body.error.message;
   }],
-  ["simulated test result never counts as physical", async () => {
-    const { project, rev } = await reference();
-    need((await status("POST", `/revisions/${rev.id}/approvals`, { statement: "Drill: every computer check has passed on this version", scope: "one prototype" })).status === 201, "approval failed");
-    const proto = await api.call<PrototypeView>("POST", `/projects/${project}/prototypes`, { serial: "DRILL-1", revisionId: rev.id });
-    const run = await api.call<PrototypeView>("POST", `/prototypes/${proto.id}/synthetic-run`);
-    const after = await api.call<RevisionView>("GET", `/revisions/${rev.id}`);
-    need(run.results.length && run.results.every((r) => r.origin === "synthetic" && !r.countsTowardRelease), "a synthetic result counted");
-    need(after.level === "PROTOTYPE_APPROVED", after.level);
-    return `${run.results.length} simulated results stored and marked; level stays Prototype approved`;
-  }],
-  ["simulated order stays marked as simulated", async () => {
+  ["unqualified owner cannot approve a prototype", async () => {
     const { rev } = await reference();
-    const list = await api.call<{ providers: { id: string; kind?: string; name: string }[] }>("GET", `/revisions/${rev.id}/quotes`);
-    const mock = list.providers.find((p) => /sample|simul/i.test(p.id + p.name))!;
-    const q = await api.call("POST", `/revisions/${rev.id}/quotes`, { quantity: 5, providerId: mock.id });
-    await api.call("POST", `/quotes/${q.id}/request`);
-    const noOrder = await status("POST", `/quotes/${q.id}/order`, { confirm: "ORDER" });
-    need(noOrder.status >= 400, "ordered without approval");
-    await api.call("POST", `/quotes/${q.id}/approve`);
-    const order = await api.call("POST", `/quotes/${q.id}/order`, { confirm: "ORDER" });
-    need(order.synthetic === true, JSON.stringify(order).slice(0, 200));
-    return `order refused before approval, then placed with "${mock.name}" and marked simulated`;
+    const attempt = await status("POST", `/revisions/${rev.id}/approvals`, { statement: "Drill: a project owner without a qualification", scope: "one prototype" });
+    need(attempt.status === 403, `approval returned ${attempt.status}`);
+    return "owner session without a reviewer credential refused";
+  }],
+  ["quote stays an estimate without qualified approval", async () => {
+    const { rev } = await reference();
+    const q = await api.call("POST", `/revisions/${rev.id}/quotes`, { quantity: 1, providerId: "sample-fab" });
+    need(q.status === "draft" && !q.confirmed, "expected a draft estimate");
+    const attempt = await status("POST", `/quotes/${q.id}/request`);
+    need(attempt.body?.error?.code === "gate_closed", `request returned ${attempt.status}`);
+    return "estimate prepared, quote request refused";
   }],
   ["killed engine: work is picked up again", async () => {
     const b = await begin("A desk controller with five buttons and one knob, compact");
     for (let i = 0; i < 80; i++) { const r = await api.call<RevisionView>("GET", `/revisions/${b.rev.id}`); if (node(r, "cad.enclosure").status === "running" && (node(r, "cad.enclosure").progress?.pct ?? 0) > 5) break; await wait(250); }
-    docker("kill", "matterwright-engine-cad-1");
+    compose("kill", "engine-cad");
     await wait(4000);
-    docker("start", "matterwright-engine-cad-1");
+    compose("start", "engine-cad");
     const r = await api.finished(b.rev.id, 300);
     need(r.level === "DESIGN_CHECKED", `${r.level}: ${r.nodes.filter((n) => n.error).map((n) => `${n.kind} ${n.error!.message}`).join("; ")}`);
     return `enclosure engine killed while modelling and started again; the case was finished and the design passed`;
@@ -138,7 +129,7 @@ const drills: [string, () => Promise<string>][] = [
   ["engines are sealed", async () => {
     const out: string[] = [];
     for (const e of ["engine-eda", "engine-cad", "engine-firmware"]) {
-      const h = JSON.parse(docker("inspect", `matterwright-${e}-1`))[0];
+      const h = JSON.parse(docker("inspect", compose("ps", "-q", e)))[0];
       need(h.HostConfig.NetworkMode === "none" && h.HostConfig.ReadonlyRootfs && h.HostConfig.CapDrop.includes("ALL") && h.HostConfig.Memory > 0 && h.HostConfig.PidsLimit > 0, `${e} is not locked down`);
       need(!h.Mounts.some((m: { Type: string; Source: string }) => m.Type === "bind" || /docker\.sock/.test(m.Source)), `${e} mounts the host`);
       const probe = compose("exec", "-T", e, "python3", "-c", "import os,socket\nr=[str(os.getuid())]\ntry:\n socket.create_connection(('1.1.1.1',443),2); r.append('NETWORK')\nexcept OSError: r.append('no-network')\ntry:\n open('/etc/x','w'); r.append('WRITE')\nexcept OSError: r.append('read-only')\nr.append('SECRET' if any('SARVAM' in k or 'DATABASE' in k or 'S3_' in k for k in os.environ) else 'no-secrets')\nprint(' '.join(r))");

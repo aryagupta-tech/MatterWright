@@ -7,7 +7,7 @@ import type { Operation } from "./ops.ts";
 export type Role = "owner" | "engineer" | "reviewer" | "viewer";
 
 export interface Me {
-  user: { id: string; email: string | null; name: string; guest: boolean };
+  user: { id: string; email: string | null; name: string; guest: boolean; qualifiedReviewer: boolean };
   org: { id: string; name: string; role: Role };
   ai: { mode: "live" | "offline"; spentInr: number; budgetInr: number };
 }

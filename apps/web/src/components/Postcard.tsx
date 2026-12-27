@@ -104,11 +104,11 @@ function Landscape({ scene }: { scene: Scene }) {
   </>;
 }
 
-export function Postcard({ language, confirmed }: { language: Language; confirmed: boolean }) {
+export function Postcard({ language, confirmed, scenery = false }: { language: Language; confirmed: boolean; scenery?: boolean }) {
   const scene = scenes[language.code.split("-")[0] as keyof typeof scenes] ?? "hills";
   const water = ["bridge", "beacon", "lagoon", "lake", "harbour"].includes(scene);
   const city = ["clock", "gate", "arches", "harbour", "palace", "tower"].includes(scene);
-  return <div className={s.print} aria-hidden="true" key={language.code}>
+  return <div className={s.print} data-scenery={scenery} aria-hidden="true" key={language.code}>
     <svg viewBox="0 0 300 100" preserveAspectRatio="none">
       <circle cx={scene === "clock" ? 198 : 259} cy="35" r="24" fill="#ffbc38" />
       <path className={s.cloud} fill="#fff" opacity=".7" d="M109 36q0-5 9-5 9-16 21-2 12-3 17 7Zm139-15q5-6 12-5 11-14 20 0 10-1 14 5Z" />
@@ -136,9 +136,9 @@ export function Postcard({ language, confirmed }: { language: Language; confirme
         </g>
       </>}
     </svg>
-    <div className={s.caption}>
+    {!scenery && <div className={s.caption}>
       <span>{confirmed ? "Writing in" : "Input language"}</span>
       <bdi lang={htmlLang(language.code)} dir={textDir(language.code)}>{language.own}</bdi>
-    </div>
+    </div>}
   </div>;
 }

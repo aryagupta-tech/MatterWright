@@ -10,10 +10,10 @@ import s from "./about.module.css";
 const STEPS: [string, string][] = [
   ["You describe it", "Speak or type in your own language. Sarvam turns speech into text and translates it. Your original words are kept beside every requirement."],
   ["It becomes a specification", "Each wish becomes something that can be measured. Anything assumed is marked, and you are asked only what changes the design."],
-  ["Parts are chosen and placed", "Ordinary code, not a language model, picks parts from a small library with sources, connects them and arranges the layout."],
-  ["Real files are made", "KiCad draws and routes the board, a CAD kernel models the case, and the Pico SDK compiles the firmware."],
+  ["Parts are chosen and placed", "The design engine picks parts from a small library with sources, connects them and arranges the layout."],
+  ["Real files are made", "Freerouting routes the KiCad board. CadQuery models the enclosure. Arm GCC builds firmware with the Pico SDK."],
   ["Separate code checks the files", "Checks read the finished files again with different code from the code that made them. A check that did not run says so."],
-  ["People decide", "A reviewer approves a prototype, and you measure the real thing. Nothing is ordered without your approval."],
+  ["People decide", "A qualified reviewer must approve the exact files before a prototype can be built. A lab operator records measurements. You place any real order yourself."],
 ];
 const TOOLS: [string, string][] = [
   ["Sarvam AI", "Speech to text, translation, reading the brief, conversation and spoken replies"],

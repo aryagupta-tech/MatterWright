@@ -2,6 +2,11 @@ import type { SVGProps } from "react";
 
 /** Line icons drawn on a 16 px grid with one stroke width, like drafting symbols. */
 const P = {
+  menu: "M2 5h12M2 11h12",
+  two: "M5 3v10m6-10v10",
+  three: "M3 3v10M8 3v10m5-10v10",
+  parts: "M3 3h10v10H3zM6 6h4v4H6zM1 6h2m-2 4h2m10-4h2m-2 4h2M6 1v2m4-2v2m-4 10v2m4-2v2",
+  info: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13ZM8 7v4M8 4.5V5",
   globe: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13ZM1.5 8h13M8 1.5c-3.7 3-3.7 10 0 13 3.7-3 3.7-10 0-13Z",
   mic: "M8 1.5a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0v-4a2 2 0 0 1 2-2ZM3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5",
   stop: "M4 4h8v8H4z",

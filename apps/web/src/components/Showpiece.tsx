@@ -38,7 +38,7 @@ export function Showpiece({ slug, name }: { slug: string; name: string }) {
       </div>
       <figcaption className={`dock ${s.dial}`}>
         <div className={s.head}>
-          <strong>{name}</strong><span className="muted small">A real result{shown && <span className={s.turn}>. Drag to turn it</span>}</span>
+          <strong>{name}</strong><span className="muted small">{shown && <span className={s.turn}>Drag to rotate</span>}</span>
           {shown && (apart > 0 || paint !== null) && <button type="button" className="link small" onClick={() => { setApart(0); setPaint(null); }}>Reset</button>}
         </div>
         {shown && (

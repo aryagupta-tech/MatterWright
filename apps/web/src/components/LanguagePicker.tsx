@@ -5,8 +5,8 @@ import { Icon } from "./icons";
 import { Postcard } from "./Postcard";
 import s from "./LanguagePicker.module.css";
 
-export function LanguagePicker({ value, onChange, className }: {
-  value: string; onChange: (code: string) => void; className?: string;
+export function LanguagePicker({ value, onChange, className, compact = false }: {
+  value: string; onChange: (code: string) => void; className?: string; compact?: boolean;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,7 +32,7 @@ export function LanguagePicker({ value, onChange, className }: {
     close();
     if (language !== selected) {
       onChange(language.code);
-      setConfirmed(true);
+      setConfirmed(!compact);
     }
     trigger.current?.focus({ preventScroll: true });
   }
@@ -44,7 +44,14 @@ export function LanguagePicker({ value, onChange, className }: {
     function position() {
       const rect = button.getBoundingClientRect();
       const below = window.innerHeight - rect.bottom;
-      const above = below < 394 && rect.top > below;
+      const above = compact || (below < 394 && rect.top > below);
+      if (compact) {
+        panel.style.right = Math.max(8, window.innerWidth - rect.right) + "px";
+        panel.style.bottom = window.innerHeight - rect.bottom + "px";
+        panel.style.maxHeight = rect.bottom - 8 + "px";
+        panel.style.transformOrigin = "right bottom";
+        return;
+      }
       panel.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - panel.offsetWidth - 8)) + "px";
       panel.style.maxHeight = Math.max(0, (above ? rect.top : below) - 16) + "px";
       panel.style.top = above ? "auto" : rect.bottom + 8 + "px";
@@ -65,7 +72,7 @@ export function LanguagePicker({ value, onChange, className }: {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
-  }, [visible]);
+  }, [visible, compact]);
 
   useLayoutEffect(() => {
     if (active) list.current?.children[LANGUAGES.indexOf(active)]?.scrollIntoView({ block: "nearest" });
@@ -84,7 +91,7 @@ export function LanguagePicker({ value, onChange, className }: {
     let next: Language | undefined;
     switch (e.key) {
       case "Tab": close(); return;
-      case "Escape": if (visible) { e.preventDefault(); close(); } return;
+      case "Escape": if (visible) { e.preventDefault(); e.stopPropagation(); close(); } return;
       case "Enter": case " ":
         e.preventDefault();
         if (highlighted) choose(highlighted);
@@ -111,15 +118,15 @@ export function LanguagePicker({ value, onChange, className }: {
 
   return (
     <div className={className}>
-      <button type="button" ref={trigger} className={s.trigger} role="combobox" aria-label={`Input language, ${selected.name}${selected.own === selected.name ? "" : ", " + selected.own}`}
+      <button type="button" ref={trigger} className={s.trigger} data-compact={compact} role="combobox" aria-label={`Input language, ${selected.name}${selected.own === selected.name ? "" : ", " + selected.own}`}
         aria-expanded={open} aria-controls={open ? id : undefined} aria-activedescendant={highlighted ? `${id}-${highlighted.code}` : undefined}
         onKeyDown={keyDown} onClick={() => { close(); if (!open) setActive(selected); }}>
         <Icon name="globe" size={17} />
         <bdi key={selected.code} lang={htmlLang(selected.code)} dir={textDir(selected.code)}>{selected.own}</bdi>
-        <Icon name="down" size={14} />
+        {!compact && <Icon name="down" size={14} />}
       </button>
-      {visible && <div ref={popup} className={s.panel} data-confirmed={confirmed} onMouseDown={e => e.preventDefault()}>
-        <Postcard language={highlighted ?? selected} confirmed={confirmed} />
+      {visible && <div ref={popup} className={s.panel} data-compact={compact} data-confirmed={confirmed} onMouseDown={e => e.preventDefault()}>
+        {!compact && <Postcard language={highlighted ?? selected} confirmed={confirmed} />}
         {active && <ul id={id} role="listbox" aria-label="Input language" ref={list} className={s.list} onPointerLeave={() => setPreview(null)} onScroll={() => setPreview(null)}>
           {LANGUAGES.map(l => (
             <li role="option" key={l.code} id={`${id}-${l.code}`} aria-selected={l === selected}

@@ -181,7 +181,7 @@ const quotes = new Map<string, QuoteView[]>();
 const orders: OrderView[] = [];
 const members: Member[] = [{ id: "u1", email: "you@example.com", name: "Sample user", role: "owner" }, { id: "u2", email: "reviewer@example.com", name: "Sample reviewer", role: "reviewer" }];
 let keys: ApiKeyView[] = [{ id: "k1", name: "Laptop agent", scopes: ["read"], createdAt: ago(9000), lastUsedAt: ago(400) }];
-const me = () => ({ user: { id: "u1", email: null, name: "Guest", guest: true }, org: { id: "o1", name: "Sample workspace", role: "owner" as const }, ai: { mode: "live" as const, spentInr: 12.4, budgetInr: 500 } });
+const me = () => ({ user: { id: "u1", email: null, name: "Guest", guest: true, qualifiedReviewer: false }, org: { id: "o1", name: "Sample workspace", role: "owner" as const }, ai: { mode: "live" as const, spentInr: 12.4, budgetInr: 500 } });
 const PROCEDURES = [
   { id: "t1", title: "Plug it in", requirementIds: ["R6"], steps: ["Look over the board for loose parts.", "Connect it to a USB port through a USB meter.", "Read the current after ten seconds."], measurement: { name: "Current", unit: "mA", max: 300 }, instrument: "USB power meter", safety: ["Unplug it at once if anything gets hot."] },
   { id: "t2", title: "Press every key", requirementIds: ["R1"], steps: ["Open a text editor.", "Press each key ten times.", "Count how many presses were seen."], measurement: { name: "Presses seen", unit: "of 40", min: 40, max: 40 }, instrument: null, safety: [] },

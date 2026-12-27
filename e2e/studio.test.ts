@@ -91,6 +91,14 @@ test("every view opens in both modes", { timeout: 120_000 }, async () => {
 
 test("a change is previewed before anything happens, then applied", { timeout: 240_000 }, async () => {
   await page.goto(project);
+  const change = page.getByLabel("Ask for a change");
+  await change.fill("Keep this draft");
+  await page.getByRole("button", { name: "Studio menu" }).click();
+  await page.getByLabel("Two columns").click();
+  await page.getByRole("tab", { name: "Talk", exact: true }).waitFor();
+  await page.getByLabel("Three columns").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await change.inputValue(), "Keep this draft");
   const language = page.getByRole("combobox", { name: /Input language/ });
   await language.click();
   await page.getByRole("option", { name: /Hindi/ }).click();
@@ -106,7 +114,7 @@ test("a change is previewed before anything happens, then applied", { timeout: 2
   await page.locator("header >> text=/Version 2.*design checked/i").waitFor({ timeout: 180_000 });
 });
 
-test("nobody is asked to sign in, and a visitor can approve their own version", { timeout: 60_000 }, async () => {
+test("visitors design without sign-in and cannot grant prototype approval", { timeout: 60_000 }, async () => {
   await page.goto(`${WEB}/login`);
   assert.equal(new URL(page.url()).pathname, "/");
   for (const path of ["/", "/library", "/parts", "/settings"]) {
@@ -115,12 +123,12 @@ test("nobody is asked to sign in, and a visitor can approve their own version", 
     assert.equal(await page.locator("text=/(sign|log) ?(in|up)\\b(?!\\.)/i").count(), 0, path);
   }
   await page.goto(`${project}?view=checks`);
-  await page.click("button:has-text('Review and approve')");
-  await page.fill("dialog[open] textarea, [role=dialog] textarea", "Reviewed the schematic, the board and the enclosure files.");
-  await page.locator("dialog[open] input[type=checkbox], [role=dialog] input[type=checkbox]").check();
-  await page.click("button:has-text('Approve this version')");
-  await page.locator("header >> text=/prototype approved/i").waitFor({ timeout: 15_000 });
-  if (process.env.MW_SHOTS) await page.screenshot({ path: `${process.env.MW_SHOTS}/open-approved.png` });
+  await page.getByText(/A qualified reviewer must approve/).waitFor();
+  assert.equal(await page.getByText("Review and approve", { exact: true }).count(), 0);
+  await page.goto(`${project}?view=make`);
+  await page.getByText("Have it made", { exact: true }).click();
+  await page.getByRole("button", { name: "Estimate", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "Ask for a price" }).isDisabled(), true);
 });
 
 test("the work is private to its workspace", async () => {
@@ -153,3 +161,24 @@ test("pages fit a phone screen", { timeout: 90_000 }, async () => {
 });
 
 test("no script errors on the way", () => assert.deepEqual(errors, []));
+
+test("the studio menu switches theme, layout and input language in place", { timeout: 45_000 }, async () => {
+  const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, colorScheme: "light" });
+  try {
+    await p.goto(WEB);
+    await p.locator("#brief[style*=height]").waitFor();
+    const header = p.locator("header");
+    const menu = header.getByRole("button", { name: "Studio menu" });
+    await menu.click();
+    await header.getByLabel("Dark theme").click();
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "dark");
+    await header.getByLabel("Two columns").click();
+    assert.equal(await p.locator("section[aria-labelledby=ex] ul").getAttribute("data-columns"), "2");
+    await header.getByRole("combobox").click();
+    await header.getByRole("option", { name: /Tamil/ }).click();
+    await header.locator("[data-scenery=true]").waitFor();
+    assert.equal(await p.locator("#brief").getAttribute("lang"), "ta-IN");
+    await p.keyboard.press("Escape");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  } finally { await p.close(); }
+});

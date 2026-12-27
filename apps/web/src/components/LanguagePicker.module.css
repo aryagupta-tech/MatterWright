@@ -68,3 +68,17 @@
 @keyframes sail { from { transform: translateX(-50px); } to { transform: translateX(110px); } }
 @keyframes arrival { from { transform: translateX(-135px); } to { transform: translateX(42px); } }
 @keyframes dock { from { transform: translateX(-82px); } to { transform: translateX(14px); } }
+
+.trigger[data-compact=true] { flex-direction:row-reverse; border:none; background:var(--well); min-height:36px; padding:6px 12px; }
+.panel[data-compact=true] { width:min(220px, 100vw - 48px); border-radius:19px; }
+.panel[data-compact=true] .list { max-height:306px; }
+.panel[data-compact=true] li { gap:8px; padding:7px 10px; min-height:42px; }
+.panel[data-compact=true] li span { font-size:.8rem; }
+.panel[data-compact=true] li svg { color:var(--ink); background:none; padding:2px; }
+.panel[data-compact=true] li[aria-selected=true] { background:var(--well); }
+.print[data-scenery=true] { position:absolute; inset:0; aspect-ratio:auto; background:none; overflow:hidden; z-index:-1; pointer-events:none; }
+.print[data-scenery=true] svg { bottom:0; right:0; height:68%; width:100%; mask-image:linear-gradient(90deg,transparent 49%,#000 63%),linear-gradient(transparent 67%, #000 69%); }
+@media (prefers-reduced-motion:no-preference) {
+  .print[data-scenery=true] { animation:visit 4.25s var(--ease) both; }
+}
+@keyframes visit { 0% { opacity:0; transform:translateY(10px); } 10%,83% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(8px); } }

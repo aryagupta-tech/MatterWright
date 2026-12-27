@@ -1,10 +1,10 @@
 "use client";
 import type { CheckResult, EvidenceRecord, GateView, ProposalView, ReleaseLevel, Requirement } from "@matterwright/ir";
 import { useMemo, useState } from "react";
-import { mutate } from "swr";
+import useSWR, { mutate } from "swr";
 import { call } from "../../lib/api";
 import { day, plural } from "../../lib/format";
-import { useAction } from "../../lib/hooks";
+import { useAction, useMe } from "../../lib/hooks";
 import { canApprove, howChecked, LEVEL, LEVELS, measureName, measureValue, METHOD } from "../../lib/words";
 import { Notice, Sheet, Spinner, StatusMark, Trouble } from "../ui";
 import { BuildList } from "./BuildList";
@@ -108,13 +108,15 @@ function Gate({ gate, onOpen, known }: { gate: GateView; onOpen: (checkId: strin
   const [all, setAll] = useState(false), [approving, setApproving] = useState(false);
   const at = LEVELS.indexOf(gate.level);
   const shown = all ? gate.blockers : gate.blockers.slice(0, 5);
+  const { data: me } = useMe();
   const waitsForPerson = gate.blockers.length > 0 && gate.blockers.every((b) => b.code === "approval");
   return (
     <section className={s.gate} aria-labelledby="gate">
       <div className={s.gateTop}>
         <div><h2 id="gate">{LEVEL[gate.level].label}</h2><p>{revision.status === "building" ? "Checks are still running." : LEVEL[gate.level].means}</p></div>
-        {waitsForPerson && gate.next && (canApprove(project.role) ? <button type="button" className="btn btn-main" onClick={() => setApproving(true)}>Review and approve</button> : <p className="muted small">A reviewer or the owner has to approve this.</p>)}
+        {waitsForPerson && gate.next && (canApprove(project.role) && me?.user.qualifiedReviewer ? <button type="button" className="btn btn-main" onClick={() => setApproving(true)}>Review and approve</button> : <p className="muted small">A qualified reviewer must approve this version before a prototype can be built. You can still export the design and estimate costs.</p>)}
       </div>
+      {project.role === "owner" && gate.level !== "DRAFT" && <ReviewAccess projectId={project.id} />}
       <ol className={s.levels} aria-label="Release steps">{LEVELS.map((l, i) => <li key={l} data-state={i < at ? "done" : i === at ? "now" : "ahead"} aria-current={i === at ? "step" : undefined}><i aria-hidden="true" /><span>{LEVEL[l].label}</span></li>)}</ol>
       {gate.next && gate.blockers.length > 0 && !waitsForPerson && (
         <div className={s.blockers}><h3>{plural(gate.blockers.length, "thing")} between this and “{LEVEL[gate.next].label.toLowerCase()}”</h3>
@@ -125,6 +127,35 @@ function Gate({ gate, onOpen, known }: { gate: GateView; onOpen: (checkId: strin
       {gate.next && <Sheet title={`Approve: ${LEVEL[gate.next].label.toLowerCase()}`} open={approving} onClose={() => setApproving(false)}><Approve scope={gate.next} done={() => setApproving(false)} /></Sheet>}
     </section>
   );
+}
+
+function ReviewAccess({ projectId }: { projectId: string }) {
+  const members = useSWR(["members", projectId], () => call(a => a.members(projectId)));
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const share = useAction(async () => {
+    if (!consent) return;
+    const updated = await call(a => a.addMember(projectId, { email: email.trim(), role: "reviewer" }));
+    await members.mutate(updated, false);
+    setEmail(""); setConsent(false);
+  });
+  const revoke = useAction(async (id: string) => {
+    await call(a => a.removeMember(projectId, id));
+    await members.mutate();
+  });
+  return <details className={s.review}>
+    <summary>Reviewer access</summary>
+    <form className="stack" onSubmit={e => { e.preventDefault(); void share.run(); }}>
+      <p>Only a reviewer enrolled by the installation operator can approve a prototype. Sharing gives them access to all versions, messages and files in this project. No email is sent.</p>
+      {members.data?.filter(m => m.role === "reviewer").map(m => <div className="row between" key={m.id}>
+        <span>{m.email}</span><button type="button" className="btn btn-sm" disabled={revoke.busy} onClick={() => void revoke.run(m.id)}>Remove access</button>
+      </div>)}
+      <label className="field">Reviewer email<input type="email" required className="input" value={email} onChange={e => { setEmail(e.target.value); setConsent(false); }} /></label>
+      <label className="row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> Share this project with this reviewer</label>
+      <Trouble error={members.error ?? share.error ?? revoke.error} />
+      <button type="submit" className="btn btn-main" disabled={!consent || !email.trim() || share.busy}>Grant review access</button>
+    </form>
+  </details>;
 }
 
 function Approve({ scope, done }: { scope: ReleaseLevel; done: () => void }) {

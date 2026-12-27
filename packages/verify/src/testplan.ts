@@ -9,7 +9,7 @@ export function testPlan(d: Design): TestProcedure[] {
     { id: "visual", title: "Look for assembly faults", requirementIds: [], steps: ["Keep the USB cable unplugged.", "Compare the board with the assembly drawing.", "Look for solder bridges, missing parts and reversed parts."], measurement: null, instrument: null, safety: ["Do this before the first power-up"] },
     { id: "short-check", title: "Check for a short on 3.3 V", requirementIds: [], steps: ["Keep the USB cable unplugged.", "Set the multimeter to resistance.", "Measure between 3V3 and GND on the controller."], measurement: { name: "Resistance 3V3 to GND", unit: "ohm", min: 100 }, instrument: "Multimeter", safety: ["If the reading is below the limit, do not power the board"] },
     { id: "rail-voltage", title: "Measure the 3.3 V rail", requirementIds: req("supply_voltage_v"), steps: ["Plug the device into a USB port.", "Measure the voltage between 3V3 and GND."], measurement: { name: "3.3 V rail", unit: "V", min: 3.135, max: 3.465 }, instrument: "Multimeter", safety: ["Unplug at once if anything gets hot or smells"] },
-    { id: "usb-current", title: "Measure the USB current", requirementIds: req("current_ma"), steps: ["Put a USB current meter between computer and device.", "Read the current while the device is in normal use."], measurement: { name: "Supply current", unit: "mA", max: 250 }, instrument: "USB current meter", safety: ["Unplug if the current is above the limit"] },
+    { id: "usb-current", title: "Measure the USB current", requirementIds: req("current_ma"), steps: ["Put a USB current meter between computer and device.", "Read the current while the device is in normal use."], measurement: { name: "Supply current", unit: "mA", min: 0, max: Math.min(250, ...d.requirements.flatMap(r => r.priority === "must" && r.metric?.name === "current_ma" && r.metric.op !== ">=" ? [r.metric.value] : [])) }, instrument: "USB current meter", safety: ["Unplug if the current is above the limit"] },
     { id: "fit", title: "Close the enclosure", requirementIds: [], steps: ["Fit the board and close the case.", "Tighten the screws by hand.", "Check that nothing is forced, bent or scraping."], measurement: null, instrument: null, safety: [] },
     { id: "usb-plug", title: "Fit the USB cable", requirementIds: [], steps: ["Plug the cable in through the opening.", "Check that the plug seats fully and does not touch the case."], measurement: null, instrument: null, safety: [] },
   ];
@@ -18,7 +18,18 @@ export function testPlan(d: Design): TestProcedure[] {
   if (has("display")) out.push({ id: "display", title: "Read the display", requirementIds: req("display_count"), steps: ["Check that the title is visible, upright and fully inside the window."], measurement: null, instrument: null, safety: [] });
   if (has("sensor")) out.push({ id: "climate", title: "Compare the temperature reading", requirementIds: req("temperature_sensor_count", "humidity_sensor_count"), steps: ["Leave the device on for 30 minutes next to a reference thermometer.", "Note the difference between both readings."], measurement: { name: "Temperature difference", unit: "°C", min: -2, max: 2 }, instrument: "Reference thermometer", safety: [] });
   if (has("led")) out.push({ id: "lights", title: "Check the lights", requirementIds: req("led_count"), steps: ["Check that every light works and none flickers."], measurement: null, instrument: null, safety: [] });
-  const size = req("width_mm", "depth_mm", "height_mm");
-  if (size.length) out.push({ id: "size", title: "Measure the outside width", requirementIds: size, steps: ["Measure the closed enclosure at its widest point."], measurement: { name: "Width", unit: "mm", ...(d.requirements.find((r) => r.metric?.name === "width_mm") ? { max: d.requirements.find((r) => r.metric?.name === "width_mm")!.metric!.value } : {}) }, instrument: "Caliper or ruler", safety: [] });
+  // One observation cannot establish multiple dimensions. Preserve the requested comparison.
+  for (const axis of ["width", "depth", "height"] as const) {
+    for (const r of d.requirements) {
+      const m = r.metric;
+      if (!m || m.name !== axis + "_mm" || r.priority !== "must") continue;
+      out.push({
+        id: `size-${axis}-${r.id}`, title: `Measure the outside ${axis}`, requirementIds: [r.id],
+        steps: [`Measure the maximum ${axis} of the closed enclosure, including projections.`],
+        measurement: { name: axis, unit: "mm", ...(m.op !== "<=" ? { min: m.value } : {}), ...(m.op !== ">=" ? { max: m.value } : {}) },
+        instrument: "Caliper or ruler", safety: [],
+      });
+    }
+  }
   return out;
 }

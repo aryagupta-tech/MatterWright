@@ -38,7 +38,7 @@ export function connect(url: string): Db {
   return wrap(pool, false);
 }
 
-const MIGRATIONS = [{ id: "001-initial", file: "./schema.sql" }];
+const MIGRATIONS = [{ id: "001-initial", file: "./schema.sql" }, { id: "002-reviewer", file: "./reviewer.sql" }];
 
 export async function migrate(db: Db): Promise<string[]> {
   const applied: string[] = [];

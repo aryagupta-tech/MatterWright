@@ -3,3 +3,4 @@
 .line { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 140px; font-size: var(--t-sm); }
 .track { position: relative; flex: 1; height: 30px; display: flex; align-items: center; border-inline: 1px solid var(--ink-2); background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 1px no-repeat; }
 .fill { background: var(--mark); border: 1px solid var(--on-mark); border-left: 0; min-width: 3px; transition: height 0.08s linear; }
+@media (max-width: 720px) { .big { min-width:44px; width:44px; padding:0; } .big span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }

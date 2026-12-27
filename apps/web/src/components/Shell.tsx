@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MOCK } from "../lib/api";
-import { useOffline } from "../lib/hooks";
+import { useOffline, usePref } from "../lib/hooks";
+import { languageOf } from "../lib/languages";
+import { LanguagePicker } from "./LanguagePicker";
+import { Postcard } from "./Postcard";
 import { Icon } from "./icons";
 import s from "./Shell.module.css";
 
@@ -27,33 +30,95 @@ export function ModeTags() {
   );
 }
 
-export function ThemeButton() {
+const links = [
+  ["/parts", "Parts library", "parts"], ["/about", "How it works", "info"], ["/settings", "Settings", "adjust"],
+] as const;
+
+export function StudioMenu({ workspace = false }: { workspace?: boolean }) {
+  const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [lang, setLang] = usePref<string>("language", "en-IN");
+  const [columns, setColumns] = usePref<"2" | "3">("columns", "3");
+  const [scene, setScene] = useState("");
+  const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const path = usePathname();
   useEffect(() => {
-    const t = document.documentElement.dataset.theme;
-    setDark(t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    function sync() {
+      const theme = document.documentElement.dataset.theme;
+      setDark(theme ? theme === "dark" : media.matches);
+    }
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    function outside(e: Event) {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (!scene) return;
+    const timer = setTimeout(() => setScene(""), 4250);
+    return () => clearTimeout(timer);
+  }, [scene]);
+
+  function theme(next: "light" | "dark") {
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("mw-theme", next); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event("mw-theme"));
+    setDark(next === "dark");
+  }
+  const drawing = languageOf(scene);
   return (
-    <button type="button" className="btn btn-quiet btn-icon btn-sm" aria-label={dark ? "Use the light theme" : "Use the dark theme"} onClick={() => {
-      const next = dark ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("mw-theme", next); } catch { /* storage blocked */ }
-      window.dispatchEvent(new Event("mw-theme"));
-      setDark(!dark);
-    }}><Icon name={dark ? "sun" : "moon"} /></button>
+    <div className={s.menu} ref={root} onKeyDown={e => {
+      if (e.key === "Escape" && open) { setOpen(false); button.current?.focus(); }
+    }}>
+      <button ref={button} className={s.toggle} type="button" aria-label="Studio menu" aria-controls={open ? id : undefined}
+        aria-expanded={open} onClick={() => { setScene(""); setOpen(!open); }}>
+        <Icon name="menu" size={20} strokeWidth={1.8} strokeLinecap="round" />
+      </button>
+      {open && <div id={id} className={s.popup}>
+        <nav aria-label="Main" className={s.links}>
+          {drawing && <Postcard language={drawing} confirmed scenery />}
+          {links.map(([href, label, icon]) => <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined} onClick={() => setOpen(false)}><Icon name={icon} size={19} />{label}</Link>)}
+        </nav>
+        <div className={s.options}>
+          <div><span>Theme</span><div className={s.switch} role="group" aria-label="Theme">
+            <button type="button" aria-label="Light theme" aria-pressed={!dark} onClick={() => theme("light")}><Icon name="sun" size={18} /></button>
+            <button type="button" aria-label="Dark theme" aria-pressed={dark} onClick={() => theme("dark")}><Icon name="moon" size={18} /></button>
+          </div></div>
+          <div className={workspace ? s.studioColumns : undefined}><span>Columns</span><div className={s.switch} role="group" aria-label="Desktop columns" title="Example cards and wide workspace panels">
+            <button type="button" aria-label="Two columns" aria-pressed={columns === "2"} onClick={() => setColumns("2")}><Icon name="two" strokeWidth={2.5} /></button>
+            <button type="button" aria-label="Three columns" aria-pressed={columns === "3"} onClick={() => setColumns("3")}><Icon name="three" strokeWidth={2.5} /></button>
+          </div></div>
+          <div><span>Language</span><LanguagePicker compact value={lang} onChange={code => { setLang(code); setScene(code); }} /></div>
+        </div>
+      </div>}
+    </div>
   );
 }
 
-const NAV = [["/library", "Projects"], ["/parts", "Parts"], ["/about", "How it works"], ["/settings", "Settings"]] as const;
-
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname();
+  const home = usePathname() === "/";
   return (
     <>
       <header className={s.header}>
         <Logo />
-        <nav aria-label="Main" className={s.nav}>{NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined}>{label}</Link>)}</nav>
-        <div className={s.right}><ModeTags /><ThemeButton /></div>
+        <div className={s.right}>
+          <ModeTags />
+          <Link href="/about" className={s.about}>How it works</Link>
+          <Link href={home ? "/library" : "/"} className={s.action}>{home ? "Projects" : "New design"}</Link>
+          <StudioMenu />
+        </div>
       </header>
       <main id="main">{children}</main>
     </>

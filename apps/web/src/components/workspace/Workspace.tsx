@@ -7,7 +7,7 @@ import { ApiFailure, type StreamState } from "../../lib/api";
 import { useMedia, usePref, useProject, useProjectEvents, useRevision } from "../../lib/hooks";
 import { canEdit, LEVEL, ROLE } from "../../lib/words";
 import { Icon } from "../icons";
-import { Logo, ModeTags, ThemeButton } from "../Shell";
+import { Logo, ModeTags, StudioMenu } from "../Shell";
 import { Empty, Notice, Segmented, Spinner, Trouble } from "../ui";
 import { ChecksView } from "./ChecksView";
 import { useWorkspace, WorkspaceProvider, type Mode, type View } from "./context";
@@ -75,7 +75,7 @@ export function Workspace({ id }: { id: string }) {
           <ul ref={tabs}>{VIEWS.filter((v) => !v.only || v.only === mode).map((v) => <li key={v.id}><button type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => setParam("view", v.id === "product" ? null : v.id)}>{v[mode]}</button></li>)}</ul>
           <div className={s.mode}><Segmented label="How much detail to show" value={mode} onChange={setMode} options={[{ value: "creator", label: "Creator", title: "Plain words and visual controls" }, { value: "engineer", label: "Engineer", title: "Adds nets, pins, hashes and raw files" }]} /></div>
         </nav>
-        <Body />
+        <Body key={p.id} />
       </div>
     </WorkspaceProvider>
   );
@@ -85,10 +85,12 @@ const WITH_PANEL: View[] = ["product", "electronics"];
 
 function Body() {
   const w = useWorkspace();
-  const wide = useMedia("(min-width: 1240px)");
+  const [columns] = usePref<"2" | "3">("columns", "3");
+  const wide = useMedia("(min-width: 1240px)") && columns === "3";
   const [tab, setTab] = useState<"design" | "talk">("design");
   const panel = WITH_PANEL.includes(w.view);
-  const talk = <Talk onProposal={() => { setTab("design"); if (!panel) w.go("product"); }} />;
+  const [message, setMessage] = useState("");
+  const talk = <Talk text={message} setText={setMessage} onProposal={() => { setTab("design"); if (!panel) w.go("product"); }} />;
   const centre = { product: <ProductView />, electronics: <ElectronicsView />, keys: <KeysView />, try: <TryView />, checks: <ChecksView />, cost: <CostView />, history: <HistoryView />, make: <MakeView />, data: <DataView /> }[w.view];
   useEffect(() => { if (w.selected || w.proposal) setTab("design"); }, [w.selected, w.proposal]);
   return (
@@ -122,14 +124,14 @@ function Header({ project, stream }: { project: ProjectView; stream: StreamState
         {!canEdit(project.role) && <span className="tag" title={ROLE[project.role].can}>{ROLE[project.role].label}</span>}
         <ModeTags />
         <Link href="/library" className={`btn btn-quiet btn-sm ${s.wideOnly}`}>Projects</Link>
-        <span className={s.wideOnly}><ThemeButton /></span>
+        <StudioMenu workspace />
       </div>
     </header>
   );
 }
 
 function Bare({ children }: { children: React.ReactNode }) {
-  return <div className={s.app}><header className={s.header}><Logo /><div className={s.headRight}><ModeTags /><ThemeButton /></div></header><main id="main" className={s.flow}>{children}</main></div>;
+  return <div className={s.app}><header className={s.header}><Logo /><div className={s.headRight}><ModeTags /><StudioMenu /></div></header><main id="main" className={s.flow}>{children}</main></div>;
 }
 function Missing({ error, retry }: { error: ApiFailure; retry: () => void }) {
   const denied = error.status === 401 || error.status === 403, gone = error.status === 404;

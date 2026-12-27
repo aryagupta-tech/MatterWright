@@ -90,7 +90,7 @@ export function createApp(d: Deps): Hono<Env> {
   };
   const me = async (a: Actor): Promise<Me> => {
     const o = (await db.query("select o.name, o.ai_budget_inr, coalesce((select sum(cost_inr) from ai_calls where org_id = o.id), 0) as spent from orgs o where o.id = $1", [a.orgId]))[0]!;
-    return { user: { id: a.userId, email: a.email, name: a.name, guest: a.guest }, org: { id: a.orgId, name: o.name, role: a.role }, ai: { mode: d.ai.live ? "live" : "offline", spentInr: Math.round(Number(o.spent) * 100) / 100, budgetInr: Number(o.ai_budget_inr) } };
+    return { user: { id: a.userId, email: a.email, name: a.name, guest: a.guest, qualifiedReviewer: await projects.qualified(a) }, org: { id: a.orgId, name: o.name, role: a.role }, ai: { mode: d.ai.live ? "live" : "offline", spentInr: Math.round(Number(o.spent) * 100) / 100, budgetInr: Number(o.ai_budget_inr) } };
   };
 
   // ---- public -------------------------------------------------------------
@@ -110,6 +110,7 @@ export function createApp(d: Deps): Hono<Env> {
     engines: await d.orch.health(),
     outputs: ["KiCad 9 project", "Gerber and drill", "STEP", "STL", "UF2 firmware", "firmware source"],
     providers: PROVIDERS,
+    prototypeApproval: { roles: ["owner", "reviewer"], qualifiedCredential: true, guest: false, apiKey: false, manualQuoteMaxUnits: 1 },
     requiresPerson: ["prototype approval", "physical test entry", "quote approval", "ordering"],
     notProvided: ["certification", "real supplier integration", "strength, thermal or EMC simulation"],
     operations: z.toJSONSchema(Operation),
@@ -296,6 +297,8 @@ export function createApp(d: Deps): Hono<Env> {
     const b = await json(c, z.object({ email: Email, role: z.enum(["engineer", "reviewer", "viewer"]) }));
     const u = (await db.query("select id from users where email = $1", [b.email]))[0];
     if (!u) throw new ApiFailure(422, "no_such_user", "Ask them to create an account first, then share the project");
+    if (b.role === "reviewer" && !(await db.query("select 1 from reviewer_credentials where user_id = $1 and verified_at <= now() and expires_at > now()", [u.id])).length)
+      throw new ApiFailure(422, "not_qualified", "This person has no current reviewer credential. No access was granted.");
     await db.query("insert into project_members (project_id, user_id, role) values ($1,$2,$3) on conflict (project_id, user_id) do update set role = excluded.role", [row.id, u.id, b.role]);
     await projects.audit(who(c), "project.share", row.id, { user: u.id, role: b.role });
     return members(c);

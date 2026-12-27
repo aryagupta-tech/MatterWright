@@ -1,32 +1,28 @@
-/*
- * Two drawing-office prints. Light is a whiteprint: cool film, Prussian ink.
- * Dark is a cyanotype: pale lines on deep blue. One accent, marking yellow, is
- * always a fill under ink, never text. Status is told by shape first.
- */
+/* Quiet surfaces keep attention on the device. Yellow marks the brand and engineering highlights. */
 :root {
   color-scheme: light;
-  --film: #e9eef1;
-  --sheet: #f7f9fa;
-  --well: #dde5ea;
-  --ink: #0f2333;
-  --ink-2: #435a6c;
-  --ink-3: #586d7e;
-  --line: #bdcad3;
-  --line-2: #6f8595;
+  --film: #fff;
+  --sheet: #fff;
+  --well: #f3f3f3;
+  --ink: #151515;
+  --ink-2: #626262;
+  --ink-3: #727272;
+  --line: #e5e5e5;
+  --line-2: #ababab;
   --mark: #ffd21f;
   --mark-deep: #f2bd00;
-  --on-mark: #0f2333;
+  --on-mark: #151515;
   --pass: #0a6b43;
   --fail: #b3261e;
   --fail-wash: #f7e4e2;
   --mark-wash: #fff6cf;
-  --stage-a: #eef2f4;
-  --stage-b: #d8e1e6;
-  --dot: #0f233326;
-  --lift: 0 1px 2px #0f23330d, 0 12px 30px -14px #0f233338;
+  --stage-a: #fafafa;
+  --stage-b: #eee;
+  --dot: #15151526;
+  --lift: 0 2px 4px #00000005, 0 10px 30px -12px #0000001a;
   --r-s: 5px;
-  --r: 9px;
-  --r-l: 16px;
+  --r: 12px;
+  --r-l: 22px;
 
   --sans: var(--f-latin), var(--f-deva), var(--f-beng), var(--f-taml), var(--f-telu), var(--f-knda), var(--f-mlym), var(--f-gujr), var(--f-guru), var(--f-orya), var(--f-olck), var(--f-mtei), var(--f-urdu), "Noto Sans", system-ui, sans-serif;
   --mono: var(--f-mono), ui-monospace, "SF Mono", Menlo, monospace;
@@ -42,14 +38,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --film: #0c1f30; --sheet: #12293d; --well: #0a1a29; --ink: #e8f1f7; --ink-2: #a9bfcf; --ink-3: #8fa7b9; --line: #2b4860; --line-2: #56758d;
-    --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
+    --film: #141414; --sheet: #1c1c1c; --well: #282828; --ink: #f9f9f9; --ink-2: #bdbdbd; --ink-3: #aaa; --line: #363636; --line-2: #646464;
+    --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #151515; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #282828; --stage-b: #151515; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --film: #0c1f30; --sheet: #12293d; --well: #0a1a29; --ink: #e8f1f7; --ink-2: #a9bfcf; --ink-3: #8fa7b9; --line: #2b4860; --line-2: #56758d;
-  --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #0f2333; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #16324a; --stage-b: #0a1b2a; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
+  --film: #141414; --sheet: #1c1c1c; --well: #282828; --ink: #f9f9f9; --ink-2: #bdbdbd; --ink-3: #aaa; --line: #363636; --line-2: #646464;
+  --mark: #ffd21f; --mark-deep: #ffe069; --on-mark: #151515; --pass: #6bdcab; --fail: #ff9d92; --fail-wash: #3a2530; --mark-wash: #2e3a36; --stage-a: #282828; --stage-b: #151515; --dot: #a9cbe326; --lift: 0 1px 2px #0003, 0 14px 32px -14px #000a;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -92,12 +88,12 @@ svg { display: block; flex: none; }
 .grow { flex: 1; min-width: 0; }
 
 /* Buttons are keys: an ink outline, and a one pixel drop when pressed. */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-weight: 500; line-height: 1.2; text-decoration: none; transition: background 0.12s, transform 0.08s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 24px; background: var(--sheet); color: var(--ink); font-weight: 500; line-height: 1.2; text-decoration: none; transition: background 0.12s, transform 0.08s; }
 .btn:hover:not(:disabled) { background: var(--well); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { border-color: var(--line-2); color: var(--ink-3); background: transparent; }
-.btn-main:not(:disabled) { background: var(--mark); border-color: var(--on-mark); color: var(--on-mark); font-weight: 600; box-shadow: inset 0 1px 0 #ffffff80, 0 2px 0 #0f233322; }
-.btn-main:hover:not(:disabled), .btn-main:not(:disabled):hover { background: var(--mark-deep); }
+.btn-main:not(:disabled) { background: var(--ink); color: var(--sheet); border-color: var(--ink); font-weight: 500; }
+.btn-main:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 85%, var(--sheet)); }
 .btn-quiet { border-color: transparent; background: transparent; }
 .btn-sm { min-height: 32px; padding: 4px 10px; font-size: var(--t-sm); }
 .btn-icon { width: 40px; padding: 0; }
@@ -115,14 +111,12 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
 .field > span:first-child, .field > label { font-size: var(--t-sm); font-weight: 500; }
 .hint { font-size: var(--t-xs); color: var(--ink-2); }
 
-.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r); background: var(--sheet); overflow: hidden; }
-.seg button { border: 0; background: none; padding: 5px 11px; min-height: 32px; font-size: var(--t-sm); border-left: 1px solid var(--line); }
-.seg button:first-child { border-left: 0; }
-.seg button:hover:not([aria-checked="true"]):not([aria-pressed="true"]):not(:disabled) { background: var(--well); }
-.seg [aria-checked="true"], .seg [aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
-.seg button:focus-visible { outline-offset: -3px; }
-.seg [aria-checked="true"]:focus-visible, .seg [aria-pressed="true"]:focus-visible { outline-color: var(--sheet); }
-.seg button:disabled { color: var(--ink-3); }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--r); background: var(--well); gap: 2px; }
+.seg button { border: 0; border-radius: calc(var(--r) - 2px); background: none; padding: 5px 11px; min-height: 32px; font-size: var(--t-sm); color: var(--ink-2); }
+.seg button:hover:not(:disabled) { color: var(--ink); }
+.seg [aria-checked="true"], .seg [aria-pressed="true"] { background: var(--sheet); color: var(--ink); font-weight: 500; box-shadow: 0 1px 3px #0002, 0 0 0 1px #8882; }
+.seg button:focus-visible { outline-offset: -2px; }
+.seg button:disabled { opacity: .55; }
 
 /* A slider is a ruler with a marker. */
 .slider { appearance: none; width: 100%; height: 28px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px calc((100% - 1px) / 10)) center / 100% 9px no-repeat; }
@@ -140,15 +134,7 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
 .tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid var(--line-2); border-radius: var(--r-s); font-size: var(--t-xs); font-stretch: 90%; line-height: 1.5; white-space: nowrap; }
 .tag-mark { background: var(--mark); border-color: var(--on-mark); color: var(--on-mark); font-weight: 500; }
 
-/* Controls that act on the drawing float over it on a dark instrument panel, in either theme. */
-.dock {
-  --film: #0f2333; --sheet: #132a3d; --well: #1e394f; --ink: #eef5fa; --ink-2: #abc0cf; --ink-3: #8fa7b9; --line: #33526a; --line-2: #4d6d85;
-  color-scheme: dark; color: var(--ink); background: linear-gradient(#17314663, #0f233300), var(--sheet); border: 1px solid #0a1a29; border-radius: var(--r-l);
-  box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #0f233326, 0 18px 36px -16px #0f233380;
-}
-:root[data-theme="dark"] .dock { --sheet: #1b3850; --well: #284a64; --line: #41637d; --line-2: #5c7f99; border-color: #41637d; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dock { --sheet: #1b3850; --well: #284a64; --line: #41637d; --line-2: #5c7f99; border-color: #41637d; } }
-.dock :focus-visible { outline-color: var(--mark); }
+.dock { color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--lift); }
 
 .skeleton { background: var(--well); border-radius: var(--r-s); min-height: 1em; }
 @media (prefers-reduced-motion: no-preference) {
@@ -158,7 +144,7 @@ select.input { appearance: none; padding-right: 30px; background-image: linear-g
   @keyframes turn { to { transform: rotate(1turn); } }
 }
 
-dialog.sheet { box-shadow: 0 30px 80px -20px #0f233380; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--sheet); color: var(--ink); }
+dialog.sheet { box-shadow: 0 30px 80px -20px #15151580; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--sheet); color: var(--ink); }
 dialog.sheet::backdrop { background: rgb(9 25 39 / 0.5); backdrop-filter: blur(4px); }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .sheet-body { padding: 18px; display: grid; gap: 14px; overflow: auto; }

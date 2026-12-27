@@ -14,7 +14,7 @@ import { useWorkspace } from "./context";
 import s from "./Talk.module.css";
 
 
-export function Talk({ onProposal }: { onProposal: () => void }) {
+export function Talk({ text, setText, onProposal }: { text: string; setText: (next: string) => void; onProposal: () => void }) {
   const { project: p, design, setProposal, editable, clearDraft } = useWorkspace();
   const keys = design.components.filter((c) => /^SW\d/.test(c.ref)).length;
   const ideas = [keys === 0 ? "Add a button" : keys === 6 ? "Make it four buttons" : "Make it six buttons", "Make the corners rounder", "Bring the cost down"];
@@ -22,7 +22,6 @@ export function Talk({ onProposal }: { onProposal: () => void }) {
   const offline = me?.ai.mode === "offline";
   const [lang, setLang] = usePref<string>("language", p.intent.language);
   const [aloud, setAloud] = usePref<"on" | "off">("aloud", "off");
-  const [text, setText] = useState("");
   const [pending, setPending] = useState<{ text: string; language: string } | null>(null);
   const speech = useSpeech();
   const end = useRef<HTMLLIElement>(null);

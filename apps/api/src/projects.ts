@@ -20,6 +20,11 @@ export class Projects {
 
   constructor(db: Db, orch: Orchestrator, ai: SarvamGateway, catalog: Map<string, Part>) { this.db = db; this.orch = orch; this.ai = ai; this.catalog = catalog; }
 
+  async qualified(actor: Actor): Promise<boolean> {
+    if (actor.guest || actor.via !== "session") return false;
+    return (await this.db.query("select 1 from reviewer_credentials where user_id = $1 and verified_at <= now() and expires_at > now()", [actor.userId])).length > 0;
+  }
+
   // ---- access -------------------------------------------------------------
   async access(actor: Actor, projectId: string, need: "view" | "edit" | "review" = "view"): Promise<{ row: Row; role: Role }> {
     const row = (await this.db.query("select p.*, m.role as member_role from projects p left join project_members m on m.project_id = p.id and m.user_id = $2 where p.id = $1", [projectId, actor.userId]))[0];
@@ -82,13 +87,21 @@ export class Projects {
     const rev = (await this.db.query("select * from revisions where id = $1", [revisionId]))[0]!;
     const [nodes, evidence, approvals, results] = await Promise.all([
       this.db.query("select kind, status, input_key, error from nodes where revision_id = $1", [revisionId]), this.evidence(revisionId),
-      this.db.query("select * from approvals where revision_id = $1", [revisionId]),
-      this.db.query("select t.procedure_id, t.origin, t.pass, t.exclusion_reason, p.revision_hash from test_results t join prototypes p on p.id = t.prototype_id where p.revision_id = $1 order by t.created_at", [revisionId]),
+      this.db.query(`select a.* from approvals a
+        join reviewer_credentials c on c.user_id = a.reviewer_id and c.verified_at <= a.created_at and c.expires_at > now()
+        join users u on u.id = a.reviewer_id and not u.guest
+        join artifacts f on f.revision_id = a.revision_id and f.node = 'package' and f.name = 'engineering-package.zip' and f.sha256 = a.package_sha256
+        where a.revision_id = $1`, [revisionId]),
+      this.db.query("select t.prototype_id, t.procedure_id, t.origin, t.pass, t.exclusion_reason, p.revision_hash from test_results t join prototypes p on p.id = t.prototype_id join artifacts f on f.revision_id = p.revision_id and f.node = 'fw.build' and f.name = 'firmware.uf2' and f.sha256 = p.firmware_sha256 where p.revision_id = $1 and (t.origin = 'synthetic' or t.operator_id is not null) order by t.created_at, t.id", [revisionId]),
     ]);
     return evaluateGate({
       design: rev.design, revisionHash: rev.hash, evidence,
       currentKeys: Object.fromEntries(nodes.filter((n) => n.status === "succeeded").map((n) => [n.kind, n.input_key])) as Partial<Record<NodeKind, string>>,
-      incomplete: nodes.filter((n) => n.status !== "succeeded").map((n) => ({ kind: n.kind, title: GRAPH.find((g) => g.kind === n.kind)!.title, reason: n.error?.message ?? { waiting: "not started", queued: "waiting for its engine", running: "still running", cancelled: "cancelled" }[n.status as string] ?? n.status })),
+      incomplete: GRAPH.flatMap(({ kind, title }) => {
+        const n = nodes.find(row => row.kind === kind);
+        if (n?.status === "succeeded" && n.input_key) return [];
+        return [{ kind, title, reason: n?.error?.message ?? ({ waiting: "not started", queued: "waiting for its engine", running: "still running", cancelled: "cancelled" }[n?.status as string] ?? "missing job or input hash") }];
+      }),
       approvals: approvals.map((a) => ({ level: a.level as ReleaseLevel, revisionHash: a.revision_hash, reviewer: a.reviewer_name, byHuman: a.by_human })),
       physical: { requiredProcedures: testPlan(rev.design).map((p) => ({ id: p.id, title: p.title })), results: results.map((r) => ({ prototypeId: r.prototype_id, procedureId: r.procedure_id, origin: r.origin, pass: r.pass, revisionHash: r.revision_hash, exclusionReason: r.exclusion_reason })) },
     });
