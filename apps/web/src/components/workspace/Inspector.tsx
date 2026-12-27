@@ -73,18 +73,17 @@ function Controls() {
         <Slider label="Corner roundness" value={m.cornerRadiusMm} min={0.5} max={maxRadius} step={0.5} unit="mm" disabled={off} onChange={(cornerRadiusMm) => w.editCase({ cornerRadiusMm })} />
       </section>
       <section>
-        <h3>Controls</h3>
         <Stepper label="Buttons" value={buttons} min={0} max={12} disabled={off} onChange={(value) => w.edit({ op: "set_button_count", value })} />
         <Stepper label="Knobs" value={knobs} min={0} max={2} disabled={off} onChange={(value) => w.edit({ op: "set_encoder_count", value })} />
         <Stepper label="Lights" value={lights} min={0} max={6} disabled={off} onChange={(value) => w.edit({ op: "set_led_count", value })} />
-        <label className={s.line}><span>Screen</span>
-          <select className="input" value={display ?? ""} disabled={off} onChange={(e) => w.edit({ op: "set_display", partId: e.target.value || null })}><option value="">No screen</option>{options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        </label>
-        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label>
       </section>
       <details className="fold" open={w.mode === "engineer"}>
         <summary>More settings</summary>
         <div className={s.more}>
+        <label className={s.line}><span>Screen</span>
+          <select className="input" value={display ?? ""} disabled={off} onChange={(e) => w.edit({ op: "set_display", partId: e.target.value || null })}><option value="">No screen</option>{options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        </label>
+        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label>
         <div className={s.line}><span>Layout</span><Segmented label="Layout" value={layout} disabled={off} onChange={(style) => w.edit({ op: "set_layout", style })} options={[{ value: "wide", label: "Wide" }, { value: "compact", label: "Compact" }]} /></div>
         <Slider label="Wall thickness" value={m.wallMm} min={thinnest} max={5} step={0.1} unit="mm" disabled={off} onChange={(wallMm) => w.editCase({ wallMm })} />
         <Slider label="Tilt toward you" value={m.tiltDeg} min={0} max={15} step={0.5} format={(v) => `${v}°`} disabled={off} onChange={(tiltDeg) => w.editCase({ tiltDeg })} />
@@ -94,7 +93,7 @@ function Controls() {
         <div className={s.line}><span>Finish</span><Segmented label="Finish" value={m.finish} disabled={off} onChange={(finish) => w.editCase({ finish })} options={(Object.keys(FINISH) as (keyof typeof FINISH)[]).map((k) => ({ value: k, label: FINISH[k] }))} /></div>
         </div>
       </details>
-      <p className="hint">Select any part of the device to see what it is.</p>
+      {w.mode === "engineer" && <p className="hint">Select any part of the device to see what it is.</p>}
     </div>
   );
 }

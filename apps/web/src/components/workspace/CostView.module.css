@@ -4,7 +4,9 @@
 .cost header h2 { font-size: 3.25rem; font-stretch: 116%; line-height: 1; font-variant-numeric: tabular-nums; }
 .scale { position: relative; height: 44px; margin: 34px 0 4px; border-inline: 1px solid var(--ink); background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 1px no-repeat; }
 .fill { display: flex; height: 100%; border: 1px solid var(--ink); background: var(--sheet); }
-.fill i { flex-basis: 0; min-width: 2px; font-style: normal; border-left: 1px solid var(--ink); display: flex; align-items: center; padding-left: 8px; overflow: hidden; white-space: nowrap; font-size: var(--t-sm); }
+.fill i { flex-basis: 0; min-width: 2px; font-style: normal; border-left: 1px solid var(--ink); display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; padding: 0 6px 0 8px; overflow: hidden; white-space: nowrap; font-size: var(--t-sm); }
+/* A label that does not fit wraps below the bar and is clipped whole, never cut mid-word. */
+.fill i::before { content: ""; height: 100%; }
 .fill i:first-child { border-left: 0; background: var(--ink); color: var(--sheet); }
 .limit { position: absolute; top: -10px; bottom: -8px; width: 0; border-left: 2px solid var(--ink); }
 .limit span { position: absolute; right: -2px; top: -20px; white-space: nowrap; font-size: var(--t-sm); }

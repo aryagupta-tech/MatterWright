@@ -16,6 +16,8 @@
 .toggle[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
 .find { width: 170px; }
 .find select { background-color: var(--well); min-height: 34px; padding-block: 4px; font-size: var(--t-sm); text-overflow: ellipsis; }
+/* Creator mode turns the device by dragging and picks parts by clicking. These stay for the keyboard, and show when it reaches them. */
+.onFocus:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The title block a drawing carries in its lower right corner. */
 .block { position: absolute; right: 14px; bottom: 88px; display: grid; grid-template-columns: auto auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; padding: 5px; overflow: hidden; box-shadow: var(--lift); font-size: var(--t-sm); }
 .block > div { padding: 4px 10px 5px; border-bottom: 1px solid var(--line); }
@@ -28,12 +30,12 @@
 
 @media (max-width: 1100px) { .find { display: none; } }
 @media (max-width: 860px) {
-  .block, .roomy { display: none; }
+  .block { display: none; }
   .tools { left: 10px; right: 10px; bottom: 10px; transform: none; width: auto; max-width: none; gap: 8px; padding: 8px 10px 8px 14px; }
   .explode { flex: 1; width: auto; margin-right: 4px; }
   .toggle { min-height: 40px; }
   .angles button { min-height: 38px; }
   .sketch { left: 10px; top: 10px; font-size: var(--t-xs); }
-  .sketch:has(+ .angles:not(.roomy)) { top: 58px; }
+  .sketch:has(+ .angles:not(.onFocus)) { top: 58px; }
   .angles { right: 10px; top: 10px; }
 }

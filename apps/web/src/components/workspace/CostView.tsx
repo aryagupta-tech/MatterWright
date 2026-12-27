@@ -22,17 +22,16 @@ export function CostView() {
     <div className={s.cost}>
       <header>
         <h2>{rupees(model.unitUsd)}</h2>
-        <p>Estimate for one device, parts and making{d.manufacturing.quantity > 1 ? `, when you make ${d.manufacturing.quantity}` : ""}. This is not a quote.</p>
+        <p>Estimate for one device, parts and making{d.manufacturing.quantity > 1 ? `, when you make ${d.manufacturing.quantity}` : ""}. Not a quote. Shipping, tax, import duty and your own time are extra.</p>
         <div className={s.scale} role="img" aria-label={limit !== undefined ? `${rupees(model.unitUsd)} of a ${rupees(limit)} limit` : rupees(model.unitUsd)}>
           <div className={s.fill} style={{ width: `${x(model.unitUsd)}%` }}>{groups.map((g) => <i key={g.k} style={{ flexGrow: g.total }} title={`${CATEGORY[g.k]} ${rupees(g.total)}`}><span>{g.total / model.unitUsd > 0.11 ? CATEGORY[g.k] : ""}</span></i>)}</div>
           {limit !== undefined && <div className={s.limit} style={{ left: `${x(limit)}%` }}><span className="dim">Your limit, {rupees(limit)}</span></div>}
         </div>
-        {left !== null && <p className={left < 0 ? s.over : "muted"}>{left >= 0 ? `${rupees(left)} under your limit.` : `${rupees(-left)} over your limit.`}</p>}
-        <p className="muted small">Shipping, tax, import duty and your own time are not included.</p>
+        {left !== null && (engineer || left < 0) && <p className={left < 0 ? s.over : "muted"}>{left >= 0 ? `${rupees(left)} under your limit.` : `${rupees(-left)} over your limit.`}</p>}
       </header>
       <div className="row wrap">
         {editable && [1, 10, 100].filter((q) => q !== d.manufacturing.quantity).map((q) => <button key={q} type="button" className="btn" onClick={() => { edit({ op: "set_quantity", value: q }); go("product"); void preview([{ op: "set_quantity", value: q }]); }}>What if I make {q}?</button>)}
-        <button type="button" className="btn" onClick={() => { setMakeTab("order"); go("make"); }}>Have it made</button>
+        {engineer && <button type="button" className="btn" onClick={() => { setMakeTab("order"); go("make"); }}>Have it made</button>}
       </div>
       <details className="fold" open={engineer}><summary>What each thing costs</summary>
       <table className={s.table}>

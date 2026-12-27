@@ -23,6 +23,8 @@ export function ChecksView() {
   const engineer = w.mode === "engineer";
   const evidence = useMemo(() => latest(revision.evidence), [revision.evidence]);
   const byReq = design.requirements.map((r) => ({ r, es: evidence.filter((e) => e.requirementIds.includes(r.id) || e.checkId === `req.${r.id}` || r.acceptance.includes(e.checkId)) }));
+  // A beginner meets whatever did not pass first.
+  if (!engineer) byReq.sort((a, b) => ORDER.indexOf(worst(a.es)) - ORDER.indexOf(worst(b.es)));
   const used = new Set(byReq.flatMap((x) => x.es.map((e) => e.id)));
   const rest = evidence.filter((e) => !used.has(e.id)).sort((a, b) => ORDER.indexOf(a.result) - ORDER.indexOf(b.result));
   const passed = rest.filter((e) => e.result === "PASS");
@@ -31,7 +33,7 @@ export function ChecksView() {
   return (
     <div className={s.checks}>
       <Gate gate={revision.gate} onOpen={(id) => { setOpen(evidence.find((e) => e.checkId === id)?.id ?? null); const row = document.getElementById(`check-${id}`), fold = row?.closest("details"); if (fold) fold.open = true; row?.scrollIntoView({ block: "center" }); }} known={(id) => evidence.some((e) => e.checkId === id)}>
-        <div className={s.tally}>{tally.length ? tally.map(([r, n]) => <span key={r}><StatusMark result={r} size={16} /> {n} {TALLY[r]}</span>) : <span className="muted">No results yet</span>}</div>
+        {(engineer || tally.some(([r]) => r !== "PASS") || !tally.length) && <div className={s.tally}>{tally.length ? tally.map(([r, n]) => <span key={r}><StatusMark result={r} size={16} /> {n} {TALLY[r]}</span>) : <span className="muted">No results yet</span>}</div>}
       </Gate>
       <Repair evidence={evidence} />
       {synthetic && <Notice tone="mark"><p>Results marked “sample” are made up for demonstration. They never count toward a release.</p></Notice>}
@@ -43,7 +45,7 @@ export function ChecksView() {
           </section>
           {rest.length > 0 && <section aria-labelledby="rest"><h2 id="rest">What any good device needs</h2><Rows es={engineer ? rest : rest.filter((e) => e.result !== "PASS")} open={open} setOpen={setOpen} />{!engineer && passed.length > 0 && <details className="fold"><summary>{passed.length} passed</summary><Rows es={passed} open={open} setOpen={setOpen} /></details>}</section>}
         </div>
-        <aside className={s.aside}><BuildList /></aside>
+        {engineer && <aside className={s.aside}><BuildList /></aside>}
       </div>
     </div>
   );
@@ -118,22 +120,24 @@ function Gate({ gate, onOpen, known, children }: { children: ReactNode; gate: Ga
   const { revision, project, mode } = useWorkspace();
   const [all, setAll] = useState(false), [approving, setApproving] = useState(false);
   const at = LEVELS.indexOf(gate.level);
-  const shown = all ? gate.blockers : gate.blockers.slice(0, 5);
+  // The checks that did not pass are open further down, so a beginner is told only what has no row of its own.
+  const blockers = mode === "engineer" ? gate.blockers : gate.blockers.filter((b) => !b.checkId || !known(b.checkId));
+  const shown = all ? blockers : blockers.slice(0, 5);
   const { data: me } = useMe();
   const waitsForPerson = gate.blockers.length > 0 && gate.blockers.every((b) => b.code === "approval");
   return (
     <section className={s.gate} aria-labelledby="gate">
       <div className={s.gateTop}>
-        <div><h2 id="gate">{LEVEL[gate.level].label}</h2><p>{revision.status === "building" ? "Checks are still running." : LEVEL[gate.level].means}</p></div>
+        <div><h2 id="gate">{mode === "engineer" ? LEVEL[gate.level].label : revision.status === "building" ? "Checks are still running" : gate.level === "DRAFT" ? "Do not build this yet" : "Every required check passed"}</h2>{mode === "engineer" ? <p>{revision.status === "building" ? "Checks are still running." : LEVEL[gate.level].means}</p> : gate.level === "DESIGN_CHECKED" && <p>These are computer checks. Nobody has built one yet.</p>}</div>
         {waitsForPerson && gate.next && (canApprove(project.role) && me?.user.qualifiedReviewer ? <button type="button" className="btn btn-main" onClick={() => setApproving(true)}>Review and approve</button> : <p className="muted small">A qualified reviewer must approve this version before a prototype can be built.</p>)}
       </div>
       {children}
       {project.role === "owner" && gate.level !== "DRAFT" && <ReviewAccess projectId={project.id} />}
       {mode === "engineer" && <ol className={s.levels} aria-label="Release steps">{LEVELS.map((l, i) => <li key={l} data-state={i < at ? "done" : i === at ? "now" : "ahead"} aria-current={i === at ? "step" : undefined}><i aria-hidden="true" /><span>{LEVEL[l].label}</span></li>)}</ol>}
-      {gate.next && gate.blockers.length > 0 && !waitsForPerson && (
-        <div className={s.blockers}><h3>{plural(gate.blockers.length, "thing")} between this and “{LEVEL[gate.next].label.toLowerCase()}”</h3>
+      {gate.next && blockers.length > 0 && !waitsForPerson && (
+        <div className={s.blockers}><h3 className={mode === "engineer" ? undefined : "sr"}>{plural(blockers.length, "thing")} between this and “{LEVEL[gate.next].label.toLowerCase()}”</h3>
           <ul>{shown.map((b, i) => <li key={b.code + b.checkId + i}>{b.checkId && known(b.checkId) ? <button type="button" className="link" onClick={() => onOpen(b.checkId!)}>{b.message}</button> : b.message}</li>)}</ul>
-          {gate.blockers.length > 5 && <button type="button" className="link small" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${gate.blockers.length}`}</button>}
+          {blockers.length > 5 && <button type="button" className="link small" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${blockers.length}`}</button>}
         </div>
       )}
       {gate.next && <Sheet title={`Approve: ${LEVEL[gate.next].label.toLowerCase()}`} open={approving} onClose={() => setApproving(false)}><Approve scope={gate.next} done={() => setApproving(false)} /></Sheet>}
@@ -195,7 +199,7 @@ function Repair({ evidence }: { evidence: EvidenceRecord[] }) {
   return (
     <section className={s.repair}>
       <h3>Something did not pass</h3>
-      <p className="small">MatterWright can look for a change that fixes it without loosening what you asked for. You decide whether to apply it.</p>
+      {w.mode === "engineer" && <p className="small">MatterWright can look for a change that fixes it without loosening what you asked for. You decide whether to apply it.</p>}
       {!found && <button type="button" className="btn btn-main" disabled={act.busy} onClick={() => void act.run()}>{act.busy ? <><Spinner /> Looking for a fix</> : "Suggest a fix"}</button>}
       <Trouble error={act.error} />
       {found && <ul>{found.proposals.map((p) => <li key={p.id}><p><strong>{p.summary}</strong></p><p className="small muted">{p.rationale}</p><button type="button" className="btn btn-sm" onClick={() => { w.setProposal(p); w.go("product"); }}>See the effect</button></li>)}{found.unrepairable.map((u) => <li key={u} className="small">{u}</li>)}{!found.proposals.length && !found.unrepairable.length && <li className="small">Nothing to repair.</li>}</ul>}

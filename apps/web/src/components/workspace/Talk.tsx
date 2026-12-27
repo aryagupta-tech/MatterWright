@@ -57,13 +57,13 @@ export function Talk({ text, setText, onProposal }: { text: string; setText: (ne
           </li>
         ))}
         {pending && <><li className={s.you}><p lang={htmlLang(pending.language)} dir={textDir(pending.language)}>{pending.text}</p></li><li className={s.reply} role="status"><span className="row muted"><Spinner size={14} /> Working out what would change</span></li></>}
-        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}><p className="muted small">Ask for a change in any language. You see the effect before anything is applied.</p>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
+        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
       </ol>
       <form className={s.box} onSubmit={(e) => { e.preventDefault(); if (text.trim() && !send.busy) void send.run(text.trim(), lang); }}>
         <Trouble error={send.error} />
         {(rec.error || speech.error) && <p className="small" role="alert">{rec.error ?? speech.error}</p>}
         {rec.state === "recording" ? <RecordingLine rec={rec} /> : (
-          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change" : "This version cannot be changed"} lang={htmlLang(lang)} dir={textDir(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
+          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change in any language" : "This version cannot be changed"} lang={htmlLang(lang)} dir={textDir(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         )}
         <div className={s.bar}>

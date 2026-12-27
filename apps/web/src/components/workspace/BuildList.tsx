@@ -33,10 +33,10 @@ export function BuildList() {
           {!building && editable && <button type="button" className="btn btn-sm btn-main" disabled={act.busy} onClick={() => void act.run("build")}>{act.busy ? "Starting" : "Carry on"}</button>}
         </div>
         <div className={s.bar} aria-hidden="true"><i style={{ width: `${(done / Math.max(1, nodes.length)) * 100}%` }} /></div>
-        {building ? <p className={s.now}>{now && <Spinner size={13} />}<span>{now ? STEP[now.kind]?.doing ?? now.title : "Starting the next step"}</span></p>
+        {building ? <p className={s.now}>{now && <Spinner size={13} />}<span className="grow">{now ? STEP[now.kind]?.doing ?? now.title : "Starting the next step"}</span><span className="muted dim" aria-hidden="true">{done} of {nodes.length}</span></p>
           : nodes.filter((n) => n.error).map((n) => <p key={n.kind} className="small"><strong>{name(n)}:</strong> {n.error!.message}</p>)}
       </>}
-      <p className={live ? "muted small" : "sr"} role="status">{live ? `${done} of ${nodes.length} steps done` : "Build finished"}</p>
+      <p className="sr" role="status">{live ? `${done} of ${nodes.length} steps done` : "Build finished"}</p>
       <Trouble error={act.error} />
       <details className="fold" open={mode === "engineer"}>
         <summary className="small">{live ? "Show every step" : "How it was built"}</summary>

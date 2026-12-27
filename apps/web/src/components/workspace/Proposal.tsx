@@ -26,7 +26,7 @@ export function ProposalPanel({ proposal: p }: { proposal: ProposalView }) {
   return (
     <section className={s.proposal} aria-label="Proposed change">
       <div className={s.scroll}>
-        <div><h2>{p.summary}</h2>{p.rationale && <p className="muted small">{p.rationale}</p>}</div>
+        <div><h2>{p.summary}</h2>{engineer && p.rationale && <p className="muted small">{p.rationale}</p>}</div>
         {!p.feasible && <Notice tone="fail"><p><strong>This cannot be built.</strong></p>{p.problems.map((x) => <p key={x}>{x}</p>)}</Notice>}
         {p.feasible && p.problems.length > 0 && <Notice tone="mark"><p><strong>Possible, but check this first.</strong></p>{p.problems.map((x) => <p key={x}>{x}</p>)}</Notice>}
 

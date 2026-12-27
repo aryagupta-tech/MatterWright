@@ -40,7 +40,7 @@ export function KeysView() {
           {!ref && <p className="muted">This device has no keys, knobs or screen to set up.</p>}
           {ref?.startsWith("DS") && <><h2>Screen</h2><label className="field"><span>Title it shows</span><input className="input" maxLength={16} value={title} disabled={!w.editable} onChange={(e) => e.target.value.trim() && w.edit({ op: "set_display_title", title: e.target.value })} /><span className="hint">Up to 16 letters. The small screen shows English letters and numbers.</span></label></>}
           {ref && !ref.startsWith("DS") && <>
-            <h2>{label(ref)}</h2>
+            <h2 className={w.mode === "creator" ? "sr" : undefined}>{label(ref)}</h2>
             <label className="field"><span>Name</span><LabelInput key={ref} value={label(ref)} disabled={!w.editable} onChange={(v) => w.edit({ op: "set_label", ref, label: v })} /></label>
             {events.map((e) => <ActionEditor key={ref + e} title={EVENT[e]} value={action(ref, e)} lights={d.firmware.leds.map((l) => l.ref)} pages={!!d.firmware.display} disabled={!w.editable} onChange={(a) => w.edit({ op: "set_binding", ref, event: e, action: a })} />)}
           </>}

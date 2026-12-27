@@ -22,8 +22,8 @@ export function MakeView() {
     <div className={s.make}>
       <Segmented label="Make" value={tab} onChange={setTab} options={[{ value: "files", label: "Files" }, { value: "test", label: "Test one" }, { value: "order", label: "Have it made" }]} />
       {!approved && <Notice tone="mark"><p>{revision.gate.level === "DRAFT"
-        ? <><strong>{LEVEL.DRAFT.label}.</strong> {revision.status === "building" ? "Checks are still running." : LEVEL.DRAFT.means} Until they pass, treat the files as a preview.</>
-        : <><strong>{LEVEL[revision.gate.level].label}, not approved for a prototype.</strong> Building and ordering open once a qualified reviewer approves this version.</>} <button type="button" className="link" onClick={() => go("checks")}>{revision.gate.level === "DRAFT" ? "See what is missing" : "See the checks"}</button></p></Notice>}
+        ? <>{revision.status === "building" ? "Checks are still running. Do not build this yet." : LEVEL.DRAFT.means}</>
+        : <>A qualified reviewer must approve this version before one is built or ordered.</>} <button type="button" className="link" onClick={() => go("checks")}>{revision.gate.level === "DRAFT" ? "See what is missing" : "See the checks"}</button></p></Notice>}
       {tab === "files" && <Files />}
       {tab === "test" && <Lab approved={approved} />}
       {tab === "order" && <Orders approved={approved} />}
@@ -39,15 +39,16 @@ const GROUPS: { title: string; what: string; match: RegExp }[] = [
   { title: "Change it yourself", what: "Editable originals for CAD and KiCad.", match: /\.step$|kicad|\.pdf$|source|manifest/i },
 ];
 function Files() {
-  const { revision } = useWorkspace();
+  const { revision, mode } = useWorkspace();
   const all = revision.artifacts.findLast((a) => /engineering-package/i.test(a.name));
   const left = new Set(revision.artifacts.filter((a) => !/engineering-package/i.test(a.name)));
   const groups = GROUPS.map((g) => { const files = [...left].filter((a) => g.match.test(a.name) || (g.match.test(a.kind) && !/\.(json|log|svg)$/.test(a.name))); files.forEach((f) => left.delete(f)); return { ...g, files: files.filter((f, i) => files.findLastIndex((x) => x.name === f.name) === i) }; }).filter((g) => g.files.length);
+  const list = groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><FileLinks files={g.files} /></li>)}</ul>
+    : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>;
   return (
     <section>
-      {all && <div className={s.all}><a className="btn btn-main" href={all.url} download={all.name}><Icon name="download" /> Download everything</a><span className="muted small">One zip with every file and the check results, {bytes(all.size)}</span></div>}
-      {groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><FileLinks files={g.files} /></li>)}</ul>
-        : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>}
+      {all && <div className={s.all}><a className="btn btn-main" href={all.url} download={all.name}><Icon name="download" /> Download everything</a><span className="muted small">Zip, {bytes(all.size)}</span></div>}
+      {all && mode === "creator" ? <details className="fold"><summary>Single files</summary>{list}</details> : list}
     </section>
   );
 }
@@ -65,7 +66,7 @@ function FileLinks({ files }: { files: ArtifactView[] }) {
 }
 
 function Lab({ approved }: { approved: boolean }) {
-  const { project, revision, editable } = useWorkspace();
+  const { project, revision, editable, mode } = useWorkspace(), engineer = mode === "engineer";
   const { data: me } = useMe();
   const plan = useSWR(["plan", revision.id], () => call((a) => a.testPlan(revision.id)), { revalidateOnFocus: false });
   const protos = useSWR(["prototypes", project.id], () => call((a) => a.prototypes(project.id)));
@@ -84,7 +85,7 @@ function Lab({ approved }: { approved: boolean }) {
       <section aria-labelledby="pr"><h2 id="pr">Prototypes</h2>
         <Trouble error={protos.error} />
         {protos.data?.length ? <ul className={s.protos}>{protos.data.map((p) => <li key={p.id}><button type="button" aria-pressed={p.id === current?.id} onClick={() => setOpen(p.id)}><strong>{p.serial}</strong><span className="small">{{ registered: "Not tested yet", testing: "Being tested", passed: "Passed every test", failed: "Failed a test" }[p.status]}</span><span className="muted small">{p.revisionId === revision.id ? "This version" : `Version ${project.revisions.find((r) => r.id === p.revisionId)?.number ?? "?"}`}, {day(p.createdAt)}</span></button></li>)}</ul> : <p className="muted">When you have built one, give it a number here and record what you measure.</p>}
-        <form className={s.add} onSubmit={(e) => { e.preventDefault(); void add.run(); }}><label className="field"><span>Number on the new prototype</span><input className="input" placeholder="For example P-001" pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,31}" title="Letters, digits and dashes" required value={serial} onChange={(e) => setSerial(e.target.value)} disabled={!approved || !editable} /></label><button className="btn" disabled={!approved || !editable || !serial.trim() || add.busy}>Add prototype</button></form>
+        {(approved || engineer) && <form className={s.add} onSubmit={(e) => { e.preventDefault(); void add.run(); }}><label className="field"><span>Number on the new prototype</span><input className="input" placeholder="For example P-001" pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,31}" title="Letters, digits and dashes" required value={serial} onChange={(e) => setSerial(e.target.value)} disabled={!approved || !editable} /></label><button className="btn" disabled={!approved || !editable || !serial.trim() || add.busy}>Add prototype</button></form>}
         <Trouble error={add.error} />
         {current && <Results p={current} plan={plan.data ?? []} refresh={() => void protos.mutate()} />}
       </section>
@@ -159,7 +160,7 @@ function Results({ p, plan, refresh }: { p: PrototypeView; plan: TestProcedure[]
 const QUOTE: Record<QuoteView["status"], string> = { draft: "Estimate, not sent", requested: "Waiting for prices", quoted: "Price received", approved: "Approved by you", expired: "Expired", declined: "Declined" };
 
 function Orders({ approved }: { approved: boolean }) {
-  const { revision, project, editable } = useWorkspace();
+  const { revision, project, editable, mode } = useWorkspace();
   const quotes = useSWR(["quotes", revision.id], () => call((a) => a.quotes(revision.id)));
   const orders = useSWR(["orders", project.id], () => call((a) => a.orders(project.id)));
   const [qty, setQty] = useState("5"), [provider, setProvider] = useState("");
@@ -179,10 +180,10 @@ function Orders({ approved }: { approved: boolean }) {
         <Trouble error={add.error ?? quotes.error} />
         <ul className={s.quotes}>{(quotes.data?.quotes ?? []).map((q) => <Quote key={q.id} q={q} approved={approved} ordered={(orders.data ?? []).some((o) => o.quoteId === q.id)} refresh={refresh} />)}</ul>
       </section>
-      <section aria-labelledby="or"><h2 id="or">Orders</h2>
+      {(mode === "engineer" || !!orders.data?.length || !!orders.error) && <section aria-labelledby="or"><h2 id="or">Orders</h2>
         <Trouble error={orders.error} />
         {orders.data?.length ? <ul className={s.quotes}>{orders.data.map((o) => <Order key={o.id} o={o} refresh={() => void orders.mutate()} />)}</ul> : <p className="muted">No orders yet. An order can be placed once you have approved a price.</p>}
-      </section>
+      </section>}
     </div>
   );
 }

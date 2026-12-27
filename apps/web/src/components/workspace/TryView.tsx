@@ -130,7 +130,7 @@ export function TryView() {
         {controls.length > 0 && <section>
           <div className="row between"><h3>What the computer receives</h3>{sent.length > 0 && <button type="button" className="link small" onClick={() => setSent([])}>Clear</button>}</div>
           <ol className={s.sent} aria-live="polite">
-            {!sent.length && <li className={s.nothing}>{usb || sampleMode ? "Nothing yet. Press a key." : state === "running" ? "Connecting over USB" : "Nothing yet"}</li>}
+            {!sent.length && <li className={s.nothing}>{usb || sampleMode ? "Nothing yet" : state === "running" ? "Connecting over USB" : "Nothing yet"}</li>}
             {sent.slice(0, 5).map((x) => <li key={x.id}><strong>{x.text}</strong>{x.times > 1 && <span className="dim"> × {x.times}</span>}<span className="muted dim small">{(x.t / 1000).toFixed(1)} s</span></li>)}
           </ol>
         </section>}
@@ -139,12 +139,12 @@ export function TryView() {
             <li key={c.ref} className={s.knob}><button type="button" aria-label={`Turn ${c.label ?? "knob"} left: ${does(c.ref, "ccw")}`} onClick={() => turn(c.ref, -1)}><Icon name="minus" /></button><button type="button" className={s.press} aria-pressed={pressed.has(c.ref)} {...hold(c.ref)}><span>{c.label ?? "Knob"}</span><small>{does(c.ref, "press")}</small></button><button type="button" aria-label={`Turn ${c.label ?? "knob"} right: ${does(c.ref, "cw")}`} onClick={() => turn(c.ref, 1)}><Icon name="plus" /></button></li>
           ) : <li key={c.ref}><button type="button" className={s.press} aria-pressed={pressed.has(c.ref)} {...hold(c.ref)}><span>{c.label ?? c.ref}</span><small>{does(c.ref, "press")}</small></button></li>)}</ul>
         </section>}
-        {hasDisplay && <section><h3>Its screen</h3><canvas ref={preview} className={s.oled} width={fw.display!.width * 4} height={fw.display!.height * 4} role="img" aria-label="The picture the firmware is drawing on the screen" /></section>}
+        {hasDisplay && <section><h3 className={w.mode === "creator" ? "sr" : undefined}>Its screen</h3><canvas ref={preview} className={s.oled} width={fw.display!.width * 4} height={fw.display!.height * 4} role="img" aria-label="The picture the firmware is drawing on the screen" /></section>}
         {fw.sensors.length > 0 && <section><h3>Pretend the room is</h3><Slider label="Temperature" value={climate.t} min={-10} max={60} step={0.5} unit="°C" onChange={(t) => { setClimate({ ...climate, t }); device.current?.setClimate(t, climate.h); }} /><Slider label="Humidity" value={climate.h} min={0} max={100} unit="%" onChange={(h) => { setClimate({ ...climate, h }); device.current?.setClimate(climate.t, h); }} /></section>}
-        <section className={s.foot}>
+        {(w.mode === "engineer" || state === "failed") && <section className={s.foot}>
           <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>Unplug and plug in again</button>
           {!sampleMode && <p className="hint">This is the same compiled file you would put on the device. It cannot show how a key feels, or faults in soldering and wiring.</p>}
-        </section>
+        </section>}
         {w.mode === "engineer" && <details className={s.log}><summary>Firmware log, {log.length} lines</summary><pre>{log.slice(-80).join("\n") || "No output yet"}</pre></details>}
       </aside>
     </div>
