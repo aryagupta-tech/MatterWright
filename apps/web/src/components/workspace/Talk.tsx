@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { call } from "../../lib/api";
 import { useAction, useMe, usePref } from "../../lib/hooks";
-import { htmlLang, languageName, languageOf, LANGUAGES } from "../../lib/languages";
+import { htmlLang, languageName, languageOf, LANGUAGES, textDir } from "../../lib/languages";
 import { useRecorder, useSpeech } from "../../lib/voice";
+import { LanguagePicker } from "../LanguagePicker";
 import { Icon } from "../icons";
 import { Spinner, Trouble } from "../ui";
 import { RecordingLine, TalkButton } from "../Voice";
@@ -47,15 +48,15 @@ export function Talk({ onProposal }: { onProposal: () => void }) {
   return (
     <div className={s.talk}>
       <ol className={s.list} aria-live="polite" aria-label="Messages">
-        <li className={s.brief}><span className="muted small">{p.intent.channel === "voice" ? "You said" : "You asked for"}</span><p lang={htmlLang(p.intent.language)}>{p.intent.text}</p>{p.intent.english && p.intent.english !== p.intent.text && <p className="muted small">{p.intent.english}</p>}</li>
+        <li className={s.brief}><span className="muted small">{p.intent.channel === "voice" ? "You said" : "You asked for"}</span><p lang={htmlLang(p.intent.language)} dir={textDir(p.intent.language)}>{p.intent.text}</p>{p.intent.english && p.intent.english !== p.intent.text && <p className="muted small">{p.intent.english}</p>}</li>
         {p.messages.filter((m, i) => !(i === 0 && m.role === "user" && m.text === p.intent.text)).map((m) => (
           <li key={m.id} className={m.role === "user" ? s.you : m.role === "system" ? s.note : s.reply}>
-            <p lang={htmlLang(m.language)}>{m.text}</p>
+            <p lang={htmlLang(m.language)} dir={textDir(m.language)}>{m.text}</p>
             {m.english && m.english !== m.text && <p className="muted small">{m.english}</p>}
             {m.role === "assistant" && !offline && <button type="button" className={s.hear} aria-label={speech.speaking === m.id ? "Stop reading aloud" : "Read this aloud"} onClick={() => (speech.speaking === m.id ? speech.stop() : void say(m))}><Icon name={speech.speaking === m.id ? "stop" : "speaker"} size={14} /></button>}
           </li>
         ))}
-        {pending && <><li className={s.you}><p lang={htmlLang(pending.language)}>{pending.text}</p></li><li className={s.reply} role="status"><span className="row muted"><Spinner size={14} /> Working out what would change</span></li></>}
+        {pending && <><li className={s.you}><p lang={htmlLang(pending.language)} dir={textDir(pending.language)}>{pending.text}</p></li><li className={s.reply} role="status"><span className="row muted"><Spinner size={14} /> Working out what would change</span></li></>}
         {p.messages.length < 2 && !pending && editable && <li className={s.ideas}><p className="muted small">Ask for a change in any language. You see the effect before anything is applied.</p>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
         <li ref={end} aria-hidden="true" />
       </ol>
@@ -63,12 +64,12 @@ export function Talk({ onProposal }: { onProposal: () => void }) {
         <Trouble error={send.error} />
         {(rec.error || speech.error) && <p className="small" role="alert">{rec.error ?? speech.error}</p>}
         {rec.state === "recording" ? <RecordingLine rec={rec} /> : (
-          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change" : "This version cannot be changed"} lang={htmlLang(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
+          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change" : "This version cannot be changed"} lang={htmlLang(lang)} dir={textDir(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         )}
         <div className={s.bar}>
           <TalkButton rec={rec} disabled={!editable || offline || send.busy} />
-          <label className={s.lang}><span className="sr">Language</span><select className="input" value={languageOf(lang)?.code ?? "en-IN"} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.own}</option>)}</select></label>
+          <LanguagePicker className={s.lang} value={lang} onChange={setLang} />
           {!offline && <button type="button" className="btn btn-quiet btn-icon" aria-pressed={aloud === "on"} aria-label={`Read replies aloud in ${languageName(lang)}: ${aloud}`} title={aloud === "on" ? "Replies are read aloud" : "Read replies aloud"} onClick={() => { if (aloud === "on") speech.stop(); setAloud(aloud === "on" ? "off" : "on"); }}><Icon name="speaker" style={{ opacity: aloud === "on" ? 1 : 0.45 }} /></button>}
           <button type="submit" className="btn btn-icon btn-main" aria-label="Send" disabled={!text.trim() || send.busy || !editable}><Icon name="send" /></button>
         </div>

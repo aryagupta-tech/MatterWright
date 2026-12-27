@@ -32,6 +32,38 @@ test("the start page shows a real device that opens up, changes colour and follo
   assert.match(await page.inputValue("#brief"), /six keys/);
 });
 
+test("input language previews, cancels and persists without changing the brief", { timeout: 45_000 }, async () => {
+  const p = await browser.newPage({ viewport: { width: 375, height: 720 }, isMobile: true, hasTouch: true, colorScheme: "dark", reducedMotion: "reduce" });
+  try {
+    await p.goto(WEB);
+    const picker = p.getByRole("combobox", { name: /Input language/ });
+    const brief = p.locator("#brief[style*=height]");
+    await brief.fill("A small desk lamp");
+    await picker.tap();
+    const list = p.getByRole("listbox");
+    await list.waitFor();
+    assert.equal(await list.getByRole("option").count(), 23);
+    await list.getByRole("option", { name: /Tamil/ }).tap();
+    assert.equal(await brief.getAttribute("lang"), "ta-IN");
+    assert.equal(await brief.inputValue(), "A small desk lamp");
+    await picker.press("Enter");
+    await picker.press("End");
+    await picker.press("Escape");
+    assert.equal(await brief.getAttribute("lang"), "ta-IN");
+    await picker.press("u");
+    await picker.press("Enter");
+    assert.equal(await brief.getAttribute("dir"), "rtl");
+    await p.reload();
+    await p.getByRole("combobox", { name: /Urdu/ }).waitFor();
+    await picker.tap();
+    const rect = await list.boundingBox();
+    assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 375 && rect.y + rect.height <= 720);
+    assert.match(await list.getByRole("option", { selected: true }).innerText(), /Urdu/);
+    await p.touchscreen.tap(6, 410);
+    assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  } finally { await p.close(); }
+});
+
 test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   await page.goto(WEB);
   await page.fill("#brief", "A USB desk controller with 4 buttons, one knob and a small display");
@@ -59,6 +91,12 @@ test("every view opens in both modes", { timeout: 120_000 }, async () => {
 
 test("a change is previewed before anything happens, then applied", { timeout: 240_000 }, async () => {
   await page.goto(project);
+  const language = page.getByRole("combobox", { name: /Input language/ });
+  await language.click();
+  await page.getByRole("option", { name: /Hindi/ }).click();
+  assert.equal(await page.getByLabel("Ask for a change").getAttribute("lang"), "hi-IN");
+  await language.press("Home");
+  await language.press("Enter");
   await page.fill("textarea[aria-label='Ask for a change']", "make it 6 buttons");
   await page.click("button[aria-label='Send']");
   const proposal = page.locator("section[aria-label='Proposed change']");

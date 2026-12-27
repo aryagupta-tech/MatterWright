@@ -12,6 +12,7 @@ import { useRecorder } from "../lib/voice";
 import { LEVEL, STAGE } from "../lib/words";
 import { Showpiece } from "./Showpiece";
 import { DeviceSketch, type SketchSpec } from "./DeviceSketch";
+import { LanguagePicker } from "./LanguagePicker";
 import { Icon } from "./icons";
 import { Notice, Spinner, Trouble } from "./ui";
 import { RecordingLine, TalkButton } from "./Voice";
@@ -89,11 +90,7 @@ export function Start() {
           />
           {heard && heard.english && heard.language !== "en-IN" && <p className={s.english}><span className="muted">Heard in {languageName(heard.language)}. In English:</span> {heard.english}</p>}
           <div className={s.tools}>
-            <label className={s.lang}><span className="sr">Language you are writing in</span>
-              <select className="input" value={lang} onChange={(e) => setLang(e.target.value)}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.own}{l.own === l.name ? "" : ` (${l.name})`}</option>)}
-              </select>
-            </label>
+            <LanguagePicker className={s.lang} value={lang} onChange={setLang} />
             <TalkButton rec={rec} big disabled={make.busy || offline} />
             <RecordingLine rec={rec} />
             <button type="submit" className={`btn btn-main ${s.make}`} disabled={!ready}>{make.busy ? <><Spinner /> Starting</> : "Design it"}</button>
