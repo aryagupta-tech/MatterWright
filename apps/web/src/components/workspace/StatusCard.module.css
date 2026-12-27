@@ -1,0 +1,5 @@
+.card { flex: none; display: grid; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); }
+.card h2 { font-size: var(--t-lg); font-stretch: 105%; letter-spacing: 0; }
+.card > ul { display: grid; gap: 4px; font-size: var(--t-sm); }
+.card > ul li { display: flex; gap: 8px; align-items: baseline; }
+.card > ul li > svg { align-self: center; }

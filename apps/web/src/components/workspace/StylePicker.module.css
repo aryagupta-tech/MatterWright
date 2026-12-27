@@ -1,0 +1,6 @@
+.styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.styles button { display: grid; gap: 4px; padding: 5px 5px 7px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sheet); font-size: var(--t-sm); line-height: 1.2; }
+.styles button:hover:not(:disabled) { border-color: var(--ink); }
+.styles button[aria-checked="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); font-weight: 600; }
+.styles button:disabled { opacity: 0.55; }
+.styles img, .styles svg { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 8px; background: var(--well); }

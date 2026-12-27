@@ -100,6 +100,8 @@ svg { display: block; flex: none; }
 .btn-sm.btn-icon { width: 32px; }
 .link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .link:hover { text-decoration-thickness: 2px; }
+.fold > summary { cursor: pointer; font-weight: 500; padding-block: 6px; }
+.fold[open] > summary { margin-bottom: 8px; }
 
 .input { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--sheet); }
 .input:hover { border-color: var(--ink-2); }

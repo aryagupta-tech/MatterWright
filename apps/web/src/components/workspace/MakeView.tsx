@@ -3,28 +3,27 @@ import type { ArtifactView, OrderStatus, OrderView, PrototypeView, QuoteView, Te
 import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import { call } from "../../lib/api";
-import { INR_PER_USD, day, plural, rupees, when } from "../../lib/format";
+import { INR_PER_USD, bytes, day, plural, rupees, when } from "../../lib/format";
 import { useAction, useMe } from "../../lib/hooks";
 import type { BenchNote } from "../../lib/types";
 import { useRecorder } from "../../lib/voice";
-import { LEVELS, ORDER } from "../../lib/words";
+import { LEVEL, LEVELS, ORDER } from "../../lib/words";
 import { Icon } from "../icons";
 import { Notice, Segmented, Sheet, Spinner, StatusMark, Trouble } from "../ui";
 import { RecordingLine, TalkButton } from "../Voice";
 import { useWorkspace } from "./context";
 import s from "./MakeView.module.css";
 
-type Tab = "test" | "files" | "order";
-
 /** From a checked design to a real object: build one, measure it, then have more made. */
 export function MakeView() {
-  const [tab, setTab] = useState<Tab>("files");
-  const { revision } = useWorkspace();
+  const { revision, makeTab: tab, setMakeTab: setTab, go } = useWorkspace();
   const approved = LEVELS.indexOf(revision.gate.level) >= LEVELS.indexOf("PROTOTYPE_APPROVED");
   return (
     <div className={s.make}>
-      <Segmented label="Make" value={tab} onChange={setTab} options={[{ value: "files", label: "Files to make it" }, { value: "test", label: "Build and test one" }, { value: "order", label: "Have it made" }]} />
-      {!approved && <Notice tone="mark"><p><strong>This version is not approved for a prototype yet.</strong> You can read the plan and prepare estimates. Building and ordering open once a reviewer approves it under Checks.</p></Notice>}
+      <Segmented label="Make" value={tab} onChange={setTab} options={[{ value: "files", label: "Files" }, { value: "test", label: "Test one" }, { value: "order", label: "Have it made" }]} />
+      {!approved && <Notice tone="mark"><p>{revision.gate.level === "DRAFT"
+        ? <>{revision.status === "building" ? "Checks are still running. Do not build this yet." : LEVEL.DRAFT.means}</>
+        : <>A qualified reviewer must approve this version before one is built or ordered.</>} <button type="button" className="link" onClick={() => go("checks")}>{revision.gate.level === "DRAFT" ? "See what is missing" : "See the checks"}</button></p></Notice>}
       {tab === "files" && <Files />}
       {tab === "test" && <Lab approved={approved} />}
       {tab === "order" && <Orders approved={approved} />}
@@ -33,22 +32,23 @@ export function MakeView() {
 }
 
 const GROUPS: { title: string; what: string; match: RegExp }[] = [
-  { title: "Everything in one folder", what: "Design, files, results and a list of checksums.", match: /engineering-package|manifest/i },
   { title: "Print the case", what: "Open these in your slicer, or send them to a print shop.", match: /\.stl$|\.3mf$/i },
   { title: "Circuit board files", what: "Fabrication files for review before ordering.", match: /fabrication|gerber|drill/i },
   { title: "Buy and place the parts", what: "What to buy, and where each part goes.", match: /bom|placement/i },
-  { title: "Put the firmware on it", what: "Copy this file to the controller over USB.", match: /\.uf2$/i },
-  { title: "Change it yourself", what: "Open the editable originals in CAD or KiCad.", match: /\.step$|kicad|\.pdf$|source/i },
+  { title: "Put the firmware on it", what: "Hold the button on the controller while you plug it in, then copy this file to the drive that appears.", match: /\.uf2$/i },
+  { title: "Change it yourself", what: "Editable originals for CAD and KiCad.", match: /\.step$|kicad|\.pdf$|source|manifest/i },
 ];
 function Files() {
-  const { revision, go } = useWorkspace();
-  const left = new Set(revision.artifacts);
+  const { revision, mode } = useWorkspace();
+  const all = revision.artifacts.findLast((a) => /engineering-package/i.test(a.name));
+  const left = new Set(revision.artifacts.filter((a) => !/engineering-package/i.test(a.name)));
   const groups = GROUPS.map((g) => { const files = [...left].filter((a) => g.match.test(a.name) || (g.match.test(a.kind) && !/\.(json|log|svg)$/.test(a.name))); files.forEach((f) => left.delete(f)); return { ...g, files: files.filter((f, i) => files.findLastIndex((x) => x.name === f.name) === i) }; }).filter((g) => g.files.length);
+  const list = groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><FileLinks files={g.files} /></li>)}</ul>
+    : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>;
   return (
     <section>
-      {revision.gate.level === "DRAFT" && <Notice><p>This version is still a draft, so treat these files as a preview. <button type="button" className="link" onClick={() => go("checks")}>See what is missing</button></p></Notice>}
-      {groups.length ? <ul className={s.files}>{groups.map((g) => <li key={g.title}><div><h3>{g.title}</h3><p className="muted small">{g.what}</p></div><FileLinks files={g.files} /></li>)}</ul>
-        : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>}
+      {all && <div className={s.all}><a className="btn btn-main" href={all.url} download={all.name}><Icon name="download" /> Download everything</a><span className="muted small">Zip, {bytes(all.size)}</span></div>}
+      {all && mode === "creator" ? <details className="fold"><summary>Single files</summary>{list}</details> : list}
     </section>
   );
 }
@@ -66,7 +66,7 @@ function FileLinks({ files }: { files: ArtifactView[] }) {
 }
 
 function Lab({ approved }: { approved: boolean }) {
-  const { project, revision, editable } = useWorkspace();
+  const { project, revision, editable, mode } = useWorkspace(), engineer = mode === "engineer";
   const { data: me } = useMe();
   const plan = useSWR(["plan", revision.id], () => call((a) => a.testPlan(revision.id)), { revalidateOnFocus: false });
   const protos = useSWR(["prototypes", project.id], () => call((a) => a.prototypes(project.id)));
@@ -85,7 +85,7 @@ function Lab({ approved }: { approved: boolean }) {
       <section aria-labelledby="pr"><h2 id="pr">Prototypes</h2>
         <Trouble error={protos.error} />
         {protos.data?.length ? <ul className={s.protos}>{protos.data.map((p) => <li key={p.id}><button type="button" aria-pressed={p.id === current?.id} onClick={() => setOpen(p.id)}><strong>{p.serial}</strong><span className="small">{{ registered: "Not tested yet", testing: "Being tested", passed: "Passed every test", failed: "Failed a test" }[p.status]}</span><span className="muted small">{p.revisionId === revision.id ? "This version" : `Version ${project.revisions.find((r) => r.id === p.revisionId)?.number ?? "?"}`}, {day(p.createdAt)}</span></button></li>)}</ul> : <p className="muted">When you have built one, give it a number here and record what you measure.</p>}
-        <form className={s.add} onSubmit={(e) => { e.preventDefault(); void add.run(); }}><label className="field"><span>Number on the new prototype</span><input className="input" placeholder="For example P-001" pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,31}" title="Letters, digits and dashes" required value={serial} onChange={(e) => setSerial(e.target.value)} disabled={!approved || !editable} /></label><button className="btn" disabled={!approved || !editable || !serial.trim() || add.busy}>Add prototype</button></form>
+        {(approved || engineer) && <form className={s.add} onSubmit={(e) => { e.preventDefault(); void add.run(); }}><label className="field"><span>Number on the new prototype</span><input className="input" placeholder="For example P-001" pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,31}" title="Letters, digits and dashes" required value={serial} onChange={(e) => setSerial(e.target.value)} disabled={!approved || !editable} /></label><button className="btn" disabled={!approved || !editable || !serial.trim() || add.busy}>Add prototype</button></form>}
         <Trouble error={add.error} />
         {current && <Results p={current} plan={plan.data ?? []} refresh={() => void protos.mutate()} />}
       </section>
@@ -97,14 +97,14 @@ const range = (m: NonNullable<TestProcedure["measurement"]>) => (m.min !== undef
 
 function Procedure({ t, proto, refresh }: { t: TestProcedure; proto?: PrototypeView; refresh: () => void }) {
   const [entering, setEntering] = useState(false);
-  const { editable } = useWorkspace();
+  const { editable, mode } = useWorkspace();
   const { data: me } = useMe();
   const last = proto?.results.filter((r) => r.procedureId === t.id && r.countsTowardRelease).at(-1);
   return (
     <li>
       <div className="row between"><h3>{t.title}</h3>{last ? <StatusMark result={last.pass ? "PASS" : "FAIL"} label /> : <StatusMark result="NOT_RUN" label />}</div>
       {t.safety.map((x) => <p key={x} className={s.safety}>{x}</p>)}
-      <ol className={s.steps}>{t.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+      <details className="fold" open={mode === "engineer"}><summary className="small">How to do it</summary><ol className={s.steps}>{t.steps.map((x) => <li key={x}>{x}</li>)}</ol></details>
       <p className="small muted">{t.measurement ? <>Should be <strong className="dim">{range(t.measurement)}</strong>. </> : ""}{t.instrument ? `You need: ${t.instrument.toLowerCase()}.` : ""}</p>
       {proto && editable && me?.user.guest === false && <button type="button" className="btn btn-sm" onClick={() => setEntering(true)}>Record a result for {proto.serial}</button>}
       <Sheet title={t.title} open={entering} onClose={() => setEntering(false)}>{proto && <Entry t={t} proto={proto} done={() => { setEntering(false); refresh(); void mutate((k) => Array.isArray(k) && k[0] === "revision"); }} />}</Sheet>
@@ -160,7 +160,7 @@ function Results({ p, plan, refresh }: { p: PrototypeView; plan: TestProcedure[]
 const QUOTE: Record<QuoteView["status"], string> = { draft: "Estimate, not sent", requested: "Waiting for prices", quoted: "Price received", approved: "Approved by you", expired: "Expired", declined: "Declined" };
 
 function Orders({ approved }: { approved: boolean }) {
-  const { revision, project, editable } = useWorkspace();
+  const { revision, project, editable, mode } = useWorkspace();
   const quotes = useSWR(["quotes", revision.id], () => call((a) => a.quotes(revision.id)));
   const orders = useSWR(["orders", project.id], () => call((a) => a.orders(project.id)));
   const [qty, setQty] = useState("5"), [provider, setProvider] = useState("");
@@ -180,10 +180,10 @@ function Orders({ approved }: { approved: boolean }) {
         <Trouble error={add.error ?? quotes.error} />
         <ul className={s.quotes}>{(quotes.data?.quotes ?? []).map((q) => <Quote key={q.id} q={q} approved={approved} ordered={(orders.data ?? []).some((o) => o.quoteId === q.id)} refresh={refresh} />)}</ul>
       </section>
-      <section aria-labelledby="or"><h2 id="or">Orders</h2>
+      {(mode === "engineer" || !!orders.data?.length || !!orders.error) && <section aria-labelledby="or"><h2 id="or">Orders</h2>
         <Trouble error={orders.error} />
         {orders.data?.length ? <ul className={s.quotes}>{orders.data.map((o) => <Order key={o.id} o={o} refresh={() => void orders.mutate()} />)}</ul> : <p className="muted">No orders yet. An order can be placed once you have approved a price.</p>}
-      </section>
+      </section>}
     </div>
   );
 }

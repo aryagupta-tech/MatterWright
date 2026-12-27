@@ -20,6 +20,15 @@
 .main h2 { margin-bottom: 10px; }
 .tally { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 0; border-block: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
 .tally span { display: inline-flex; align-items: center; gap: 7px; }
+.ask { border-top: 1px solid var(--line); }
+.ask:last-of-type { border-bottom: 1px solid var(--line); }
+.ask > summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 4px; cursor: pointer; list-style: none; }
+.ask > summary::-webkit-details-marker { display: none; }
+.ask > summary:hover { background: var(--well); }
+.ask > summary > svg:last-child { color: var(--ink-2); }
+.ask[open] > summary { font-weight: 600; }
+.ask[open] > summary > svg:last-child { transform: rotate(180deg); }
+.ask > div { padding: 0 0 14px 36px; }
 .req { padding: 14px 0 6px; border-top: 1px solid var(--line-2); }
 .req header { display: flex; gap: 12px; align-items: flex-start; }
 .req header > svg { margin-top: 3px; }
@@ -59,6 +68,7 @@
   .levels li i, .levels li[data-state="now"] i { left: 0; top: 50%; width: 13px; height: 1px; }
   .levels li[data-state="now"] i { height: 13px; margin-top: -6px; }
   .req .list, .pending { margin-left: 0; }
+  .ask > div { padding-left: 12px; }
   .detail { padding-left: 14px; }
 }
 

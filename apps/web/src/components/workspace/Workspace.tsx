@@ -20,20 +20,22 @@ import { Inspector } from "./Inspector";
 import { KeysView } from "./KeysView";
 import { MakeView } from "./MakeView";
 import { ProductView } from "./ProductView";
+import { StatusCard } from "./StatusCard";
 import { Talk } from "./Talk";
 import { TryView } from "./TryView";
 import s from "./Workspace.module.css";
 
-const VIEWS: { id: View; creator: string; engineer: string; only?: Mode }[] = [
-  { id: "product", creator: "Product", engineer: "Product" },
-  { id: "try", creator: "Try it", engineer: "Try it" },
+/** `basic` views are always in the row. In Creator mode the others join it only while they are open, so old links and the buttons that lead to them still work. */
+const VIEWS: { id: View; creator: string; engineer: string; basic?: true }[] = [
+  { id: "product", creator: "Product", engineer: "Product", basic: true },
+  { id: "try", creator: "Try it", engineer: "Try it", basic: true },
   { id: "keys", creator: "Keys", engineer: "Firmware" },
   { id: "electronics", creator: "Electronics", engineer: "Schematic and board" },
   { id: "checks", creator: "Checks", engineer: "Checks" },
-  { id: "cost", creator: "Cost", engineer: "Cost" },
+  { id: "cost", creator: "Cost", engineer: "Cost", basic: true },
   { id: "history", creator: "History", engineer: "History" },
-  { id: "make", creator: "Make", engineer: "Make" },
-  { id: "data", creator: "Data", engineer: "Data", only: "engineer" },
+  { id: "make", creator: "Download", engineer: "Make", basic: true },
+  { id: "data", creator: "Data", engineer: "Data" },
 ];
 const isView = (v: string | null): v is View => VIEWS.some((x) => x.id === v);
 
@@ -46,7 +48,7 @@ export function Workspace({ id }: { id: string }) {
   const revision = useRevision(revisionId);
   const [mode, setMode] = usePref<Mode>("mode", "creator");
   const asked = params.get("view");
-  const view: View = isView(asked) && !(asked === "data" && mode === "creator") ? asked : "product";
+  const view: View = isView(asked) ? asked : "product";
   const p = project.data;
   useEffect(() => { if (p) document.title = `${p.name} · MatterWright`; }, [p?.name, p]);
 
@@ -67,15 +69,17 @@ export function Workspace({ id }: { id: string }) {
   if (!revisionId) return <div className={s.app}><Header project={p} stream={stream} /><main id="main" className={s.flow}><Flow project={p} /></main></div>;
   if (!revision.data) return <div className={s.app}><Header project={p} stream={stream} /><main id="main" className={s.flow}>{revision.error ? <div className="page"><Trouble error={revision.error} retry={() => void revision.mutate()} /></div> : <div className={s.loading} role="status"><Spinner /> Opening the design</div>}</main></div>;
 
+  const modes = <Segmented label="How much detail to show" value={mode} onChange={setMode} options={[{ value: "creator", label: "Creator", title: "Plain words and visual controls" }, { value: "engineer", label: "Engineer", title: "Adds nets, pins, hashes and raw files" }]} />;
   return (
     <WorkspaceProvider project={p} revision={revision.data} mode={mode} view={view} go={(v) => setParam("view", v === "product" ? null : v)} openRevision={(r) => setParam("version", r === p.headRevisionId ? null : r)}>
       <div className={s.app}>
-        <Header project={p} stream={stream} />
+        <Header project={p} stream={stream} onStatus={() => setParam("view", "checks")} />
         <nav className={s.tabs} aria-label="Views of this project">
-          <ul ref={tabs}>{VIEWS.filter((v) => !v.only || v.only === mode).map((v) => <li key={v.id}><button type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => setParam("view", v.id === "product" ? null : v.id)}>{v[mode]}</button></li>)}</ul>
-          <div className={s.mode}><Segmented label="How much detail to show" value={mode} onChange={setMode} options={[{ value: "creator", label: "Creator", title: "Plain words and visual controls" }, { value: "engineer", label: "Engineer", title: "Adds nets, pins, hashes and raw files" }]} /></div>
+          <ul ref={tabs}>{VIEWS.filter((v) => v.basic || mode === "engineer" || v.id === view).map((v) => <li key={v.id}><button type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => setParam("view", v.id === "product" ? null : v.id)}>{v[mode]}</button></li>)}</ul>
+          <div className={s.mode}>{modes}</div>
         </nav>
         <Body key={p.id} />
+        <div className={s.modeBelow}><span className="muted small">Detail</span>{modes}</div>
       </div>
     </WorkspaceProvider>
   );
@@ -90,34 +94,50 @@ function Body() {
   const [tab, setTab] = useState<"design" | "talk">("design");
   const panel = WITH_PANEL.includes(w.view);
   const [message, setMessage] = useState("");
+  // The state of the design steps aside while a part or a change is being looked at.
+  const calm = !w.selected && !w.proposal, building = w.revision.status === "building";
+  // Nothing can be adjusted during a build, so a narrow screen shows the conversation instead of an empty panel.
+  const waiting = calm && building;
+  // On a phone the panel is below the device. A proposal is brought to the top of the screen, and a build starts from the device.
+  const phone = useMedia("(max-width: 860px)"), side = useRef<HTMLElement>(null), proposal = w.proposal?.id;
+  const was = useRef({ proposal, building });
+  useEffect(() => {
+    const before = was.current;
+    was.current = { proposal, building };
+    if (!phone) return;
+    if (building && !before.building) window.scrollTo({ top: 0 });
+    else if (proposal && proposal !== before.proposal) side.current?.scrollIntoView({ block: "start" });
+  }, [phone, proposal, building]);
   const talk = <Talk text={message} setText={setMessage} onProposal={() => { setTab("design"); if (!panel) w.go("product"); }} />;
   const centre = { product: <ProductView />, electronics: <ElectronicsView />, keys: <KeysView />, try: <TryView />, checks: <ChecksView />, cost: <CostView />, history: <HistoryView />, make: <MakeView />, data: <DataView /> }[w.view];
   useEffect(() => { if (w.selected || w.proposal) setTab("design"); }, [w.selected, w.proposal]);
   return (
-    <main id="main" className={`${s.body} ${panel ? s.withPanel : s.full} ${wide ? s.wide : ""}`}>
+    <main id="main" className={`${s.body} ${panel ? s.withPanel : s.full} ${wide ? s.wide : ""} ${w.view === "product" ? s.product : ""}`}>
       {wide && panel && <aside className={s.talk} aria-label="Conversation">{talk}</aside>}
       <section className={panel ? s.centre : s.scroll} aria-label={VIEWS.find((v) => v.id === w.view)![w.mode]}>
         {w.readOnlyReason && <div className={s.banner}><Notice action={!w.isHead && <button type="button" className="btn btn-sm" onClick={() => w.openRevision(null)}>Go to latest</button>}><p>{w.readOnlyReason}</p></Notice></div>}
         {centre}
       </section>
       {panel && (
-        <aside className={s.side} aria-label={wide || tab === "design" ? "Design controls" : "Conversation"}>
-          {!wide && <div className={s.sideTabs} role="tablist"><button type="button" role="tab" aria-selected={tab === "design"} onClick={() => setTab("design")}><Icon name="adjust" /> Adjust</button><button type="button" role="tab" aria-selected={tab === "talk"} onClick={() => setTab("talk")}><Icon name="talk" /> Talk</button></div>}
-          {wide || tab === "design" ? <Inspector /> : talk}
+        <aside ref={side} className={s.side} aria-label={wide || (tab === "design" && !waiting) ? "Design controls" : "Conversation"}>
+          {calm && <StatusCard />}
+          {calm && !building && <h2 className={s.change}>Change it</h2>}
+          {!wide && !waiting && <div className={s.sideTabs} role="tablist"><button type="button" role="tab" aria-selected={tab === "design"} onClick={() => setTab("design")}><Icon name="adjust" /> Adjust</button><button type="button" role="tab" aria-selected={tab === "talk"} onClick={() => setTab("talk")}><Icon name="talk" /> Talk</button></div>}
+          {wide || (tab === "design" && !waiting) ? <Inspector /> : talk}
         </aside>
       )}
     </main>
   );
 }
 
-function Header({ project, stream }: { project: ProjectView; stream: StreamState }) {
+function Header({ project, stream, onStatus }: { project: ProjectView; stream: StreamState; onStatus?: () => void }) {
   const head = project.revisions.find((r) => r.id === project.headRevisionId);
   return (
     <header className={s.header}>
       <Logo compact />
       <div className={s.name}>
         <h1>{project.name}</h1>
-        {head && <span className="muted small dim">Version {head.number}<span className={s.wideOnly}>, {LEVEL[head.level].label.toLowerCase()}</span></span>}
+        {head && <button type="button" className={`muted small dim ${s.status}`} title="See the checks" disabled={!onStatus} onClick={onStatus}>Version {head.number}, {head.status === "building" ? "building" : LEVEL[head.level].label.toLowerCase()}</button>}
       </div>
       <div className={s.headRight}>
         {stream === "reconnecting" && <span className="tag" role="status"><Spinner size={12} /> Reconnecting</span>}
