@@ -91,3 +91,21 @@ They run when the API starts, each in its own transaction and under a lock, and 
 ## Watching it
 
 `GET /healthz` answers when the API and database work. `GET /api/v1/status`, signed in, shows engines, queue and counters. Logs are JSON lines: `docker compose logs -f api`.
+
+## Enrolling a prototype reviewer
+
+Migration `002-reviewer` starts with no reviewers. Old approvals remain in the database for audit, but lack a package hash and cannot unlock a build. Request a fresh review and a fresh quote. Older physical results without a named operator remain visible and cannot satisfy the gate.
+
+1. Verify the person's identity, control of the named account, qualifications and expiry outside MatterWright. Keep the evidence in a restricted operator record. An account name or an email address alone is insufficient.
+2. Use a restricted database console on the server. Bind the following psql variables to the verified account ID, the operator identity, a reference to that record and the real expiry timestamp. Never create a default credential. Confirm exactly one row was inserted.
+
+```sql
+INSERT INTO reviewer_credentials (user_id, verified_by, evidence_ref, expires_at)
+SELECT id, :'operator', :'evidence_ref', :'expiry'::timestamptz
+FROM users
+WHERE id = :'reviewer_id' AND NOT guest AND email IS NOT NULL
+RETURNING user_id, expires_at;
+```
+
+3. A project owner can grant access in **Checks → Reviewer access**. This shares the whole project with the existing account. The reviewer uses a named session through the [API](API.md). The public studio has no login page. A project role alone never qualifies someone.
+4. Remove project access in Checks when the work ends. To revoke a credential across projects, record the revocation in the restricted operator log and delete that user's row from `reviewer_credentials`. Expiry or revocation invalidates dependent approvals. For a new qualification, insert a new record with the current verification time and require fresh review. Keep the operator log separate from the app database.

@@ -1,8 +1,8 @@
 # MatterWright
 
-Say what you want in your own language. Get a circuit board, a case and working firmware, checked by real engineering tools, and press its buttons in the browser.
+Say what you want in your own language. Generate board and enclosure files, then try the compiled firmware in a browser emulator. Physical testing still requires a real prototype.
 
-![The start page, with a finished desk controller taken apart beside the question](docs/media/start.png)
+![The studio menu after switching input to Hindi, with an exploded desk controller](docs/media/start.png)
 
 **Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
 
@@ -17,7 +17,7 @@ Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackath
 
 1. **Understand.** Sarvam models turn speech or text into requirements. Each one shows the words it came from.
 2. **Choose.** You get designs that fit, from parts whose datasheets have been read, with size and cost in rupees.
-3. **Build.** KiCad draws and routes the board. CadQuery models the case. The Pico SDK compiles the firmware. All three come from one design document, so they always agree.
+3. **Build.** Freerouting routes the KiCad board. CadQuery models the case. Arm GCC builds the firmware with the Pico SDK. All three use one versioned design.
 4. **Check.** Separate tools measure the results: electrical and board rules, copper against the design, fit and wall thickness in the case, circuit simulation, and the compiled firmware running on an emulated chip.
 5. **Change.** Ask by chat, voice or direct controls. You see what a change does to cost, size and files before you accept it, and only what depends on it is rebuilt.
 6. **Take it away.** Download a KiCad project, Gerbers, STEP, STL, UF2 firmware, source code and the evidence for every check.
@@ -35,9 +35,9 @@ USB-powered desk controllers, sensor displays, room monitors and light accessori
 ## Why you can trust the files
 
 - **The AI proposes, engineering tools decide.** Models never draw circuits or approve anything.
-- **Nothing is invented.** Parts, prices and limits come from a catalog with a source and date for each value.
+- **Check the sources.** Parts have catalog evidence. Prices are dated estimates. Catalog comparisons are automated and still need human review.
 - **Every result has evidence**: the tool, its version, what was measured and the limit it had to meet.
-- **One failed, old or missing check keeps a design in draft.** People, not software, approve a prototype.
+- **One failed, old or missing check keeps a design in draft.** Only an enrolled, qualified reviewer can approve a prototype package.
 - **Unsafe requests are refused** with a reason and a safer idea, in the language you asked in.
 
 ## Run it
@@ -81,9 +81,11 @@ Measured on 26 December 2026 with the real engines and live Sarvam models. The a
 | [Requests in many styles and languages](bench/results/requests.md) | 30 of 31 ended as expected, up from 23 on the [first full run](bench/results/first-full-run.md) |
 | Prohibited requests | 5 of 5 refused with a safer idea |
 | Requests in Indian languages | 5 of 5 became checked designs |
-| [Failure drills](bench/results/drills.json) | 12 of 12: killed engines, restarted server, thin walls, unconfirmed parts, faked tests, other people's projects |
+| [Offline drills on 27 December](bench/results/offline-audit.json) | 12 of 12 covering interrupted builds, failed checks, repairs, approval rules and isolation |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 143 of 143, plus 10 of 10 in a real browser |
+| Automated tests | 148 of 148, plus 11 of 11 in a real browser |
+
+Read the [build review](docs/BUILD-REVIEW.md) for the scope of the tests and the remaining gaps.
 
 ## How it is built
 
@@ -99,7 +101,7 @@ npm run typecheck
 npm test                      # unit, integration, isolation, recovery, real firmware in the emulator
 docker compose up -d
 npm run test:e2e              # the studio in Google Chrome, with real engines
-node scripts/drills.ts        # breaks things on purpose: killed engines, bad walls, faked tests
+node scripts/drills.ts        # local stack only, interrupts an engine and the API
 npm run bench                 # requests in many styles and languages; uses a little Sarvam credit
 ```
 

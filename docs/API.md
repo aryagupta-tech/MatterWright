@@ -42,9 +42,9 @@ Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls tha
 | `GET /revisions/:id/compare/:otherId` | → `{diff, deltas, checks:[{checkId, before, after}]}` |
 | `GET /artifacts/:id/content` | → bytes |
 | `GET /revisions/:id/test-plan` | → `{procedures: TestProcedure[]}` |
-| `POST /revisions/:id/approvals` | `{statement, scope}` → `GateView` (reviewer or owner; human sessions only) |
+| `POST /revisions/:id/approvals` | `{statement, scope}` → `GateView` (named reviewer or owner with an active operator-issued credential, session only) |
 | `GET·POST /projects/:id/prototypes` | `{serial, revisionId}` → `{prototypes}` · `PrototypeView` |
-| `POST /prototypes/:id/results` | `{procedureId, value?, observation, pass?, instrument?, calibrationDue?, conditions}` → `PrototypeView` |
+| `POST /prototypes/:id/results` | `{procedureId, value?, observation, pass?, instrument?, calibrationDue?, conditions}` → `PrototypeView` (named operator session and matching firmware required) |
 | `POST /prototypes/:id/synthetic-run` | → `PrototypeView`; results are marked synthetic and never count |
 | `GET·POST /revisions/:id/quotes` | `{quantity, providerId}` → `{quotes}` · `QuoteView` |
 | `POST /quotes/:id/record` | the supplier's real answer, entered by a person → `QuoteView` |
@@ -52,6 +52,10 @@ Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls tha
 | `GET /projects/:id/orders` · `POST /quotes/:id/order` | `{confirm: "ORDER"}` → `OrderView` |
 | `POST /orders/:id/transition` | `{to, note}` → `OrderView` |
 | `GET·POST /keys` · `DELETE /keys/:id` | `{name, scopes}` → key shown once |
+
+## Prototype reviews
+
+Read `Me.user.qualifiedReviewer` and `GET /capabilities` for eligibility and limits. Project owners can grant the reviewer role only to enrolled accounts. Every decision is enforced again on the server. Review covers the immutable revision and the engineering ZIP hash. Previous approvals without a hash need fresh review. Manual quote requests cover one unit. Simulation is clearly labeled and makes no purchase. See [release rules](VERIFICATION.md#what-a-review-covers).
 
 ## Limits
 

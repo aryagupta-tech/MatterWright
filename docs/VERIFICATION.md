@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Draft | nothing | |
 | Design checked | Every mandatory check passed on this exact version | That it works when built |
-| Prototype approved | A person with the reviewer or owner role approved this version in a signed-in session | That it was tested |
+| Prototype approved | A qualified reviewer approved this exact version and package in a named session | That it was tested |
 | Physically tested | One prototype of this version passed every step of the test plan with real measurements, and no other prototype of it failed one | That it may be sold |
 | Production released | Not available. The platform has no manufacturing, safety or regulatory approval process | |
 
@@ -35,3 +35,11 @@ The test plan is made from the requirements of the version. Each result needs a 
 ## When a check fails
 
 `Ask for a repair` proposes operations that address the failure, for example a thicker wall. A proposal is previewed like any other change and must pass every check itself. It may not relax a requirement. When no repair is known the platform says so.
+
+## What a review covers
+
+The server checks each expected build step and its input key. A named human reviewer with a current operator-issued credential and the owner or reviewer role must approve the exact revision and engineering ZIP. The credential must cover the review date and still be valid. Session guests and API keys cannot approve. See [reviewer enrollment](DEPLOYMENT.md#enrolling-a-prototype-reviewer).
+
+Estimates remain available without approval. Requests for manual supplier quotes are limited to one prototype. Requesting a quote freezes the package hash. Recording a supplier reply, approving a quote and recording an order recheck the gate and that hash. A quote must still be valid when approved and ordered. Nothing here contacts a supplier.
+
+Physical results require a named operator, matching revision and firmware, and one serial number that passes the full plan. Width, depth and height have separate limits when specified. A newer valid passing result for another serial cannot clear a failure. Manual entries are operator reports. The system cannot independently authenticate the measurement.

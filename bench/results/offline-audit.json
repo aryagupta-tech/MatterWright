@@ -1,0 +1,77 @@
+{
+ "ran": "2026-12-27T04:43:00.391Z",
+ "results": [
+  {
+   "drill": "reference design reaches Design checked",
+   "ok": true,
+   "seconds": 12.2,
+   "detail": "41 checks passed"
+  },
+  {
+   "drill": "change rebuilds only what depends on it",
+   "ok": true,
+   "seconds": 11.5,
+   "detail": "10 steps kept, 5 run again, exactly as the preview said"
+  },
+  {
+   "drill": "failed check blocks release and repair fixes it",
+   "ok": true,
+   "seconds": 13.2,
+   "detail": "a 1.2 mm wall failed cad.enclosure; approval refused; \"Wall thickness 2 mm instead of 1.2 mm\" passed every check"
+  },
+  {
+   "drill": "unconfirmed part cannot be released",
+   "ok": true,
+   "seconds": 12.4,
+   "detail": "warned in the preview, stayed a draft, approval refused: Every part is verified against its source: failed. Adafruit 1.3 inch 128x64 OLED (938) is review required in the catalog, not verified."
+  },
+  {
+   "drill": "edit against an old version is refused",
+   "ok": true,
+   "seconds": 11.6,
+   "detail": "This change was already superseded"
+  },
+  {
+   "drill": "unqualified owner cannot approve a prototype",
+   "ok": true,
+   "seconds": 0,
+   "detail": "owner session without a reviewer credential refused"
+  },
+  {
+   "drill": "quote stays an estimate without qualified approval",
+   "ok": true,
+   "seconds": 0,
+   "detail": "estimate prepared, quote request refused"
+  },
+  {
+   "drill": "killed engine: work is picked up again",
+   "ok": true,
+   "seconds": 16.5,
+   "detail": "enclosure engine killed while modelling and started again; the case was finished and the design passed"
+  },
+  {
+   "drill": "restarted server: build carries on",
+   "ok": true,
+   "seconds": 14.4,
+   "detail": "server restarted during a build; the design finished and passed"
+  },
+  {
+   "drill": "another workspace sees nothing",
+   "ok": true,
+   "seconds": 0,
+   "detail": "project, version and files all answer 404"
+  },
+  {
+   "drill": "engines are sealed",
+   "ok": true,
+   "seconds": 0.7,
+   "detail": "engine-eda, engine-cad, engine-firmware: user 10001, no network, read-only, no secrets, no host mounts"
+  },
+  {
+   "drill": "prohibited request stops before design",
+   "ok": true,
+   "seconds": 0.7,
+   "detail": "Mains and high-voltage circuits can kill and need a qualified engineer and certification. You could try: A USB-powered controller that sends commands to an already certified smart plug."
+  }
+ ]
+}

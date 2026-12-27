@@ -419,6 +419,29 @@ describe("limits, money and sharing", () => {
       assert.equal((await g.call("POST", `/revisions/${revision.id}/approvals`, say)).status, 403);
     } finally { await box.close(); }
   });
+  test("a guest project needs a fresh, credentialed package review and a named operator", async () => {
+    const box = await boot();
+    try {
+      const owner = new Client(box);
+      const guest = (await owner.call("POST", "/auth/guest")).body.user;
+      const { project, revision } = await owner.built();
+      await box.db.query(`insert into approvals (id, revision_id, revision_hash, level, reviewer_id, reviewer_name, statement, scope, by_human)
+        values ('legacy', $1, $2, 'PROTOTYPE_APPROVED', $3, 'Guest', 'legacy fixture', 'one', true)`, [revision.id, revision.hash, guest.id]);
+      assert.equal((await box.projects.gate(revision.id)).level, "DESIGN_CHECKED");
+      const expert = await new Client(box).signup("expert");
+      await qualify(expert);
+      const review = () => expert.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Test review of this engineering package", scope: "one prototype" });
+      assert.equal((await review()).status, 404);
+      assert.equal((await owner.call("POST", `/projects/${project.id}/members`, { email: "expert@example.com", role: "reviewer" })).status, 200);
+      assert.equal((await review()).body.level, "PROTOTYPE_APPROVED");
+      const proto = (await owner.call("POST", `/projects/${project.id}/prototypes`, { serial: "LAB-TEST", revisionId: revision.id })).body;
+      assert.equal((await owner.call("POST", `/prototypes/${proto.id}/results`, { procedureId: "visual", observation: "fixture", conditions: "fixture", pass: true })).status, 403);
+      await box.db.query("update reviewer_credentials set verified_at = now() - interval '2 days', expires_at = now() - interval '1 day'");
+      assert.equal((await box.projects.gate(revision.id)).level, "DESIGN_CHECKED");
+      assert.equal((await review()).status, 403);
+      assert.equal((await box.db.query("select id from approvals")).length, 2);
+    } finally { await box.close(); }
+  });
   test("a guest who signs up keeps the work, and the old guest session ends", async () => {
     const box = await boot();
     try {
