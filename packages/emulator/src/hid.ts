@@ -94,6 +94,7 @@ export function decodeReport(d: HidDescriptor, report: Uint8Array): { reportId: 
 const NAMES: Record<number, string> = {
   0x28: "ENTER", 0x29: "ESC", 0x2a: "BACKSPACE", 0x2b: "TAB", 0x2c: "SPACE", 0x2d: "-", 0x2e: "=", 0x2f: "[", 0x30: "]", 0x31: "\\", 0x33: ";", 0x34: "'",
   0x35: "`", 0x36: ",", 0x37: ".", 0x38: "/", 0x46: "PRINTSCREEN", 0x49: "INSERT", 0x4a: "HOME", 0x4b: "PAGEUP", 0x4c: "DELETE", 0x4d: "END",
+  0x39: "CAPS_LOCK", 0x53: "NUM_LOCK", 0x54: "KP_DIVIDE", 0x55: "KP_MULTIPLY", 0x56: "KP_MINUS", 0x57: "KP_PLUS", 0x58: "KP_ENTER", 0x63: "KP_DOT",
   0x4e: "PAGEDOWN", 0x4f: "RIGHT", 0x50: "LEFT", 0x51: "DOWN", 0x52: "UP",
 };
 const MEDIA: Record<number, string> = { 0xe9: "volume_up", 0xea: "volume_down", 0xe2: "mute", 0xcd: "play_pause", 0xb5: "next", 0xb6: "previous", 0xb7: "stop" };
@@ -104,6 +105,7 @@ export function usageName({ page, usage }: HidUsage): string {
   if (page === PAGE_KEYBOARD) {
     if (usage >= 0x04 && usage <= 0x1d) return String.fromCharCode(65 + usage - 0x04);
     if (usage >= 0x1e && usage <= 0x27) return String((usage - 0x1d) % 10);
+    if (usage >= 0x59 && usage <= 0x62) return `KP_${(usage - 0x58) % 10}`;
     if (usage >= 0x3a && usage <= 0x45) return `F${usage - 0x39}`;
     if (usage >= 0x68 && usage <= 0x73) return `F${usage - 0x68 + 13}`;
     if (usage >= 0xe0 && usage <= 0xe7) return MODS[(usage - 0xe0) & 3]!;

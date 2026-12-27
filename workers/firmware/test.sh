@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 keep=${1:-}
 [ $# -eq 0 ] || shift
-image=matterwright/firmware
+image=${MW_FIRMWARE_IMAGE:-matterwright/firmware}
 id=mw-fw-test-$$
 
 docker build -q -f workers/firmware/Dockerfile -t "$image" . > /dev/null

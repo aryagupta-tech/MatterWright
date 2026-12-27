@@ -1,6 +1,12 @@
 // Buttons are sampled every millisecond and accepted once the level has been
 // stable for debounce_ms. Encoders are counted on every edge, so a fast spin is
 // not missed, and turned into detents once the contacts are quiet.
+//
+// A key matrix is scanned in the same tick. One line on the cathode side is
+// pulled low at a time, and the lines on the anode side are read through their
+// pull-ups. The diode in series with every switch keeps a pressed key from
+// passing the low level on to other lines, so no combination looks like a key
+// that is not pressed.
 #include "input.h"
 
 #include "hardware/gpio.h"
@@ -18,7 +24,7 @@ static volatile uint32_t q_dropped;
 static struct {
     uint8_t stable; // milliseconds the raw level has differed from `down`
     bool down;
-} button[MW_MAX_BUTTONS];
+} button[MW_MAX_SOURCES];
 
 static struct {
     uint8_t phase;          // 0..3 clockwise: AB = 11, 01, 00, 10 (A leads B)
@@ -98,19 +104,45 @@ static int32_t detent_of(const mw_encoder_t *e, int32_t pos, int32_t current) {
     return current;
 }
 
+static void sample(uint i, bool down) {
+    if (down == button[i].down) {
+        button[i].stable = 0;
+    } else if (++button[i].stable >= mw_config.debounce_ms) {
+        button[i].stable = 0;
+        button[i].down = down;
+        push(down ? MW_EV_PRESS : MW_EV_RELEASE, (uint8_t)i);
+    }
+}
+
+static uint32_t sense_mask;
+
+static void scan_matrix(void) {
+    uint32_t seen[MW_MAX_ROWS > MW_MAX_COLS ? MW_MAX_ROWS : MW_MAX_COLS];
+    for (uint r = 0; r < mw_config.drive_count; r++) {
+        uint32_t line = 1u << mw_config.drive[r];
+        // The pull-ups alone would need tens of microseconds to lift a line that
+        // the row before pulled low, so charge the lines first.
+        gpio_set_mask(sense_mask);
+        gpio_set_dir_out_masked(sense_mask);
+        busy_wait_us_32(2); // at least one whole microsecond
+        gpio_set_dir_in_masked(sense_mask);
+        gpio_clr_mask(line);
+        gpio_set_dir_out_masked(line);
+        busy_wait_us_32(mw_config.settle_us + 1u); // the first tick may come at once
+        seen[r] = gpio_get_all();
+        gpio_set_dir_in_masked(line);
+    }
+    for (uint k = 0; k < mw_config.key_count; k++) {
+        const mw_key_t *key = &mw_config.keys[k];
+        sample(mw_config.button_count + k, !(seen[key->row] >> mw_config.sense[key->col] & 1u));
+    }
+}
+
 static bool on_tick(struct repeating_timer *t) {
     (void)t;
     uint32_t levels = gpio_get_all();
-    for (uint i = 0; i < mw_config.button_count; i++) {
-        bool down = !(levels >> mw_config.buttons[i].gpio & 1u);
-        if (down == button[i].down) {
-            button[i].stable = 0;
-        } else if (++button[i].stable >= mw_config.debounce_ms) {
-            button[i].stable = 0;
-            button[i].down = down;
-            push(down ? MW_EV_PRESS : MW_EV_RELEASE, (uint8_t)i);
-        }
-    }
+    for (uint i = 0; i < mw_config.button_count; i++) sample(i, !(levels >> mw_config.buttons[i].gpio & 1u));
+    if (mw_config.key_count) scan_matrix();
     for (uint i = 0; i < mw_config.encoder_count; i++) {
         uint8_t edges = enc[i].edges;
         bool quiet = edges == enc[i].seen_edges;
@@ -133,6 +165,15 @@ static void input_pin(uint gpio) {
 
 void mw_input_init(void) {
     for (uint i = 0; i < mw_config.button_count; i++) input_pin(mw_config.buttons[i].gpio);
+    for (uint i = 0; i < mw_config.drive_count; i++) {
+        input_pin(mw_config.drive[i]);
+        // One line may sink the pull-ups of every column at once. A strong output keeps the level low.
+        gpio_set_drive_strength(mw_config.drive[i], GPIO_DRIVE_STRENGTH_12MA);
+    }
+    for (uint i = 0; i < mw_config.sense_count; i++) {
+        input_pin(mw_config.sense[i]);
+        sense_mask |= 1u << mw_config.sense[i];
+    }
     for (uint i = 0; i < mw_config.encoder_count; i++) {
         input_pin(mw_config.encoders[i].gpio_a);
         input_pin(mw_config.encoders[i].gpio_b);

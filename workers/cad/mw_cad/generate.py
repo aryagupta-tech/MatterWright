@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from mw_engine import EngineError, Job
 
-from . import components, enclosure
+from . import components, enclosure, keyplate
 from .kernel import cq, tool_versions
 from .layout import Plan, plan
 from .mesh import Glb, Mesh, shaded, tessellate, transformed, volume, write_stl
@@ -162,6 +162,7 @@ def run(job: Job) -> None:
     p = plan(design)
     job.progress(15, "Modelling the top shell and base")
     top, base = enclosure.build(p)
+    plate = keyplate.plate(p)
     job.progress(45, "Modelling the parts inside")
     try:
         items = components.bodies(p)
@@ -169,6 +170,9 @@ def run(job: Job) -> None:
         raise
     except Exception as e:
         raise EngineError("geometry_failed", "A component body could not be modelled from its dimensions", f"{type(e).__name__}: {e}") from e
+    if plate:
+        cx, cy = p.center
+        items.append(components.Body("key_plate", "plate", "Key plate", origin=(cx, cy, 0.0), solids=[(plate.translate(cq.Vector(-cx, -cy, 0)), "base")], mesh_key="key_plate", layer=1.0, modelled="exact printed shape"))
     shells = [("enclosure_top", top, "body"), ("enclosure_base", base, "base")]
 
     job.progress(60, "Writing STEP files")
@@ -191,6 +195,13 @@ def run(job: Job) -> None:
         t = onto_bed(mesh, rx(180))
         write_stl(job.output("button-caps.stl", "enclosure.stl", "model/stl"), transformed(mesh, t), "button-caps")
         prints["button-caps"] = _print("button-caps", mesh, volume(mesh), process, t)
+
+    if plate:
+        write_step(job.output("key-plate.step", "enclosure.step", "model/step"), plate, "key-plate", "base")
+        mesh = tessellate(plate, STL_TOL, STL_ANGLE)
+        t = onto_bed(mesh, rx(180))         # flat face down, legs up
+        write_stl(job.output("key-plate.stl", "enclosure.stl", "model/stl"), transformed(mesh, t), "key-plate")
+        prints["key-plate"] = _print("key-plate", mesh, plate.Volume(), process, t)
 
     # Resting on the desk: underside flat, lowest point at z = 0, centred in plan.
     desk = onto_bed(Mesh(np.vstack([m.v for m in meshes.values()]), np.empty((0, 3), int)), rx(p.tilt))
@@ -217,7 +228,7 @@ def run(job: Job) -> None:
         "schema": "matterwright.geometry/1",
         "frame": "Board frame of the design with y negated: millimetres, x right, y away from the user, z up from the PCB top face. STEP files use it. STL files are turned for printing by boardToPrint.",
         "outerMm": {"width": size[0], "depth": size[1], "height": size[2], "heightWithControls": tallest, "note": "Resting on the desk, without rubber feet or cables"},
-        "volumesMm3": {"enclosure-top": top.Volume(), "enclosure-base": base.Volume()},
+        "volumesMm3": {"enclosure-top": top.Volume(), "enclosure-base": base.Volume(), **({"key-plate": plate.Volume()} if plate else {})},
         "stack": {"topFaceZ": p.plane, "plateUndersideZ": p.under, "seamZ": p.seam, "undersideFrontZ": p.floor, "boardToWallMm": p.c, "topEdgeRadiusMm": p.edge_r, "keycapMode": p.key_mode, "tiltDeg": p.tilt},
         "heightBounds": [{"ref": b.ref, "kind": b.kind, "z": b.z, "why": b.why} for b in p.bounds],
         "parts": [{"ref": b.ref, "node": b.name, "kind": b.kind, "partId": b.part_id, "label": b.label, "originMm": list(b.origin), "gltfTranslation": where[b.name]} for b in items],

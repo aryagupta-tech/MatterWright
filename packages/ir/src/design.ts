@@ -40,7 +40,7 @@ export const Requirement = z.object({
 export type Requirement = z.infer<typeof Requirement>;
 export type MetricName = NonNullable<Requirement["metric"]>["name"];
 
-export const BlockKind = z.enum(["controller", "button", "encoder", "display", "led", "env-sensor", "i2c-bus"]);
+export const BlockKind = z.enum(["controller", "button", "encoder", "display", "led", "env-sensor", "i2c-bus", "key-matrix"]);
 export type BlockKind = z.infer<typeof BlockKind>;
 
 export const Block = z.object({
@@ -119,6 +119,12 @@ export const Board = z.object({
   mountingHoles: z.array(z.object({ x: z.number(), y: z.number(), drillMm: z.number(), keepoutMm: z.number() })),
   placements: z.array(Placement),
   layoutStyle: z.enum(["wide", "compact"]),
+  /** Keyboards only. Where every key belongs on the grid, in key units; the placements put the switches there. */
+  keyGrid: z.object({
+    unitMm: z.number().positive().describe("Distance between two neighbouring 1u keys"),
+    origin: z.object({ x: z.number(), y: z.number() }).describe("Rear left corner of the key field on the board, mm"),
+    keys: z.array(z.object({ ref: z.string(), x: z.number().min(0), y: z.number().min(0), w: z.number().min(1).max(6.25) })).describe("Rear left corner and width of each key, in units"),
+  }).optional(),
 });
 export type Board = z.infer<typeof Board>;
 
@@ -141,14 +147,23 @@ export const Mechanical = z.object({
     source: z.string(),
   }),
   fastener: z.object({ partId: z.string(), screwDiameterMm: z.number(), pilotDiameterMm: z.number(), headDiameterMm: z.number(), headHeightMm: z.number(), lengthMm: z.number() }),
+  /** Keyboards only. A separate plate the switches clip into. It stands on legs on the board, and the base holds the board up under every leg. */
+  keyPlate: z.object({
+    thicknessMm: z.number().min(1).max(5), topZMm: z.number().describe("Top face above the board"), cutoutMm: z.number().describe("Square opening per switch"),
+    x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive(),
+    legDiameterMm: z.number().min(2).max(6),
+    supports: z.array(z.object({ x: z.number(), y: z.number() })).min(3),
+  }).optional().describe("Outline (x, y = rear left corner) and supports in the board frame, mm"),
 });
 export type Mechanical = z.infer<typeof Mechanical>;
 
 export const Action = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("key"), mods: z.array(z.enum(["ctrl", "shift", "alt", "gui"])).default([]), key: z.string().describe("HID key name: A-Z, 0-9, F1-F24, ENTER, ESC, TAB, SPACE, arrows") }),
+  z.object({ type: z.literal("key"), mods: z.array(z.enum(["ctrl", "shift", "alt", "gui"])).default([]), key: z.string().describe("HID key name: A-Z, 0-9, F1-F24, ENTER, ESC, TAB, SPACE, arrows, KP_0-KP_9") }),
   z.object({ type: z.literal("media"), usage: z.enum(["volume_up", "volume_down", "mute", "play_pause", "next", "previous", "stop"]) }),
   z.object({ type: z.literal("led_toggle"), ref: z.string() }),
   z.object({ type: z.literal("next_page") }),
+  z.object({ type: z.literal("modifier"), mod: z.enum(["ctrl", "shift", "alt", "gui"]) }),
+  z.object({ type: z.literal("layer"), layer: z.number().int().min(1).max(3), mode: z.enum(["hold", "toggle"]) }),
   z.object({ type: z.literal("none") }),
 ]);
 export type Action = z.infer<typeof Action>;
@@ -164,6 +179,16 @@ export const Firmware = z.object({
   sensors: z.array(z.object({ ref: z.string(), driver: z.enum(["sht4x"]), address: z.number(), periodMs: z.number().int() })).default([]),
   leds: z.array(z.object({ ref: z.string(), mode: z.enum(["on", "breathe", "keypress", "toggle"]) })).default([]),
   debounceMs: z.number().int().min(1).max(50),
+  /** Keyboards only. Switches at the crossings of rows and columns, each with its own diode. `bindings` is the base layer. */
+  matrix: z.object({
+    diodes: z.enum(["col2row", "row2col"]).describe("Which way current flows through a pressed key. col2row: cathodes on the rows"),
+    rows: z.array(z.string()).min(1).max(8).describe("Pin roles, e.g. ROW1"),
+    cols: z.array(z.string()).min(1).max(16).describe("Pin roles, e.g. COL1"),
+    keys: z.array(z.object({ ref: z.string(), row: z.number().int().min(0), col: z.number().int().min(0), diode: z.string() })).min(1),
+    settleUs: z.number().int().min(1).max(50),
+  }).optional(),
+  /** Layers above the base layer, reached with a "layer" action. A key that a layer does not list keeps its action from the layer below. */
+  layers: z.array(z.object({ name: z.string().min(1).max(12), bindings: z.array(z.object({ ref: z.string(), action: Action })) })).max(3).optional(),
 });
 export type Firmware = z.infer<typeof Firmware>;
 
@@ -189,7 +214,7 @@ export const Design = z.object({
   product: z.object({
     name: z.string(),
     summary: z.string(),
-    deviceClass: z.enum(["desk-controller", "sensor-display", "led-accessory", "environment-monitor"]),
+    deviceClass: z.enum(["desk-controller", "sensor-display", "led-accessory", "environment-monitor", "keyboard"]),
   }),
   intent: Intent,
   requirements: z.array(Requirement),
@@ -232,6 +257,14 @@ export const Design = z.object({
     });
   });
   d.board.placements.forEach((p, i) => { if (!partOf.has(p.ref)) bad(`${p.ref} is placed but is not a component`, "board", "placements", i); });
+  d.board.keyGrid?.keys.forEach((k, i) => { if (partOf.get(k.ref)?.category !== "switch") bad(`${k.ref} is on the key grid but is not a switch`, "board", "keyGrid", "keys", i); });
+  const m = d.firmware.matrix;
+  m?.keys.forEach((k, i) => {
+    if (partOf.get(k.ref)?.category !== "switch") bad(`${k.ref} is in the key matrix but is not a switch`, "firmware", "matrix", "keys", i);
+    if (partOf.get(k.diode)?.category !== "diode") bad(`${k.diode} is in the key matrix but is not a diode`, "firmware", "matrix", "keys", i);
+    if (k.row >= m.rows.length || k.col >= m.cols.length) bad(`${k.ref} is on a row or column that does not exist`, "firmware", "matrix", "keys", i);
+  });
+  d.firmware.layers?.forEach((l, i) => l.bindings.forEach((b, k) => { if (!partOf.has(b.ref)) bad(`Layer ${l.name} binds ${b.ref}, which is not a component`, "firmware", "layers", i, "bindings", k); }));
   d.accessories.forEach((a, i) => { if (!Object.hasOwn(d.parts, a.partId)) bad(`Accessory ${a.partId} is not in the design`, "accessories", i); });
 });
 export type Design = z.infer<typeof Design>;

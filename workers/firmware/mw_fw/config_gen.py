@@ -19,6 +19,7 @@ from .keys import KEYS, MEDIA, MODS, key_name
 
 REF = re.compile(r"[A-Z]{1,5}[0-9]{1,2}\Z")
 MAX_BUTTONS, MAX_ENCODERS, MAX_LEDS, MAX_SENSORS = 12, 2, 6, 2
+MAX_KEYS, MAX_ROWS, MAX_COLS, MAX_LAYERS = 60, 8, 16, 4  # layers include the base layer
 
 # GPIOs on header pins. The rest are wired to parts on the module itself:
 #   pico: 23 power supply mode, 24 VBUS sense, 25 onboard LED, 29 VSYS sense
@@ -69,7 +70,7 @@ def latin1(s: str) -> bool:
     return all(0x20 <= ord(ch) <= 0x7E or 0xA0 <= ord(ch) <= 0xFF for ch in s)
 
 
-def action(p: Problems, where: str, a: Any, hid: bool, leds: list[str]) -> str:
+def action(p: Problems, where: str, a: Any, hid: bool, leds: list[str], layers: int = 0) -> str:
     """C initialiser for a mw_action_t."""
     none = '{MW_ACT_NONE, 0, 0, "None", "none"}'
     kind = a.get("type") if isinstance(a, dict) else None
@@ -101,8 +102,68 @@ def action(p: Problems, where: str, a: Any, hid: bool, leds: list[str]) -> str:
         held = [m for m in MODS if m in mods]
         bits = sum(MODS[m][0] for m in held)
         return f'{{MW_ACT_KEY, 0x{bits:02x}, 0x{code:02x}, {c_string("+".join([*(MODS[m][1] for m in held), text]))}, "key:{"+".join([*held, name.lower()])}"}}'
+    if kind == "modifier" and layers:
+        mod = a.get("mod")
+        if not p.check(isinstance(mod, str) and mod in MODS, f"{where} uses an unknown modifier {show(mod)}"):
+            return none
+        p.check(hid, f"{where} sends a key, but the USB keyboard is turned off")
+        return f'{{MW_ACT_KEY, 0x{MODS[mod][0]:02x}, 0, "{MODS[mod][1]}", "mod:{mod}"}}'
+    if kind == "layer" and layers:
+        n, mode = a.get("layer"), a.get("mode")
+        if not p.check(integer(n) and 1 <= n < layers and mode in ("hold", "toggle"), f"{where} switches to layer {show(n)}, which does not exist"):
+            return none
+        return f'{{MW_ACT_LAYER_{mode.upper()}, 0, {int(n)}, "Layer {int(n)}", "layer_{mode}:{int(n)}"}}'
     p.append(f"{where} has an unknown action {show(kind)}")
     return none
+
+
+def matrix(p: Problems, fw: dict[str, Any], pins: dict[str, int], hid: bool, leds: list[str]) -> dict[str, Any] | None:
+    """Scan table and layers of a keyboard, or None for a device whose buttons have pins of their own."""
+    m = fw.get("matrix")
+    if m is None:
+        p.check(not fw.get("layers"), "Layers need a key matrix")
+        return None
+    rows, cols, keys, layers = m["rows"], m["cols"], m["keys"], fw.get("layers") or []
+    for lines, what, limit in ((rows, "ROW", MAX_ROWS), (cols, "COL", MAX_COLS)):
+        p.check(0 < len(lines) <= limit, f"A key matrix has 1 to {limit} {what} lines")
+        for line in lines:
+            p.check(isinstance(line, str) and bool(re.fullmatch(what + "[0-9]{1,2}", line)) and line in pins, f"The matrix line {show(line)} has no pin")
+        p.check(len(set(map(str, lines))) == len(lines), f"A {what} line is listed twice")
+    p.check(m["diodes"] in ("col2row", "row2col"), f"Unknown diode direction {show(m['diodes'])}")
+    settle = m["settleUs"]
+    p.check(integer(settle) and 1 <= settle <= 50, "The matrix must settle for 1 to 50 microseconds")
+    p.check(0 < len(keys) <= MAX_KEYS, f"At most {MAX_KEYS} keys are supported")
+    p.check(len(layers) < MAX_LAYERS, f"At most {MAX_LAYERS - 1} layers above the base layer are supported")
+    at: dict[str, tuple[int, int]] = {}
+    for k in keys:
+        ref, row, col = k["ref"], k["row"], k["col"]
+        if not p.check(isinstance(ref, str) and bool(REF.match(ref)) and ref not in at and ref not in pins, f"The key {show(ref)} is listed twice, or also has a pin of its own"):
+            continue
+        p.check(integer(row) and 0 <= row < len(rows) and integer(col) and 0 <= col < len(cols), f"{ref} is on a row or column that does not exist")
+        p.check((row, col) not in at.values(), f"{ref} shares its row and column with another key")
+        at[ref] = (row, col)
+    if p:
+        return None
+    count = len(layers) + 1
+    base = {b["ref"]: b.get("action") for b in fw.get("bindings") or [] if b.get("event") == "press"}
+    tables = [{ref: action(p, f"{ref} press", base[ref], hid, leds, count) for ref in at if ref in base}]
+    for n, layer in enumerate(layers, 1):
+        table: dict[str, str] = {}
+        for b in layer["bindings"]:
+            ref = b["ref"]
+            if p.check(isinstance(ref, str) and ref in at and ref not in table, f"Layer {n} binds {show(ref)} twice, or it is not a key"):
+                table[ref] = action(p, f"{ref} on layer {n}", b.get("action"), hid, leds, count)
+        tables.append(table)
+    none = action(p, "", {"type": "none"}, hid, leds)
+    below = '{MW_ACT_BELOW, 0, 0, "", "below"}'
+    # The cathode side of the diodes is pulled low, the anode side is read.
+    by_row = m["diodes"] == "col2row"
+    entries = []
+    for ref, (row, col) in at.items():
+        drive, sense = (row, col) if by_row else (col, row)
+        presses = [t.get(ref, below if n else none) for n, t in enumerate(tables)]
+        entries.append(f'{{"{ref}", {int(drive)}, {int(sense)}, {{{", ".join(presses)}}}}}')
+    return {"keys": at, "rows": entries, "row_count": len(rows), "col_count": len(cols), "layer_count": count, "settle_us": int(settle), "drive": rows if by_row else cols, "sense": cols if by_row else rows}
 
 
 def edges_per_detent(design: dict[str, Any], ref: str) -> tuple[int | None, str]:
@@ -175,9 +236,14 @@ def _generate(design: dict[str, Any]) -> Config:
         led_rows.append(f'{{"{ref}", MW_{ref}_GPIO, {modes.get(mode, "MW_LED_ON")}}}')
     p.check(len(leds) <= MAX_LEDS, f"At most {MAX_LEDS} lights are supported")
 
+    # --- key matrix ---
+    keyboard = matrix(p, fw, pins, hid, leds)
+    keys = keyboard["keys"] if keyboard else {}
+    lines = {*keyboard["drive"], *keyboard["sense"]} if keyboard else set()
+
     # --- controls ---
     encoders = sorted({r.split("_")[0] for r in pins if r.startswith("ENC")}, key=lambda r: int(r[3:]))
-    buttons = sorted((r for r in pins if REF.match(r) and r not in leds and not r.startswith("ENC")), key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r))))
+    buttons = sorted((r for r in pins if REF.match(r) and r not in leds and r not in lines and not r.startswith("ENC")), key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r))))
     p.check(len(buttons) <= MAX_BUTTONS, f"At most {MAX_BUTTONS} buttons are supported")
     p.check(len(encoders) <= MAX_ENCODERS, f"At most {MAX_ENCODERS} knobs are supported")
     for e in encoders:
@@ -186,6 +252,10 @@ def _generate(design: dict[str, Any]) -> Config:
     bound: dict[tuple[str, str], str] = {}
     for b in fw.get("bindings") or []:
         ref, event = b.get("ref"), b.get("event")
+        if event == "press" and isinstance(ref, str) and ref in keys:
+            p.check((ref, event) not in bound, f"{ref} {event} is bound twice")
+            bound[ref, event] = ""  # already in the key table
+            continue
         is_press = event == "press" and isinstance(ref, str) and (ref in buttons or (ref in encoders and f"{ref}_SW" in pins))
         is_turn = event in ("cw", "ccw") and isinstance(ref, str) and ref in encoders
         if not p.check(is_press or is_turn, f"The binding for {show(ref)} {show(event)} has no matching control"):
@@ -247,7 +317,7 @@ def _generate(design: dict[str, Any]) -> Config:
         if ref and not p:
             sensor_rows.append(f'{{"{ref}", 0x{int(s["address"]):02x}, {int(period)}}}')
 
-    used = {*buttons, *leds, "I2C_SDA", "I2C_SCL", *(f"{e}_{x}" for e in encoders for x in ("A", "B", "SW"))}
+    used = {*buttons, *leds, *lines, "I2C_SDA", "I2C_SCL", *(f"{e}_{x}" for e in encoders for x in ("A", "B", "SW"))}
     if p:
         raise EngineError("invalid_firmware", "; ".join(p[:6]), "\n".join(p))
     assert set(pins) <= used
@@ -268,11 +338,20 @@ def _generate(design: dict[str, Any]) -> Config:
         f"#define MW_ENCODER_COUNT {len(encoders)}",
         f"#define MW_LED_COUNT {len(leds)}",
         f"#define MW_SENSOR_COUNT {len(sensor_rows)}",
+        *([f"#define MW_KEY_COUNT {len(keyboard['rows'])} // on the matrix"] if keyboard else []),
         *([f"#define MW_I2C_INSTANCE {int(instance)}", f"#define MW_I2C_HZ {int(hz)}"] if has_i2c else []), "",
     ])
 
     def table(name: str, rows: list[str]) -> list[str]:
         return [f"    .{name} = {{", *(f"        {r}," for r in rows), "    },"] if rows else []
+
+    def matrix_fields(k: dict[str, Any]) -> list[str]:
+        gpios = lambda roles: "{" + ", ".join(f"MW_{r}_GPIO" for r in roles) + "}"
+        return [
+            "    .key_count = MW_KEY_COUNT,", *(f"    .{f} = {k[f]}," for f in ("row_count", "col_count", "layer_count", "settle_us")),
+            f"    .drive = {gpios(k['drive'])},", f"    .sense = {gpios(k['sense'])},", f"    .drive_count = {len(k['drive'])},", f"    .sense_count = {len(k['sense'])},",
+            *table("keys", k["rows"]),
+        ]
 
     source = "\n".join([
         "// Generated from the Hardware IR by MatterWright. Text is escaped, see README.md.",
@@ -292,6 +371,7 @@ def _generate(design: dict[str, Any]) -> Config:
         "    .led_count = MW_LED_COUNT,",
         "    .sensor_count = MW_SENSOR_COUNT,",
         *table("buttons", button_rows), *table("encoders", encoder_rows), *table("leds", led_rows), *table("sensors", sensor_rows),
+        *(matrix_fields(keyboard) if keyboard else []),
         *(["    .has_i2c = true,", "    .i2c_instance = MW_I2C_INSTANCE,", "    .i2c_sda = MW_I2C_SDA_GPIO,", "    .i2c_scl = MW_I2C_SCL_GPIO,", "    .i2c_hz = MW_I2C_HZ,"] if has_i2c else []),
         *(["    .has_display = true,", f"    .display = {display_row},"] if display else []),
         "};", "",

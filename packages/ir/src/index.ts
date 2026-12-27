@@ -8,3 +8,4 @@ export * from "./ops.ts";
 export * from "./api.ts";
 export * from "./shape.ts";
 export * from "./money.ts";
+export * from "./keyboards.ts";

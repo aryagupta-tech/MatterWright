@@ -1,4 +1,5 @@
 import { unverifiedCriticalPaths, type CheckOutcome, type Design, type Part } from "@matterwright/ir";
+import { checkMatrix, isKeyboard } from "./keyboard.ts";
 import { loadCurrentMa } from "./requirements.ts";
 
 type Finding = CheckOutcome["findings"][number];
@@ -128,6 +129,7 @@ export function checkElectrical(d: Design): CheckOutcome[] {
     if (!pulled(sda) || !pulled(scl)) bus.push(err("The bus has no pull-up resistors.", ["U1"]));
     out.push(outcome("elec.i2c", "I2C bus is wired and addressed correctly", bus, `${targets.length} device${targets.length === 1 ? "" : "s"} on the bus with distinct, valid addresses and pull-ups present.`, { limitations: ["Rise time is checked separately by circuit simulation"] }));
   }
+  if (isKeyboard(d)) out.push(checkMatrix(d));
   void loadCurrentMa;
   return out;
 }

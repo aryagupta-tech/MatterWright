@@ -18,6 +18,17 @@ export interface DeviceOptions {
    * per two detents. Without it, the value the firmware reports is used.
    */
   edgesPerDetent?: Record<string, 2 | 4>;
+  /** Switches between row and column lines. Without it, the matrix the firmware was generated from is used. */
+  matrix?: MatrixKey[];
+}
+
+/** A switch between two lines, named by pin role, in series with a diode. */
+export interface MatrixKey {
+  ref: string;
+  row: string;
+  col: string;
+  /** Which way current passes: from the column to the row, the other way, or both ways when the diode is missing. */
+  diode: "col2row" | "row2col" | "none";
 }
 
 export interface HidEvent {
@@ -87,6 +98,9 @@ export class Device {
   private readonly edges: Record<string, number>;
   private readonly driven = new Map<number, 0 | 1>();
   private readonly knobs = new Map<string, { phase: number; free: number }>();
+  private readonly keys = new Map<string, { row: number; col: number; diode: MatrixKey["diode"] }>();
+  private readonly lines = new Set<number>(); // GPIOs of the matrix
+  private readonly closed = new Set<string>(); // keys whose contact is made
   private readonly panel: Ssd1306 | null = null;
   private readonly climate = new Map<string, Sht4x>();
   private chip!: RP2040;
@@ -112,6 +126,13 @@ export class Device {
       this.roles.set(p.role, p.gpio);
       this.roleOf.set(p.gpio, p.role);
       if (p.role.endsWith("_A") && !p.role.startsWith("I2C")) this.knobs.set(p.role.slice(0, -2), { phase: 0, free: 0 });
+    }
+    const m = this.firmware.matrix;
+    for (const k of options.matrix ?? m?.keys.map((k): MatrixKey => ({ ref: k.ref, row: m.rows[k.row]!, col: m.cols[k.col]!, diode: m.diodes })) ?? []) {
+      const row = this.roles.get(k.row), col = this.roles.get(k.col);
+      if (row === undefined || col === undefined) throw new Error(`${k.ref} is on a line without a pin`);
+      this.keys.set(k.ref, { row, col, diode: k.diode });
+      this.lines.add(row).add(col);
     }
     const d = this.firmware.display;
     if (d) this.panel = new Ssd1306(d.address, d.width, d.height);
@@ -227,6 +248,7 @@ export class Device {
     };
     for (const pin of chip.gpio) pin.addListener(() => this.settle(pin.index));
     for (const [role, gpio] of this.roles) if (!role.startsWith("I2C_") && !this.isLed(role)) this.driven.delete(gpio);
+    this.closed.clear();
     for (const [ref, k] of this.knobs) { k.free = 0; this.contact(ref, k.phase); }
     for (const pin of chip.gpio) this.settle(pin.index);
 
@@ -282,6 +304,7 @@ export class Device {
 
   /** Works out the level on a GPIO from the chip's own output, what is wired to it, and the pull resistors. */
   private settle(gpio: number): void {
+    if (this.lines.has(gpio)) { this.settleMatrix(); return; }
     const pin = this.chip.gpio[gpio]!;
     const outside = this.driven.get(gpio), role = this.roleOf.get(gpio);
     let level: boolean;
@@ -291,9 +314,42 @@ export class Device {
     } else if (pin.outputEnable) level = pin.outputValue;
     else if (role?.startsWith("I2C_")) level = true; // pull-up resistors on the board
     else level = pin.pullupEnabled; // an open wire reads low without a pull-up
-    if (this.levels[gpio] !== Number(level)) {
-      this.levels[gpio] = Number(level);
-      pin.setInputValue(level);
+    this.setLevel(gpio, level);
+  }
+
+  private setLevel(gpio: number, level: boolean): void {
+    if (this.levels[gpio] === Number(level)) return;
+    this.levels[gpio] = Number(level);
+    this.chip.gpio[gpio]!.setInputValue(level);
+  }
+
+  /**
+   * Levels on all lines of the key matrix. A line that something holds low pulls
+   * down every line it reaches through closed contacts, as far as the diodes let
+   * current pass. The levels follow at once: how long real lines take is not modelled.
+   */
+  private settleMatrix(): void {
+    const held = (g: number): boolean | null => {
+      const outside = this.driven.get(g), pin = this.chip.gpio[g]!;
+      return outside !== undefined ? outside === 1 : pin.outputEnable ? pin.outputValue : null;
+    };
+    const low = new Set<number>(), queue: number[] = [];
+    for (const g of this.lines) if (held(g) === false) { low.add(g); queue.push(g); }
+    for (let g = queue.pop(); g !== undefined; g = queue.pop()) {
+      for (const ref of this.closed) {
+        const k = this.keys.get(ref)!;
+        // Current flows out of the line that is pulled down, into the one that is held low.
+        const other = g === k.row && k.diode !== "row2col" ? k.col : g === k.col && k.diode !== "col2row" ? k.row : null;
+        if (other === null || low.has(other)) continue;
+        if (held(other)) this.note(`GPIO ${other} drives ${this.roleOf.get(other)} high against GPIO ${g}, through ${ref}`);
+        low.add(other);
+        queue.push(other);
+      }
+    }
+    for (const g of this.lines) {
+      const pin = this.chip.gpio[g]!;
+      if (this.driven.has(g) && pin.outputEnable && pin.outputValue !== (this.driven.get(g) === 1)) this.note(`GPIO ${g} drives against ${this.roleOf.get(g)}`);
+      this.setLevel(g, !low.has(g) && (held(g) ?? pin.pullupEnabled));
     }
   }
 
@@ -312,21 +368,28 @@ export class Device {
 
   private switchPin(ref: string): number {
     const gpio = this.roles.get(ref) ?? this.roles.get(`${ref}_SW`);
-    if (gpio === undefined || this.isLed(ref)) throw new Error(`${ref} is not a button`);
+    if (gpio === undefined || this.lines.has(gpio) || this.isLed(ref)) throw new Error(`${ref} is not a button`);
     return gpio;
   }
 
-  private toggle(gpio: number, down: boolean, bounceMs: number): void {
+  private toggle(ref: string, down: boolean, bounceMs: number): void {
+    const onMatrix = this.keys.has(ref), gpio = onMatrix ? -1 : this.switchPin(ref);
+    const contact = (made: boolean) => {
+      if (!onMatrix) { this.setPin(gpio, made ? 0 : null); return; }
+      if (made) this.closed.add(ref);
+      else this.closed.delete(ref);
+      this.settleMatrix();
+    };
     // Shrinking intervals that end in the final level, like a real contact.
     const times: number[] = [];
     for (let t = 0, gap = bounceMs / 3; t < bounceMs - 0.05 && times.length < 40; t += gap, gap = Math.max(0.12, gap * 0.7)) times.push(t);
     if (times.length % 2 === 0) times.push(bounceMs);
-    times.forEach((t, i) => this.after(t, () => this.setPin(gpio, (i % 2 === 0) === down ? 0 : null)));
+    times.forEach((t, i) => this.after(t, () => contact((i % 2 === 0) === down)));
   }
 
-  /** Closes a switch: a button, or the push switch of a knob. */
-  press(ref: string, options: PressOptions = {}): void { this.toggle(this.switchPin(ref), true, options.bounceMs ?? 0); }
-  release(ref: string, options: PressOptions = {}): void { this.toggle(this.switchPin(ref), false, options.bounceMs ?? 0); }
+  /** Closes a switch: a button, a key of the matrix, or the push switch of a knob. */
+  press(ref: string, options: PressOptions = {}): void { this.toggle(ref, true, options.bounceMs ?? 0); }
+  release(ref: string, options: PressOptions = {}): void { this.toggle(ref, false, options.bounceMs ?? 0); }
 
   private contact(ref: string, phase: number): void {
     const [a, b] = GRAY[phase & 3]!;

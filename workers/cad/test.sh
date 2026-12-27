@@ -5,7 +5,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-image=matterwright/cad
+image=${MW_CAD_IMAGE:-matterwright/cad}
 if [ "${1:-}" != "--locked" ]; then
   exec "$root/scripts/heavy.sh" "$here/test.sh" --locked "${1:-}"
 fi

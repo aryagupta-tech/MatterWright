@@ -206,6 +206,9 @@ def _base(p: Plan) -> cq.Solid:
                 edge = p.W if sign > 0 else 0.0
                 s = Shape2("rect", edge + sign * (p.c - reach) / 2, -p.H / 2, p.c + reach, 10)
             adds.append(block(s, low, -p.t))
+    if p.mech.get("keyPlate"):
+        from .keyplate import posts
+        adds += posts(p, low)
     adds = [a.intersect(limits) for a in adds]
     shell = shell.fuse(*[s for a in adds for s in a.Solids()])
     for s in p.feet:

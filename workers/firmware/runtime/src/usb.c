@@ -112,9 +112,9 @@ typedef struct {
 static report_t outbox[OUTBOX];
 static uint8_t out_head, out_tail;
 static bool resync; // reports were lost: send the present state once there is room
-static const mw_action_t *held[MW_MAX_BUTTONS];
-static uint8_t held_order[MW_MAX_BUTTONS]; // higher is newer
-static uint8_t order;
+static const mw_action_t *held[MW_MAX_SOURCES];
+static uint32_t held_order[MW_MAX_SOURCES]; // higher is newer
+static uint32_t order;
 
 static uint8_t room(void) { return (uint8_t)(OUTBOX - 1u - ((out_head - out_tail) & (OUTBOX - 1u))); }
 
@@ -123,13 +123,25 @@ static void put(report_t r) {
     out_head = (uint8_t)((out_head + 1u) & (OUTBOX - 1u));
 }
 
+static uint sources(void) { return mw_config.button_count + mw_config.key_count; }
+
+// Six keys fit in a report. A seventh must not push out one that is still held.
+static bool among_oldest_six(uint source) {
+    uint older = 0;
+    for (uint i = 0; i < sources(); i++)
+        if (held[i] && held[i]->type == MW_ACT_KEY && held[i]->code && held_order[i] < held_order[source]) older++;
+    return older < 6;
+}
+
 static report_t keyboard_state(const mw_action_t *extra) {
     report_t r = {.id = REPORT_KEYBOARD, .len = 8};
     uint n = 2; // modifiers, reserved byte, six keys
-    for (uint i = 0; i <= mw_config.button_count; i++) {
-        const mw_action_t *a = i < mw_config.button_count ? held[i] : extra;
+    const uint count = sources();
+    for (uint i = 0; i <= count; i++) {
+        const mw_action_t *a = i < count ? held[i] : extra;
         if (!a || a->type != MW_ACT_KEY) continue;
         r.data[0] |= a->mods;
+        if (!a->code || (i < count && !among_oldest_six(i))) continue;
         if (!memchr(r.data + 2, a->code, 6) && n < 8) r.data[n++] = (uint8_t)a->code;
     }
     return r;
@@ -138,8 +150,8 @@ static report_t keyboard_state(const mw_action_t *extra) {
 static report_t consumer_state(const mw_action_t *extra) {
     report_t r = {.id = REPORT_CONSUMER, .len = 2};
     const mw_action_t *a = extra;
-    int newest = -1;
-    for (uint i = 0; !extra && i < mw_config.button_count; i++)
+    uint32_t newest = 0; // orders start at 1
+    for (uint i = 0; !extra && i < sources(); i++)
         if (held[i] && held[i]->type == MW_ACT_MEDIA && held_order[i] > newest) newest = held_order[i], a = held[i];
     if (a) r.data[0] = (uint8_t)a->code, r.data[1] = (uint8_t)(a->code >> 8);
     return r;
@@ -163,11 +175,7 @@ static void wake_host(void) {
 void mw_hid_hold(uint8_t source, const mw_action_t *a) {
     if (!sends_report(a)) return;
     held[source] = a;
-    if (++order == 0) { // keep the comparison valid after 255 presses
-        memset(held_order, 0, sizeof held_order);
-        order = 1;
-    }
-    held_order[source] = order;
+    held_order[source] = ++order;
     wake_host();
     put_state(a->type);
 }

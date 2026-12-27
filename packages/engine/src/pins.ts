@@ -1,4 +1,5 @@
 import type { Part, PartPin, Placement } from "@matterwright/ir";
+import { rotate } from "./geometry.ts";
 
 export interface SignalRequest { role: string; near: string }
 export interface PinPlan { i2c: { instance: 0 | 1; sda: PartPin; scl: PartPin } | null; pins: { role: string; pin: PartPin }[] }
@@ -29,7 +30,9 @@ export function allocatePins(mcu: Part, needI2c: boolean, signals: SignalRequest
     const n = Number(p.number);
     const left = n <= half;
     const t = left ? (n - 0.5) / half : (mcu.pins.length - n + 0.5) / half;
-    return { x: m.x + body.x + (left ? -1 : 1) * (body.w / 2), y: m.y + body.y - body.h / 2 + t * body.h };
+    const at = { x: body.x + (left ? -1 : 1) * (body.w / 2), y: body.y - body.h / 2 + t * body.h };
+    const r = m.rotation ? rotate(at.x, at.y, m.rotation) : at;
+    return { x: m.x + r.x, y: m.y + r.y };
   };
   const cost = (pin: PartPin, s: SignalRequest) => {
     const a = padXY(pin), b = at.get(s.near)!;

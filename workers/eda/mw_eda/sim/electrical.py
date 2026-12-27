@@ -25,6 +25,12 @@ SINK_LIMIT_MA = 3.0            # NXP UM10204, standard and fast mode
 PIN_F, WIRE_F = 10e-12, 50e-12
 BUTTON_F = 100e-12
 MODULE_PULLUP = 10e3
+VIL = 0.8                      # RP2040 input low level at 3.3 V supply
+OUT_LOW = (0.5, 12.0)          # RP2040 output low: at most 0.5 V at the 12 mA setting
+OUT_HIGH = (3.3 - 2.62, 4.0)   # RP2040 output high: at least 2.62 V at the default 4 mA setting
+PRECHARGE_US = 1.0             # the firmware drives the read lines high for at least this long
+TRACK_PF_PER_CM = 1.5          # rough upper value for a narrow track on a two-layer board
+KEY_PADS_F = 3e-12             # pads of one switch and one diode on a line
 VT = 0.02585                   # thermal voltage at 27 C
 
 
@@ -308,6 +314,104 @@ def buttons(job: Job, c: Circuit) -> None:
               **({"suggestion": "Raise the debounce time, or use a smaller capacitor or a stronger pull-up on the listed lines."} if finds else {}))
 
 
+# -- key matrix ---------------------------------------------------------------
+def matrix_keys(c: Circuit) -> list[tuple[str, str, str, str]]:
+    """(switch, diode, line at the anode side, line at the cathode side), read from the nets."""
+    found = []
+    for ref, p in c.parts.items():
+        if p["category"] != "switch":
+            continue
+        sides = [c.net_of.get((ref, pin["number"])) for pin in p["pins"]]
+        near = next((n for n in sides if n and n["class"] == "signal" and c.is_gpio(n)), None)
+        inner = next((n for n in sides if n and n["class"] == "signal" and not c.is_gpio(n)), None)
+        end = next((x for x in inner["pins"] if c.parts[x["ref"]]["category"] == "diode"), None) if near and inner else None
+        far = c.other_net(end["ref"], inner["name"]) if end else None
+        if not end or not far or not c.is_gpio(far):
+            continue
+        name = next(x["name"] for x in c.parts[end["ref"]]["pins"] if x["number"] == end["pin"])
+        found.append((ref, end["ref"], near["name"], far["name"]) if name == "A" else (ref, end["ref"], far["name"], near["name"]))
+    return found
+
+
+def matrix(job: Job, c: Circuit) -> None:
+    """Two worst moments of a scan, with every limit of the data sheets at its bad end."""
+    title = "Key matrix is read right within the scan time"
+    keys, m = matrix_keys(c), c.d["firmware"]["matrix"]
+    switches = [r for r, p in c.parts.items() if p["category"] == "switch"]
+    if not keys:
+        return not_run(job, "sim.matrix_scan", title, "No switch sits between two controller lines with a diode.")
+    sense: dict[str, list[str]] = defaultdict(list)
+    drive: dict[str, list[str]] = defaultdict(list)
+    for ref, _, a, k in keys:
+        sense[a].append(ref)
+        drive[k].append(ref)
+    dio, sw = c.el(keys[0][1]), c.el(keys[0][0])
+    missing = [n for n, v in (("diodeForwardMaxV", dio.get("diodeForwardMaxV")), ("diodeForwardAtMa", dio.get("diodeForwardAtMa")), ("diodeCapacitanceMaxPf", dio.get("diodeCapacitanceMaxPf")), ("contactResistanceMaxOhm", sw.get("contactResistanceMaxOhm"))) if not v]
+    if missing:
+        return not_run(job, "sim.matrix_scan", title, f"The part data has no {', '.join(missing)}.")
+    settle = float(m["settleUs"])
+    board = c.d["board"]
+    track = (board["widthMm"] + board["heightMm"]) / 10 * TRACK_PF_PER_CM * 1e-12
+    per_key = dio["diodeCapacitanceMaxPf"] * 1e-12 + KEY_PADS_F
+    rows_on, cols_on = max(map(len, sense.values())), max(map(len, drive.values()))  # keys on the fullest line of each kind
+    c_sense, c_drive = PIN_F + track + rows_on * per_key, PIN_F + track + cols_on * per_key
+    contact = float(sw["contactResistanceMaxOhm"])
+    low, high = OUT_LOW[0] / OUT_LOW[1] * 1000, OUT_HIGH[0] / OUT_HIGH[1] * 1000
+    # Emission coefficient 1 loses the least voltage below the current in the data sheet, so the drop stays on the high side.
+    isat = dio["diodeForwardAtMa"] / 1000 / (math.exp(dio["diodeForwardMaxV"] / VT) - 1)
+    model = [f".model DX D(IS={isat:.6e} N=1 CJO={dio['diodeCapacitanceMaxPf']}p EG=1.11 TNOM=27)", ".model SX SW(VT=0.5 VH=0.1 RON=1m ROFF=1G)"]
+    files: list[str] = []
+
+    def solve(name: str, lines: list[str], temp: int) -> dict[str, float]:
+        files.extend([f"sim/{name}.cir", f"sim/{name}.log"])
+        end = PRECHARGE_US + settle
+        return spice(job, name, [f".options TEMP={temp}", *model, *lines, f".tran 5n {f(end + 1)}u UIC", f".meas tran level FIND v(sense) AT={f(end)}u"])
+
+    # 1. A key on the row before is held, with every other key of its column. The next row must read "not pressed".
+    vdd, pull = c.logic("minV") if c.domains else c.logic() * 0.95, PULLUP_OHM[1]
+    others = max(0, rows_on - 2)
+    lines = [
+        f"Vdd vdd 0 DC {f(vdd)}", f"Rp vdd sense {f(pull)}", f"Cs sense 0 {f(c_sense)} IC=0.6",
+        f"Vpre pre 0 PWL(0 1 {f(PRECHARGE_US)}u 1 {f(PRECHARGE_US + 0.005)}u 0)", f"Rh vdd hi {f(high)}", "Sh hi sense pre 0 SX",
+        f"Rk1 sense k1 {f(contact)}", "D1 k1 prev DX", f"Rp1 vdd prev {f(pull)}", f"Cp1 prev 0 {f(c_drive)} IC=0",
+    ]
+    if others:
+        lines += [f"Rk2 sense k2 {f(contact / others)}", f"D2 k2 rest DX AREA={others}", f"Rp2 vdd rest {f(pull / others)}", f"Cp2 rest 0 {f(c_drive * others)} IC=0"]
+    released = need(solve("matrix-released", lines, 40), "level", "the released level")
+
+    # 2. A whole row is held. Its own line sinks the pull-ups of every column and must still read low.
+    vdd, pull = c.logic("maxV") if c.domains else c.logic() * 1.05, PULLUP_OHM[0]
+    lines = [
+        f"Vdd vdd 0 DC {f(vdd)}", f"Rp vdd sense {f(pull)}", f"Cs sense 0 {f(c_sense)} IC={f(vdd)}",
+        f"Von on 0 PWL(0 0 {f(PRECHARGE_US)}u 0 {f(PRECHARGE_US + 0.005)}u 1)", f"Rl lo 0 {f(low)}", "Sl line lo on 0 SX", f"Cl line 0 {f(c_drive)} IC={f(vdd)}",
+        f"Rk1 sense k1 {f(contact)}", "D1 k1 line DX",
+    ]
+    if cols_on > 1:
+        n = cols_on - 1
+        lines += [f"Rp2 vdd more {f(pull / n)}", f"Cs2 more 0 {f(c_sense * n)} IC={f(vdd)}", f"Rk2 more k2 {f(contact / n)}", f"D2 k2 line DX AREA={n}"]
+    pressed = need(solve("matrix-pressed", lines, 0), "level", "the pressed level")
+
+    finds = []
+    refs = [k[0] for k in keys]
+    if len(keys) != len([r for r in switches if r in {x["ref"] for x in m["keys"]}]):
+        finds.append({"message": "Some keys of the matrix have no diode between two controller lines", "severity": "error", "refs": sorted({x["ref"] for x in m["keys"]} - set(refs))})
+    if released < VIH:
+        finds.append({"message": f"A column is only at {released:.2f} V when the next row is read, so a key can look pressed there. {VIH:g} V are needed", "severity": "error", "refs": refs[:1]})
+    if pressed > VIL:
+        finds.append({"message": f"A pressed key leaves its column at {pressed:.2f} V, above the {VIL:g} V that read as low", "severity": "error", "refs": refs[:1]})
+    job.check("sim.matrix_scan", title, "FAIL" if finds else "PASS", "circuit-simulation",
+              "ngspice ran the two worst moments of a scan: a row that is read right after a row with a held key, and a row with every key held. " + ("At least one reads the wrong way." if finds else f"Released keys read high with {released - VIH:.2f} V to spare and pressed keys read low with {VIL - pressed:.2f} V to spare."),
+              measurements=[{"name": "Level of a released key", "value": round(released, 3), "unit": "V", "op": ">=", "threshold": VIH}, {"name": "Level of a pressed key, whole row held", "value": round(pressed, 3), "unit": "V", "op": "<=", "threshold": VIL},
+                            {"name": "Settling time given to each row", "value": settle, "unit": "us"}],
+              findings=finds, evidenceFiles=files,
+              assumptions=[f"Input low below {VIL:g} V and high above {VIH:g} V, outputs with at most 0.5 V at 12 mA low and at least 2.62 V at 4 mA high, internal pull-up between 50 and 80 kOhm: {RP2040}",
+                           f"The firmware charges the columns for at least {PRECHARGE_US:g} us before each row and drives the rows at the 12 mA setting",
+                           f"Diode at the largest drop in its data sheet with the least favourable fit, at 0 degrees C, and {contact:g} Ohm per contact",
+                           f"{c_sense * 1e12:.0f} pF on a column and {c_drive * 1e12:.0f} pF on a row, estimated from the board size at {TRACK_PF_PER_CM:g} pF per cm of track"],
+              limitations=["The line capacitance is an estimate, not taken from the routed copper", "Interference picked up by long tracks is not included"],
+              **({"suggestion": "Give each row more time to settle, or use a diode with a lower forward voltage."} if finds else {}))
+
+
 def electrical(job: Job) -> None:
     d = job.design
     check_design(d)
@@ -317,4 +421,7 @@ def electrical(job: Job) -> None:
     for pct, msg, fn in ((10, "Simulating I2C lines", i2c), (40, "Simulating LEDs", leds), (70, "Simulating buttons", buttons)):
         job.progress(pct, msg)
         fn(job, c)
+    if d["firmware"].get("matrix"):
+        job.progress(85, "Simulating the key matrix")
+        matrix(job, c)
     job.progress(100, "Simulation finished")

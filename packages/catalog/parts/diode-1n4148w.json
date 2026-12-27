@@ -1,0 +1,175 @@
+{
+  "id": "diode-1n4148w",
+  "status": "VERIFIED",
+  "category": "diode",
+  "manufacturer": "Diodes Incorporated",
+  "mpn": "1N4148W-7-F",
+  "name": "1N4148W switching diode, SOD-123",
+  "description": "Small fast switching diode, one per key in a key matrix",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "value": "1N4148W",
+  "tags": [
+    "key-matrix"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "K",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "A",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "diodeForwardMaxV": 0.715,
+    "diodeForwardAtMa": 1,
+    "diodeReverseMaxV": 100,
+    "diodeForwardMaxMa": 300,
+    "diodeCapacitanceMaxPf": 2
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 3.85,
+      "h": 1.7,
+      "z": 1.35
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 4.7,
+      "h": 2.3
+    }
+  },
+  "kicad": {
+    "symbol": "Device:D",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "custom": false
+  },
+  "assembly": "smd",
+  "pricing": [
+    {
+      "supplier": "LCSC",
+      "sku": "C83528",
+      "currency": "USD",
+      "unitPrice": 0.029,
+      "quantity": 20,
+      "url": "https://www.lcsc.com/product-detail/C83528.html",
+      "observedAt": "2026-12-27",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ds30086",
+      "kind": "datasheet",
+      "title": "BAV16W/1N4148W Surface-mount fast switching diode, DS30086",
+      "publisher": "Diodes Incorporated",
+      "url": "https://www.diodes.com/assets/Datasheets/ds30086.pdf",
+      "revision": "Rev. 32-2, October 2026",
+      "retrievedAt": "2026-12-27",
+      "sha256": "f3bdb7a3d28c04d0148c300ddb0307000291dfce3a1deef62b3906383371a3f1",
+      "redistributable": false
+    },
+    {
+      "id": "lcsc-c83528",
+      "kind": "distributor",
+      "title": "DIODES 1N4148W-7-F",
+      "publisher": "LCSC",
+      "url": "https://www.lcsc.com/product-detail/C83528.html",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "9602f17408018c227cae42a66f2cdc6b950eecbedf3596230aac989cb536efdf",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Diode_SMD",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (Debian kicad-footprints 9.0.2-1)",
+      "retrievedAt": "2026-12-27",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (Debian kicad-symbols 9.0.2-1)",
+      "retrievedAt": "2026-12-27",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "ds30086",
+      "locator": "Page 1, Mechanical data",
+      "quote": "Polarity: Cathode Band",
+      "status": "derived",
+      "note": "KiCad numbers the cathode pad 1 and the anode pad 2 in both Device:D and D_SOD-123, and the footprint marks the cathode end"
+    },
+    "electrical.diodeForwardMaxV": {
+      "evidence": "ds30086",
+      "locator": "Page 2, Electrical characteristics, forward voltage at IF = 1.0 mA",
+      "status": "verified"
+    },
+    "electrical.diodeForwardAtMa": {
+      "evidence": "ds30086",
+      "locator": "Page 2, Electrical characteristics, forward voltage at IF = 1.0 mA",
+      "status": "verified"
+    },
+    "electrical.diodeReverseMaxV": {
+      "evidence": "ds30086",
+      "locator": "Page 2, Maximum ratings, DC blocking voltage 100 V",
+      "status": "verified"
+    },
+    "electrical.diodeForwardMaxMa": {
+      "evidence": "ds30086",
+      "locator": "Page 2, Maximum ratings, forward continuous current 300 mA",
+      "status": "verified"
+    },
+    "electrical.diodeCapacitanceMaxPf": {
+      "evidence": "ds30086",
+      "locator": "Page 2, total capacitance at VR = 0, f = 1.0 MHz",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "ds30086",
+      "locator": "Page 4, SOD123 outline: He max 3.85, D max 1.70, A max 1.35 mm",
+      "status": "verified",
+      "note": "Largest size over the leads"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "D_SOD-123, F.CrtYd",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Diode_SMD:D_SOD-123",
+      "status": "verified",
+      "note": "Pad numbers and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:D",
+      "status": "verified"
+    }
+  },
+  "notes": [
+    "LCSC sells this part from 20 pieces.",
+    "Reviewed on 2026-12-27 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

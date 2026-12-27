@@ -42,7 +42,12 @@ export function costModel(d: Pick<Design, "components" | "accessories" | "parts"
   lines.push({ id: "pcb", label: "Bare circuit board", category: "pcb", unitUsd: cents((RATES.pcbSetupUsd + boards * area * RATES.pcbPerCm2Usd) / boards), formula: `(${rupees(RATES.pcbSetupUsd)} setup + ${boards} boards × ${area.toFixed(1)} cm² × ${rupees(RATES.pcbPerCm2Usd)}) ÷ ${boards}; planning formula` });
   const w = d.board.widthMm / 10 + 1, h = d.board.heightMm / 10 + 1, z = 2.2, t = d.mechanical.wallMm / 10;
   const cm3 = (2 * w * h + 2 * (w + h) * z) * t * RATES.shellThicknessFactor;
-  lines.push({ id: "enclosure", label: "Printed enclosure material", category: "enclosure", unitUsd: cents(RATES.plasticSetupUsd + cm3 * RATES.plasticUsdPerCm3), formula: `${rupees(RATES.plasticSetupUsd)} + ${cm3.toFixed(0)} cm³ × ${rupees(RATES.plasticUsdPerCm3)}; planning formula, own printer, no labour` });
+  lines.push({ id: "enclosure", label: "Printed enclosure material", category: "enclosure", unitUsd: cents(RATES.plasticSetupUsd + cm3 * RATES.plasticUsdPerCm3), formula: `${rupees(RATES.plasticSetupUsd)} + ${cm3.toFixed(0)} cm³ × ${rupees(RATES.plasticUsdPerCm3)}; planning formula, ${d.mechanical.keyPlate && !d.mechanical.process.id.startsWith("fdm") ? "own printer rate; a print service sets its own price, which is higher" : "own printer, no labour"}` });
+  const plate = d.mechanical.keyPlate;
+  if (plate) {
+    const v = (plate.w * plate.h * plate.thicknessMm) / 1000;
+    lines.push({ id: "key-plate", label: "Printed key plate material", category: "enclosure", unitUsd: cents(v * RATES.plasticUsdPerCm3), formula: `${v.toFixed(0)} cm³ × ${rupees(RATES.plasticUsdPerCm3)}, openings not subtracted; planning formula` });
+  }
   return { model: { id: "mw-planning@1", basis: "estimate", lines, unitUsd: cents(lines.reduce((s, l) => s + l.unitUsd, 0)) }, unpriced };
 }
 

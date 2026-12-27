@@ -1,3 +1,4 @@
+import { isKeyboard } from "./keyboard.ts";
 import type { Design, EvidenceRecord, GateView, NodeKind, ReleaseLevel, Requirement } from "@matterwright/ir";
 
 /** Check IDs that must pass before a design counts as design-checked. Derived from the IR alone. */
@@ -21,6 +22,13 @@ export function mandatoryChecks(d: Design): { checkId: string; node: NodeKind; t
     ...(d.firmware.i2c ? c("sim.electrical", ["sim.i2c_rise", "I2C rise time"]) : []),
     ...(cat("led") ? c("sim.electrical", ["sim.led_current", "Light current"]) : []),
     ...(cat("switch") ? c("sim.electrical", ["sim.button_settle", "Button settling"]) : []),
+    ...(isKeyboard(d) ? [
+      ...c("verify.electrical", ["elec.matrix", "Key matrix"]),
+      ...c("sim.electrical", ["sim.matrix_scan", "Key matrix scan"]),
+      ...c("verify.firmware", ["fw.matrix", "Many keys at once and layers"]),
+      ...c("verify.geometry", ["mech.key_plate", "Switches fit the key plate"], ["mech.key_support", "Keys are held up"]),
+      ...c("verify.consistency", ["x.key_spacing", "Key spacing"]),
+    ] : []),
     ...c("verify.consistency", ["x.netlist", "Schematic matches the design"], ["x.placement", "Placement file is complete"], ["x.firmware_config", "Firmware configuration is complete"], ["x.enclosure", "Enclosure model is complete"]),
   ];
 }

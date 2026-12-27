@@ -4,15 +4,17 @@
  * generated from, so it cannot serve as the reference.
  */
 import type { Design } from "@matterwright/ir";
+import type { MatrixKey } from "../../../packages/emulator/src/index.ts";
 
-export type WireKind = "button" | "encoder_a" | "encoder_b" | "encoder_switch" | "i2c_sda" | "i2c_scl" | "led";
+export type WireKind = "button" | "encoder_a" | "encoder_b" | "encoder_switch" | "i2c_sda" | "i2c_scl" | "led" | "matrix";
 export interface Wire { gpio: number; net: string; kind: WireKind; ref: string; role: string }
-export interface Wiring { controller: string; wires: Wire[]; problems: { message: string; refs: string[] }[] }
+/** `keys` are the switches between two controller pins. "col" is the line at the switch, "row" the line at its diode, both named by net. */
+export interface Wiring { controller: string; wires: Wire[]; keys: MatrixKey[]; problems: { message: string; refs: string[] }[] }
 
 const isGround = (name: string) => /^(GND|AGND|VSS|0V)$/i.test(name);
 
 export function readWiring(d: Design): Wiring {
-  const wires: Wire[] = [], problems: Wiring["problems"] = [];
+  const wires: Wire[] = [], keys: MatrixKey[] = [], problems: Wiring["problems"] = [];
   const partOf = new Map(d.components.map((c) => [c.ref, d.parts[c.partId]]));
   const netOf = new Map<string, Design["nets"][number]>();
   for (const n of d.nets) for (const p of n.pins) netOf.set(`${p.ref}.${p.pin}`, n);
@@ -22,8 +24,31 @@ export function readWiring(d: Design): Wiring {
   const powered = (ref: string, pin: string) => netAt(ref, pin)?.class === "power";
 
   const controllers = d.components.filter((c) => pinsOf(c.ref).some((p) => p.gpio !== undefined));
-  if (controllers.length !== 1) return { controller: "", wires, problems: [{ message: `The design has ${controllers.length} controllers with GPIO pins, expected one`, refs: controllers.map((c) => c.ref) }] };
+  if (controllers.length !== 1) return { controller: "", wires, keys, problems: [{ message: `The design has ${controllers.length} controllers with GPIO pins, expected one`, refs: controllers.map((c) => c.ref) }] };
   const u = controllers[0]!.ref;
+
+  // Switches that connect two controller pins instead of a pin and ground.
+  const onController = (n: Design["nets"][number] | undefined) => !!n && n.class !== "power" && n.class !== "ground" && n.pins.some((p) => p.ref === u && pinsOf(u).some((x) => x.number === p.pin && x.gpio !== undefined));
+  const matrixNets = new Map<string, string>(); // net -> one of its switches
+  for (const c of d.components) {
+    if (partOf.get(c.ref)?.category !== "switch" || pinsOf(c.ref).some((p) => grounded(c.ref, p.number))) continue;
+    const sides = pinsOf(c.ref).map((p) => netAt(c.ref, p.number)), near = sides.filter(onController), inner = sides.find((n) => n && !onController(n));
+    if (near.length === 2) {
+      problems.push({ message: `${c.ref} has no diode, so pressing several keys can look like other keys`, refs: [c.ref] });
+      for (const n of near) matrixNets.set(n!.name, c.ref);
+      keys.push({ ref: c.ref, col: near[0]!.name, row: near[1]!.name, diode: "none" });
+      continue;
+    }
+    const ends = inner?.pins.filter((p) => partOf.get(p.ref)?.category === "diode") ?? [];
+    if (near.length !== 1 || ends.length !== 1) continue; // reported below as a switch that leads nowhere
+    const end = ends[0]!, all = pinsOf(end.ref), far = all.filter((p) => p.number !== end.pin).map((p) => netAt(end.ref, p.number)).find(onController);
+    const name = all.find((p) => p.number === end.pin)?.name.toUpperCase();
+    if (!far || (name !== "A" && name !== "K")) continue;
+    if (inner!.pins.length !== 2) problems.push({ message: `${inner!.name} joins more than ${c.ref} and its diode`, refs: [c.ref] });
+    keys.push({ ref: c.ref, col: near[0]!.name, row: far.name, diode: name === "A" ? "col2row" : "row2col" });
+    matrixNets.set(near[0]!.name, c.ref).set(far.name, c.ref);
+  }
+  const isKey = new Set(keys.map((k) => k.ref));
 
   for (const pin of pinsOf(u)) {
     const net = pin.gpio === undefined ? undefined : netAt(u, pin.number);
@@ -35,6 +60,7 @@ export function readWiring(d: Design): Wiring {
     const gpio = pin.gpio, add = (kind: WireKind, ref: string, role: string) => {
       if (!wires.some((w) => w.gpio === gpio && w.role === role)) wires.push({ gpio, net: net.name, kind, ref, role });
     };
+    if (matrixNets.has(net.name)) add("matrix", matrixNets.get(net.name)!, net.name);
     for (const end of net.pins) {
       if (end.ref === u) {
         if (end.pin !== pin.number) problems.push({ message: `Net ${net.name} joins two controller pins`, refs: [u] });
@@ -44,6 +70,7 @@ export function readWiring(d: Design): Wiring {
       const others = all.filter((p) => p.number !== end.pin);
       switch (part?.category) {
         case "switch":
+          if (isKey.has(end.ref)) break;
           add("button", end.ref, end.ref);
           if (!others.some((p) => grounded(end.ref, p.number))) problems.push({ message: `${end.ref} does not connect to ground when pressed`, refs: [end.ref] });
           break;
@@ -80,5 +107,5 @@ export function readWiring(d: Design): Wiring {
       }
     }
   }
-  return { controller: u, wires, problems };
+  return { controller: u, wires, keys, problems };
 }

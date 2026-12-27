@@ -6,6 +6,7 @@ export * from "./repair.ts";
 export * from "./metrics.ts";
 export * from "./cost.ts";
 export * from "./layout.ts";
+export * from "./keyboard.ts";
 export * from "./geometry.ts";
 export * from "./pins.ts";
 export * from "./profiles.ts";
