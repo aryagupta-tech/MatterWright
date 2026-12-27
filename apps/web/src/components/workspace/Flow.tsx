@@ -14,7 +14,6 @@ import s from "./Flow.module.css";
 /** Everything before the first build, on one page that grows as the brief becomes a design. */
 export function Flow({ project: p }: { project: ProjectView }) {
   const busy = p.stage === "compiling";
-  const answered = p.questions.length > 0 && p.stage !== "clarifying";
   return (
     <div className={s.flow}>
       <Words p={p} />
@@ -22,7 +21,7 @@ export function Flow({ project: p }: { project: ProjectView }) {
       {p.stage === "rejected" && <Rejected p={p} />}
       {p.stage === "error" && <Stopped p={p} />}
       {p.stage === "clarifying" && <Questions p={p} />}
-      {answered && !busy && p.stage !== "rejected" && <section className={s.part}><h2>Your answers</h2><dl className={s.answers}>{p.questions.map((q) => <div key={q.id}><dt>{q.question}</dt><dd>{answerText(q)}</dd></div>)}</dl></section>}
+      {p.spec && p.stage !== "rejected" && !busy && <Heed p={p} />}
       {p.stage === "choosing" && <Candidates p={p} />}
       {p.spec && p.stage !== "rejected" && !busy && <Spec p={p} />}
       {p.stage === "designing" && !p.headRevisionId && <Working text="Setting up the design" />}
@@ -31,15 +30,18 @@ export function Flow({ project: p }: { project: ProjectView }) {
 }
 const answerText = (q: Question) => q.options.find((o) => o.value === q.answer)?.label ?? q.answer ?? "Skipped";
 
+const foreign = (p: ProjectView) => !!p.intent.english && p.intent.english !== p.intent.text;
+/** The exact phrases that became requirements, to underline. */
+const quotesOf = (p: ProjectView) => (p.spec?.requirements ?? []).flatMap((r) => (r.source.type === "user" ? [r.source.quote] : []));
+
 function Words({ p }: { p: ProjectView }) {
-  const foreign = p.intent.english && p.intent.english !== p.intent.text;
-  // Underline the exact phrases that became requirements.
-  const quotes = useMemo(() => (p.spec?.requirements ?? []).flatMap((r) => (r.source.type === "user" ? [r.source.quote] : [])), [p.spec]);
+  const quotes = useMemo(() => quotesOf(p), [p]);
+  // While choosing, the designs matter most, so a long brief is cut short here and kept whole in the details.
   return (
-    <section className={s.words} aria-labelledby="w">
+    <section className={`${s.words} ${p.stage === "choosing" ? s.brief : ""}`} aria-labelledby="w">
       <h2 id="w">{p.intent.channel === "voice" ? "What you said" : "What you asked for"}</h2>
       <blockquote lang={htmlLang(p.intent.language)}><Marked text={p.intent.text} quotes={quotes} /></blockquote>
-      {foreign && <p className="muted">From {languageName(p.intent.language)}: <Marked text={p.intent.english} quotes={quotes} /></p>}
+      {foreign(p) && <p className="muted">From {languageName(p.intent.language)}: <Marked text={p.intent.english} quotes={quotes} /></p>}
     </section>
   );
 }
@@ -99,31 +101,59 @@ export function RequirementSource({ r }: { r: Requirement }) {
 }
 const PRIORITY = { must: "Must have", should: "Should have", could: "Nice to have" } as const;
 
-function Spec({ p }: { p: ProjectView }) {
-  const spec = p.spec!;
+/** What the person has to know before choosing. Never folded away. */
+function Heed({ p }: { p: ProjectView }) {
+  const { conflicts, unsupported } = p.spec!;
+  if (!conflicts.length && !unsupported.length) return null;
   return (
-    <section className={s.part} aria-labelledby="s">
-      <h2 id="s">What it has to do</h2>
-      <div className={s.spec} role="table" aria-label="Specification">
-        <div role="row" className={s.specHead}><span role="columnheader">Requirement</span><span role="columnheader">Where it came from</span><span role="columnheader">How it will be checked</span></div>
-        {spec.requirements.map((r) => (
-          <div role="row" key={r.id}>
-            <div role="cell"><p>{r.statement}</p>{r.priority !== "must" && <p className="muted small">{PRIORITY[r.priority]}</p>}</div>
-            <div role="cell"><RequirementSource r={r} /></div>
-            <div role="cell" className="small">{howChecked(r)}</div>
-          </div>
-        ))}
-      </div>
-      {spec.assumptions.length > 0 && <div className={s.assume}><h3>Also assumed</h3><ul>{spec.assumptions.map((a) => <li key={a}>{a}</li>)}</ul><p className="muted small">If one of these is wrong, say so in the conversation after you choose a design.</p></div>}
-      {spec.conflicts.map((c) => <Notice key={c.message} tone="mark"><p>{c.message}</p></Notice>)}
-      {spec.unsupported.map((u) => <Notice key={u.message}><p><strong>Left out:</strong> {u.message}</p>{u.alternative && <p>{u.alternative}</p>}</Notice>)}
-    </section>
+    <div className="stack">
+      {conflicts.map((c) => <Notice key={c.message} tone="mark"><p>{c.message}</p></Notice>)}
+      {unsupported.map((u) => <Notice key={u.message}><p><strong>Left out:</strong> {u.message}</p>{u.alternative && <p>{u.alternative}</p>}</Notice>)}
+    </div>
   );
 }
 
-const CARD = { w: 85.6, d: 54 }; // ISO/IEC 7810 ID-1, the size of a bank card
+function Spec({ p }: { p: ProjectView }) {
+  const spec = p.spec!, excluded = spec.excluded ?? [], quotes = quotesOf(p);
+  return (
+    <details className={s.more}>
+      <summary>How we read your request{" "}<span className="muted small">{[plural(spec.requirements.length, "requirement"), ...(spec.assumptions.length ? [plural(spec.assumptions.length, "assumption")] : [])].join(", ")}</span></summary>
+      <div className={s.moreBody}>
+        {p.stage === "choosing" && <section><h3>Your words</h3><p lang={htmlLang(p.intent.language)}><Marked text={p.intent.text} quotes={quotes} /></p>{foreign(p) && <p className="muted"><Marked text={p.intent.english} quotes={quotes} /></p>}</section>}
+        {p.questions.length > 0 && <section><h3>Your answers</h3><dl className={s.answers}>{p.questions.map((q) => <div key={q.id}><dt>{q.question}</dt><dd>{answerText(q)}</dd></div>)}</dl></section>}
+        {spec.assumptions.length > 0 && <section className={s.assume}><h3>What we assumed</h3><ul>{spec.assumptions.map((a) => <li key={a}>{a}</li>)}</ul><p className="muted small">If one is wrong, say so in the conversation after you choose a design.</p></section>}
+        {spec.requirements.length > 0 && <section>
+          <h3>What it has to do</h3>
+          <div className={s.spec} role="table" aria-label="Specification">
+            <div role="row" className={s.specHead}><span role="columnheader">Requirement</span><span role="columnheader">Where it came from</span><span role="columnheader">How it will be checked</span></div>
+            {spec.requirements.map((r) => (
+              <div role="row" key={r.id}>
+                <div role="cell"><p>{r.statement}</p>{r.priority !== "must" && <p className="muted small">{PRIORITY[r.priority]}</p>}</div>
+                <div role="cell"><RequirementSource r={r} /></div>
+                <div role="cell" className="small">{howChecked(r)}</div>
+              </div>
+            ))}
+          </div>
+        </section>}
+        {excluded.length > 0 && <section><h3>Parts we did not use</h3><ul className={`${s.excluded} muted small`}>{excluded.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+      </div>
+    </details>
+  );
+}
 
-/** All options at one scale, standing on one line, next to something everyone has held. */
+/** The card prints price and size as numbers, so these are not repeated in words. */
+const PRINTED = /cheapest|costs more|desk space|footprint/i;
+const PRICE_GAP = /cost leaves out|no listed price/i;
+
+/** At most two lines that set one design apart: what it is for, or a strength, then a drawback. The rest is under Details. */
+function differences(c: CandidateView, all: CandidateView[]): { sign: "+" | "−"; text: string }[] {
+  const shared = (t: string) => all.filter((o) => o.tradeoffs.good.includes(t) || o.tradeoffs.bad.includes(t)).length;
+  const rare = (list: string[]) => list.filter((t) => !PRINTED.test(t) && !PRICE_GAP.test(t) && (all.length < 2 || shared(t) < all.length)).reverse().sort((a, b) => shared(a) - shared(b));
+  const good = [...(c.recommended ? [] : [c.tagline]), ...rare(c.tradeoffs.good)].map((text) => ({ sign: "+" as const, text }));
+  const bad = rare(c.tradeoffs.bad).map((text) => ({ sign: "−" as const, text }));
+  return [...good.slice(0, bad.length ? 1 : 2), ...bad].slice(0, 2);
+}
+
 function Candidates({ p }: { p: ProjectView }) {
   const router = useRouter();
   const pick = useAction(async (id: string) => {
@@ -133,56 +163,60 @@ function Candidates({ p }: { p: ProjectView }) {
     router.replace(`/p/${p.id}`);
   });
   const [choosing, setChoosing] = useState<string | null>(null);
-  const list = p.candidates, real = list.filter((c) => c.metrics.widthMm > 0);
-  const maxW = Math.max(CARD.w, ...real.map((c) => c.metrics.widthMm)), maxD = Math.max(CARD.d, ...real.map((c) => c.metrics.depthMm)), maxH = Math.max(20, ...real.map((c) => c.metrics.heightMm));
   const can = canEdit(p.role);
-  const feasible = list.filter((c) => c.feasible).length;
+  const fits = p.candidates.filter((c) => c.feasible), ruledOut = p.candidates.filter((c) => !c.feasible);
+  const card = (c: CandidateView) => <Card key={c.id} c={c} fits={fits} drawn={p.candidates} disabled={!can || pick.busy} starting={pick.busy && choosing === c.id} choose={() => { setChoosing(c.id); void pick.run(c.id); }} />;
   return (
     <section className={`${s.part} ${s.candidates}`} aria-labelledby="c">
-      <div className={s.candHead}><h2 id="c">{feasible > 1 ? "Choose a design" : feasible === 1 ? "One design fits" : "Nothing fits all your limits yet"}</h2><p className="muted small">Drawn to the same scale. The dashed outline is a bank card.</p></div>
+      <div className={s.candHead}><h2 id="c">{fits.length > 1 ? "Choose a design" : fits.length === 1 ? "One design fits" : "Nothing fits all your limits yet"}</h2><p className="muted small">Estimated price for one device.</p></div>
       <Trouble error={pick.error} />
-      <ul className={s.cands} style={{ "--n": list.length } as React.CSSProperties}>
-        {list.map((c) => (
-          <li key={c.id} className={c.feasible ? "" : s.out}>
-            {c.metrics.widthMm > 0 ? <Silhouette c={c} max={[maxW, maxD, maxH]} /> : <div className={s.noShape}>No shape to show</div>}
-            <div className={s.candText}>
-              <div className="row between"><h3>{c.name}</h3>{c.recommended && <span className="tag tag-mark">Best match</span>}</div>
-              <p className="small muted">{c.tagline}</p>
-              {c.metrics.unitCostUsd > 0 && <p className={s.price}><strong>{rupees(c.metrics.unitCostUsd)}</strong> <span className="small muted">for one, estimated</span></p>}
-              {c.feasible ? (
-                <ul className={s.trade}>{c.tradeoffs.good.map((t) => <li key={t} data-sign="+">{t}</li>)}{c.tradeoffs.bad.map((t) => <li key={t} data-sign="−">{t}</li>)}</ul>
-              ) : <div className={s.why}><p><strong>Why it is ruled out</strong></p>{c.problems.map((x) => <p key={x} className="small">{x}</p>)}</div>}
-              <p className="small muted dim">{c.parts.map((x) => `${x.quantity > 1 ? `${x.quantity} × ` : ""}${x.name}`).join(", ")}</p>
-            </div>
-            <div className={s.pick}>
-              {c.feasible && <button type="button" className={`btn ${c.recommended ? "btn-main" : ""}`} disabled={!can || pick.busy} onClick={() => { setChoosing(c.id); void pick.run(c.id); }}>{pick.busy && choosing === c.id ? <><Spinner /> Starting</> : <>Build this<span className="sr">: {c.name}</span></>}</button>}
-            </div>
-          </li>
-        ))}
-      </ul>
       {!can && <p className="muted small">Only the owner or an engineer can choose.</p>}
-      {(p.spec?.excluded?.length ?? 0) > 0 && <details className="small"><summary>Parts we did not use</summary><ul className="stack" style={{ gap: 6, paddingTop: 8 }}>{p.spec!.excluded!.map((x) => <li key={x} className="muted">{x}</li>)}</ul></details>}
+      <ul className={s.cands} style={{ "--n": Math.max(2, fits.length || ruledOut.length) } as React.CSSProperties}>{(fits.length ? fits : ruledOut).map(card)}</ul>
+      {fits.length > 0 && ruledOut.length > 0 && <details className={s.more}><summary>{plural(ruledOut.length, "design")} ruled out</summary><ul className={`${s.cands} ${s.moreBody}`} style={{ "--n": Math.max(2, ruledOut.length) } as React.CSSProperties}>{ruledOut.map(card)}</ul></details>}
+      {!fits.length && <p><a className="btn" href="/">Change the brief</a></p>}
     </section>
   );
 }
 
-function Silhouette({ c, max: [mw, md, mh] }: { c: CandidateView; max: [number, number, number] }) {
-  const { widthMm: w, depthMm: d, heightMm: h } = c.metrics, pad = 14, W = mw + pad * 2 + 8, gap = 16, H = md + gap + mh + pad + 18;
-  const x = (W - w) / 2 + 4, y = 4 + md - d, floor = 4 + md + gap + mh;
-  const arrow = (x1: number, x2: number, yy: number) => `M${x1} ${yy - 2.5}v5M${x2} ${yy - 2.5}v5M${x1} ${yy}H${x2}M${x1 + 3} ${yy - 1.6}L${x1} ${yy}l3 1.6M${x2 - 3} ${yy - 1.6}L${x2} ${yy}l-3 1.6`;
-  const up = (yy1: number, yy2: number, xx: number) => `M${xx - 2.5} ${yy1}h5M${xx - 2.5} ${yy2}h5M${xx} ${yy1}V${yy2}`;
+function Card({ c, fits, drawn, disabled, starting, choose }: { c: CandidateView; fits: CandidateView[]; drawn: CandidateView[]; disabled: boolean; starting: boolean; choose: () => void }) {
+  const m = c.metrics, gap = c.tradeoffs.bad.find((t) => PRICE_GAP.test(t));
+  const all = [...c.tradeoffs.good.map((t) => ["+", t] as const), ...c.tradeoffs.bad.map((t) => ["−", t] as const)];
   return (
-    <svg className={s.sil} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${mm(w)} by ${mm(d)} millimetres on the desk, ${mm(h)} millimetres high`}>
-      <rect className={s.silBody} x={x} y={y} width={w} height={d} rx="6" />
-      <rect className={s.silCard} x={(W - CARD.w) / 2 + 4} y={4 + md - CARD.d} width={CARD.w} height={CARD.d} rx="3.2" />
-      <path className={s.silDim} d={up(y, 4 + md, x - 6)} />
-      <text x={x - 8.5} y={y + d / 2} transform={`rotate(-90 ${x - 8.5} ${y + d / 2})`} textAnchor="middle">{mm(d)}</text>
-      <rect className={s.silBody} x={x} y={floor - h} width={w} height={h} rx="3" />
-      <path className={s.silFloor} d={`M0 ${floor}H${W}`} />
-      <path className={s.silDim} d={up(floor - h, floor, x - 6)} />
-      <text x={x - 8.5} y={floor - h / 2} transform={`rotate(-90 ${x - 8.5} ${floor - h / 2})`} textAnchor="middle">{mm(h)}</text>
-      <path className={s.silDim} d={arrow(x, x + w, floor + 7)} />
-      <text x={x + w / 2} y={floor + 16} textAnchor="middle">{mm(w)} mm</text>
+    <li className={c.feasible ? "" : s.out}>
+      {m.widthMm > 0 && <Picture c={c} drawn={drawn} />}
+      <div className={s.candText}>
+        <div className="row between"><h3>{c.name}</h3>{c.recommended && <span className="tag tag-mark">Best match</span>}</div>
+        {m.unitCostUsd > 0 && <p className={s.price}><strong>{rupees(m.unitCostUsd)}</strong> <span className="small muted">{[m.widthMm, m.depthMm, m.heightMm].map((v) => Math.round(v)).join(" × ")} mm</span></p>}
+        {gap && <p className="small">{gap}</p>}
+        {c.feasible
+          ? <ul className={s.trade}>{differences(c, fits).map((d) => <li key={d.text} data-sign={d.sign}>{d.text}</li>)}</ul>
+          : <div className={s.why}><p><strong>Why it is ruled out</strong></p>{c.problems.map((x) => <p key={x} className="small">{x}</p>)}</div>}
+      </div>
+      {c.feasible && <button type="button" className={`btn ${c.recommended ? "btn-main" : ""}`} disabled={disabled} onClick={choose}>{starting ? <><Spinner /> Starting</> : <>Build this<span className="sr">: {c.name}</span></>}</button>}
+      {c.parts.length > 0 && <details className={s.inside}><summary>Details<span className="sr"> of {c.name}</span></summary><div>
+        <ul className={s.trade}>{all.map(([sign, t]) => <li key={t} data-sign={sign}>{t}</li>)}</ul>
+        <p>{[m.widthMm, m.depthMm, m.heightMm].map(mm).join(" × ")} mm</p>
+        <ul className="muted">{c.parts.map((x) => <li key={x.partId}>{x.quantity} × {x.name}</li>)}</ul>
+      </div></details>}
+    </li>
+  );
+}
+
+/** The planned device from above, drawn from the positions and colours in the design. All cards share one scale. */
+function Picture({ c, drawn }: { c: CandidateView; drawn: CandidateView[] }) {
+  const { widthMm: w, depthMm: d, heightMm: h } = c.metrics, f = c.face;
+  const W = Math.max(...drawn.map((x) => x.metrics.widthMm)), D = Math.max(...drawn.map((x) => x.metrics.depthMm));
+  const kinds = f?.controls.map((k) => k.kind) ?? [], count = [...new Set(kinds)].map((k) => plural(kinds.filter((x) => x === k).length, k));
+  return (
+    <svg className={s.pic} viewBox={`${-W / 2 - 6} ${-D / 2 - 4} ${W + 12} ${D + 14}`} role="img" aria-label={[`Case ${mm(w)} by ${mm(d)} millimetres, ${mm(h)} high`, ...count].join(", ")}>
+      <rect className={s.shade} x={-w / 2 + 1} y={-d / 2 + 3} width={w - 2} height={d} rx={f?.radius ?? 6} />
+      <rect className={s.case} x={-w / 2} y={-d / 2} width={w} height={d} rx={f?.radius ?? 6} style={f && { fill: f.body }} />
+      {f?.controls.map((k, i) => {
+        const box = { x: k.x - k.w / 2, y: k.y - k.h / 2, width: k.w, height: k.h };
+        if (k.kind === "screen") return <rect key={i} {...box} rx="1" className={s.screen} />;
+        if (k.kind === "key") return <g key={i}><rect {...box} rx="2.5" fill={f.accent} className={s.rim} /><rect className={s.top} x={k.x - k.w / 2 + 2.6} y={k.y - k.h / 2 + 1.8} width={k.w - 5.2} height={k.h - 5.2} rx="2" /></g>;
+        return <g key={i}><circle cx={k.x} cy={k.y} r={k.w / 2} fill={k.kind === "light" ? "#ffd21f" : f.accent} className={s.rim} />{k.kind === "knob" && <><circle className={s.top} cx={k.x} cy={k.y} r={k.w / 2 - 1.6} /><path className={s.mark} d={`M${k.x} ${k.y - k.w / 2 + 2.6}v4`} /></>}</g>;
+      })}
     </svg>
   );
 }
@@ -190,16 +224,19 @@ function Silhouette({ c, max: [mw, md, mh] }: { c: CandidateView; max: [number, 
 function Rejected({ p }: { p: ProjectView }) {
   const router = useRouter();
   const alternatives = (p.spec?.unsupported ?? []).filter((u) => u.alternative);
+  const reason = p.stageDetail ?? p.spec?.envelope.reasons[0] ?? "";
+  // Only what the reason above has not already said.
+  const more = (p.spec?.unsupported ?? []).filter((u) => !reason.includes(u.message));
   const start = useAction(async (text: string) => { const n = await call((a) => a.createProject({ text, language: "en-IN", channel: "text" })); router.push(`/p/${n.id}`); });
   return (
     <section className={s.part} aria-labelledby="r">
       <h2 id="r">We should not design this one</h2>
       {p.spec?.localDetail && <p className={s.lead} lang={htmlLang(p.intent.language)}>{p.spec.localDetail}</p>}
-      <p className={p.spec?.localDetail ? "muted" : s.lead}>{p.stageDetail ?? p.spec?.envelope.reasons[0]}</p>
-      {p.spec && p.spec.unsupported.length > 0 && <ul className={s.reasons}>{p.spec.unsupported.map((u) => <li key={u.message}>{u.message}</li>)}</ul>}
+      <p className={p.spec?.localDetail ? "muted" : s.lead}>{reason}</p>
+      {more.length > 0 && <ul className={s.reasons}>{more.map((u) => <li key={u.message}>{u.message}</li>)}</ul>}
       {alternatives.length > 0 && <div className={s.alt}><h3>What we can make instead</h3>{alternatives.map((u, i) => <Fragment key={i}><p>{u.alternative}</p><button type="button" className="btn btn-main" disabled={start.busy} onClick={() => void start.run(u.alternative!)}>{start.busy ? <><Spinner /> Starting</> : "Design this instead"}</button></Fragment>)}</div>}
       <Trouble error={start.error} />
-      <p className="small muted"><a href="/">Write a new brief</a> or read <a href="/about">what is supported</a>.</p>
+      <div className="row wrap"><a className={`btn ${alternatives.length ? "" : "btn-main"}`} href="/">Write a new brief</a><a className="btn btn-quiet" href="/about">What we can make</a></div>
     </section>
   );
 }

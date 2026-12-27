@@ -27,6 +27,14 @@ describe("candidates", () => {
     assert.equal(new Set(list.map((c) => JSON.stringify(c.choices))).size, list.length);
     assert.ok(list.every((c) => !c.view.feasible || c.view.metrics.unitCostUsd <= 35));
   });
+  test("each option shows every control inside its own case", () => {
+    for (const { view: v, design: d } of list) {
+      const f = v.face!, n = (k: string) => f.controls.filter((c) => c.kind === k).length;
+      assert.equal(n("button") + n("key"), d!.components.filter((c) => /^SW/.test(c.ref)).length);
+      assert.equal(n("knob"), 1); assert.equal(n("screen"), 1);
+      for (const c of f.controls) assert.ok(Math.abs(c.x) + c.w / 2 <= f.w / 2 && Math.abs(c.y) + c.h / 2 <= f.h / 2, `${v.name} ${c.kind}`);
+    }
+  });
   test("same request, same bytes", () => assert.equal(hashOf(generateCandidates(specFor(BRIEF), intent(BRIEF), catalog).map((c) => c.design)), hashOf(list.map((c) => c.design))));
   test("an impossible budget yields no feasible option and says why", () => {
     const t = "A desk controller with four buttons, a knob and an OLED display under $5.";

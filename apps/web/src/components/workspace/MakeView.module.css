@@ -1,6 +1,7 @@
 .make { max-width: 1180px; margin: 0 auto; padding: 24px 28px 72px; display: grid; gap: 24px; justify-items: start; }
 .make > section, .make > div:not(:first-child) { width: 100%; }
-.files { border-top: 1px solid var(--ink); margin-top: 16px; }
+.all { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 20px; }
+.files { border-top: 1px solid var(--ink); }
 .files > li { display: grid; grid-template-columns: 300px 1fr; gap: 12px 32px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: center; }
 .none { padding: 24px 0; color: var(--ink-2); }
 .lab, .orders { display: grid; grid-template-columns: 1.2fr 1fr; gap: 52px; align-items: start; }
@@ -9,7 +10,7 @@
 .plan > li > :first-child { width: 100%; }
 .steps { list-style: decimal; padding-left: 20px; }
 .safety { font-size: var(--t-sm); font-weight: 500; padding: 2px 8px; background: var(--mark); color: var(--on-mark); }
-.lab > section:last-child, .orders > section { display: grid; gap: 14px; }
+.lab > section:last-child, .orders > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .protos { display: flex; flex-wrap: wrap; gap: 8px; }
 .protos button { display: grid; text-align: left; padding: 9px 13px; border: 1px solid var(--line-2); border-radius: var(--r); background: none; }
 .protos button:hover { border-color: var(--ink); }
@@ -26,9 +27,9 @@
 .ask { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: end; }
 .quotes { border-top: 1px solid var(--ink); }
 .quotes:empty { display: none; }
-.quotes > li { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.quotes > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .quoteHead { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-.total { text-align: right; display: grid; font-variant-numeric: tabular-nums; }
+.total { flex: none; text-align: right; display: grid; font-variant-numeric: tabular-nums; }
 .total strong { font-size: var(--t-xl); font-stretch: 108%; line-height: 1.1; }
 .quotes td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); }
 .events { display: grid; gap: 8px; border-left: 1px solid var(--ink); padding-left: 16px; margin-left: 5px; }

@@ -104,7 +104,7 @@ export function measureValue(v: number, unit: string): string {
 export const MEDIA_LABEL: Record<Extract<Action, { type: "media" }>["usage"], string> = {
   volume_up: "Volume up", volume_down: "Volume down", mute: "Mute sound", play_pause: "Play or pause", next: "Next track", previous: "Previous track", stop: "Stop",
 };
-export const KEY_NAME: Record<string, string> = { ENTER: "Enter", ESC: "Esc", TAB: "Tab", SPACE: "Space", UP: "Up", DOWN: "Down", LEFT: "Left", RIGHT: "Right", BACKSPACE: "Backspace", DELETE: "Delete" };
+export const KEY_NAME: Record<string, string> = { ENTER: "Enter", ESC: "Esc", TAB: "Tab", SPACE: "Space", UP: "Up", DOWN: "Down", LEFT: "Left", RIGHT: "Right", BACKSPACE: "Backspace", DELETE: "Delete", HOME: "Home", END: "End", PAGEUP: "Page up", PAGEDOWN: "Page down", INSERT: "Insert", PRINTSCREEN: "Print screen", CAPS_LOCK: "Caps lock", NUM_LOCK: "Num lock", KP_PLUS: "Pad +", KP_MINUS: "Pad -", KP_MULTIPLY: "Pad *", KP_DIVIDE: "Pad /", KP_DOT: "Pad .", KP_ENTER: "Pad Enter", ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`KP_${i}`, `Pad ${i}`])) };
 export const MOD_LABEL = { ctrl: "Ctrl", shift: "Shift", alt: "Alt", gui: "Cmd / Win" } as const;
 export function actionLabel(a: Action | undefined): string {
   switch (a?.type) {
@@ -112,6 +112,8 @@ export function actionLabel(a: Action | undefined): string {
     case "media": return MEDIA_LABEL[a.usage];
     case "led_toggle": return "Turn a light on or off";
     case "next_page": return "Show the next screen page";
+    case "modifier": return MOD_LABEL[a.mod];
+    case "layer": return a.mode === "hold" ? `Hold for layer ${a.layer}` : `Layer ${a.layer} on or off`;
     default: return "Does nothing";
   }
 }
@@ -137,4 +139,4 @@ export const PROCESS = {
   "sls-pa12": { label: "Laser sintered nylon", note: "Strong, fine grainy surface" },
   "mjf-pa12": { label: "Fused nylon (MJF)", note: "Strong, even grey surface" },
 } as const;
-export const BLOCK_THING: Record<string, string> = { controller: "The small computer that runs everything", button: "A key you press", encoder: "A knob you turn and press", display: "The screen", led: "A light", "env-sensor": "Senses temperature and humidity", "i2c-bus": "Connects the screen and sensors" };
+export const BLOCK_THING: Record<string, string> = { controller: "The small computer that runs everything", button: "A key you press", encoder: "A knob you turn and press", display: "The screen", led: "A light", "env-sensor": "Senses temperature and humidity", "i2c-bus": "Connects the screen and sensors", "key-matrix": "Lets a few controller pins read every key" };

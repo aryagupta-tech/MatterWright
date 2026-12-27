@@ -20,28 +20,32 @@ export function ProposalPanel({ proposal: p }: { proposal: ProposalView }) {
     const d = b - a;
     return <div key={label}><dt>{label}</dt><dd>{f(a)}<span aria-label="becomes" className={s.to} />{Math.abs(d) < 0.005 ? <span className="muted">same</span> : <strong>{f(b)}</strong>} <span className="muted small">{unit}</span></dd></div>;
   };
+  // A beginner reads only what moves; "same" four times over says nothing.
+  const moved = ([a, b]: [number, number]) => engineer || Math.abs(b - a) >= 0.005;
+  const still = [p.deltas.unitCostUsd, p.deltas.widthMm, p.deltas.depthMm, p.deltas.heightMm].every((d) => !moved(d));
   return (
     <section className={s.proposal} aria-label="Proposed change">
       <div className={s.scroll}>
-        <div><h2>{p.summary}</h2>{p.rationale && <p className="muted small">{p.rationale}</p>}</div>
+        <div><h2>{p.summary}</h2>{engineer && p.rationale && <p className="muted small">{p.rationale}</p>}</div>
         {!p.feasible && <Notice tone="fail"><p><strong>This cannot be built.</strong></p>{p.problems.map((x) => <p key={x}>{x}</p>)}</Notice>}
         {p.feasible && p.problems.length > 0 && <Notice tone="mark"><p><strong>Possible, but check this first.</strong></p>{p.problems.map((x) => <p key={x}>{x}</p>)}</Notice>}
 
         {p.feasible && <>
           <Outline p={p} />
-          <dl className={s.deltas}>
-            {delta("Cost", p.deltas.unitCostUsd, rupees, "each")}
-            {delta("Width", p.deltas.widthMm, mm, "mm")}
-            {delta("Depth", p.deltas.depthMm, mm, "mm")}
-            {delta("Height", p.deltas.heightMm, mm, "mm")}
-          </dl>
+          {still && <p>Cost and size stay the same.</p>}
+          {!still && <dl className={s.deltas}>
+            {moved(p.deltas.unitCostUsd) && delta("Cost", p.deltas.unitCostUsd, rupees, "each")}
+            {moved(p.deltas.widthMm) && delta("Width", p.deltas.widthMm, mm, "mm")}
+            {moved(p.deltas.depthMm) && delta("Depth", p.deltas.depthMm, mm, "mm")}
+            {moved(p.deltas.heightMm) && delta("Height", p.deltas.heightMm, mm, "mm")}
+          </dl>}
         </>}
 
         {changes.length > 0 && <div><h3>What changes</h3><ul className={s.diff}>{changes.map((d) => <li key={d.path + d.label}><span>{d.label}{engineer && <code>{d.path}</code>}</span><span><Val v={d.before} /><span aria-label="becomes" className={s.to} /><strong><Val v={d.after} /></strong></span></li>)}</ul></div>}
 
         {p.requirementEffects.length > 0 && <div><h3>What you asked for</h3><ul className={s.effects}>{p.requirementEffects.map((r) => <li key={r.requirementId}><p>{r.statement}</p><p className="small"><span className="muted">{r.before}</span><span aria-label="becomes" className={s.to} /><strong>{r.after}</strong></p></li>)}</ul></div>}
 
-        {p.feasible && <div className={s.impact}><h3>What has to run again</h3>
+        {engineer && p.feasible && <div className={s.impact}><h3>What has to run again</h3>
           <p><span className={s.count}>{p.impact.rebuild.length}</span> {p.impact.rebuild.length ? names(p.impact.rebuild).join(", ") : "Nothing"}</p>
           {p.impact.reuse.length > 0 && <p className="muted"><span className={s.count}>{p.impact.reuse.length}</span> kept as they are: {names(p.impact.reuse).join(", ").toLowerCase()}</p>}
         </div>}

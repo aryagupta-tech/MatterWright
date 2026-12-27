@@ -41,6 +41,8 @@ export interface CandidateView {
   /** 0..1 per objective, higher is better. */
   scores: { cost: number; size: number; simplicity: number; availability: number; total: number };
   parts: { partId: string; name: string; quantity: number }[];
+  /** The planned lid from above, mm from the middle, y towards the user. Missing on options made before this was recorded. */
+  face?: { w: number; h: number; radius: number; body: string; accent: string; controls: { kind: "key" | "button" | "knob" | "screen" | "light"; x: number; y: number; w: number; h: number }[] };
 }
 
 export interface ArtifactView { id: string; name: string; kind: string; mediaType: string; sha256: string; size: number; node: NodeKind; url: string }

@@ -4,7 +4,7 @@ export interface ModelNode { object: THREE.Object3D; ref: string; label: string;
 export interface Model { root: THREE.Object3D; nodes: Map<string, ModelNode>; box: THREE.Box3; shell: THREE.MeshStandardMaterial[] }
 
 const SUFFIX = /_(cap|knob|screen|lens)$/;
-const KNOWN = /^(enclosure_top|enclosure_base|pcb|screw_\d+|[A-Z]+\d+(_(cap|knob|screen|lens))?)$/;
+const KNOWN = /^(enclosure_top|enclosure_base|key_plate|pcb|screw_\d+|[A-Z]+\d+(_(cap|knob|screen|lens))?)$/;
 
 /** Index a scene that follows the assembly.glb contract. Works the same for the CAD export and the browser sketch. */
 export function indexModel(root: THREE.Object3D, unitsPerMetre = 1): Model {

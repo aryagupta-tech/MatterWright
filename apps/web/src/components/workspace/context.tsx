@@ -8,12 +8,14 @@ import { canEdit } from "../../lib/words";
 
 export type View = "product" | "electronics" | "keys" | "try" | "checks" | "cost" | "history" | "make" | "data";
 export type Mode = "creator" | "engineer";
+/** The three parts of the Make view. */
+export type MakeTab = "files" | "test" | "order";
 type Patch = Extract<Operation, { op: "set_mechanical" }>["patch"];
 
 /** Edits to the same thing replace each other, so a slider leaves one operation behind, not fifty. */
 const slot = (o: Operation) => {
   switch (o.op) {
-    case "set_binding": return `${o.op}:${o.ref}:${o.event}`;
+    case "set_binding": return `${o.op}:${o.ref}:${o.event}${o.layer ? `:${o.layer}` : ""}`;
     case "set_label": case "set_led_mode": return `${o.op}:${o.ref}`;
     case "set_requirement_value": return `${o.op}:${o.requirementId}`;
     case "swap_part": return `${o.op}:${o.fromPartId}`;
@@ -40,12 +42,14 @@ interface Ctx {
   preview: (ops?: Operation[]) => Promise<void>; apply: () => Promise<void>; discard: () => Promise<void>;
   busy: "preview" | "apply" | "discard" | null; error: Error | null; clearError: () => void;
   openRevision: (id: string | null) => void;
+  makeTab: MakeTab; setMakeTab: (t: MakeTab) => void;
 }
 const C = createContext<Ctx | null>(null);
 export const useWorkspace = () => { const c = useContext(C); if (!c) throw new Error("useWorkspace outside its provider"); return c; };
 
 export function WorkspaceProvider({ project, revision, mode, view, go, openRevision, children }: { project: ProjectView; revision: RevisionView; mode: Mode; view: View; go: (v: View) => void; openRevision: (id: string | null) => void; children: ReactNode }) {
   const [selected, select] = useState<string | null>(null);
+  const [makeTab, setMakeTab] = useState<MakeTab>("files");
   const [draft, setDraft] = useState<Operation[]>([]);
   const [proposal, setProposal] = useState<ProposalView | null>(null);
   const design = revision.design;
@@ -73,6 +77,8 @@ export function WorkspaceProvider({ project, revision, mode, view, go, openRevis
     setDraft([]); setProposal(null);
     openRevision(null);
     await mutate(["project", project.id]);
+    // The key editor has nothing to say about a build, so a beginner goes back to where it is shown.
+    if (mode === "creator" && view === "keys") go("product");
   });
   const discarding = useAction(async () => {
     const p = proposal;
@@ -89,7 +95,7 @@ export function WorkspaceProvider({ project, revision, mode, view, go, openRevis
     project, revision, design, shown, shapeEdited, isHead, editable: !readOnlyReason, readOnlyReason, mode, view, go, selected, select, draft, edit, editCase, clearDraft: () => setDraft([]), proposal, setProposal,
     preview: async (ops) => { await previewing.run(ops); }, apply: async () => { await applying.run(); }, discard: async () => { await discarding.run(); },
     busy: previewing.busy ? "preview" : applying.busy ? "apply" : discarding.busy ? "discard" : null,
-    error: previewing.error ?? applying.error ?? discarding.error, clearError: () => { previewing.clear(); applying.clear(); discarding.clear(); }, openRevision,
+    error: previewing.error ?? applying.error ?? discarding.error, clearError: () => { previewing.clear(); applying.clear(); discarding.clear(); }, openRevision, makeTab, setMakeTab,
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
