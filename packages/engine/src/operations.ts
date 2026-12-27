@@ -52,6 +52,11 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
       inp.choices[key] = to.id;
       break;
     }
+    case "set_panel": inp.panel = op.panel ?? undefined; break;
+    case "set_decal":
+      if (op.decal) inp.mechanical.decal = op.decal;
+      else delete inp.mechanical.decal;
+      break;
     case "set_layout": inp.choices.layout = op.style; break;
     case "set_mechanical": inp.mechanical = { ...inp.mechanical, ...op.patch }; break;
     case "set_binding": {
@@ -157,6 +162,21 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
   const role = (d: Design, block: string) => { const c = d.components.find((x) => x.block === block); return c ? d.parts[c.partId]!.name : "none"; };
   for (const [id, label] of [["controller", "Controller"], ["buttons", "Switch part"], ["encoders", "Knob part"], ["display", "Display part"], ["climate", "Sensor part"], ["lights", "Light part"]] as const) if (count(a, id) && count(b, id)) put(`components.${id}`, label, role(a, id), role(b, id));
   put("board.size", "Circuit board", `${a.board.widthMm} × ${a.board.heightMm} mm`, `${b.board.widthMm} × ${b.board.heightMm} mm`);
+  if (a.board.panel || b.board.panel) {
+    const xy = (p: { x: number; y: number }) => `${p.x}, ${p.y}`;
+    for (const next of b.board.placements) {
+      const old = a.board.placements.find((p) => p.ref === next.ref);
+      if (old) put(`board.placements.${next.ref}`, `${next.ref} position (mm)`, xy(old), xy(next));
+    }
+    put("board.panel", "Placement", a.board.panel ? "Custom" : "Automatic", b.board.panel ? "Custom" : "Automatic");
+  }
+  const print = (d: Design) => {
+    const v = d.mechanical.decal;
+    return v ? `${v.ink}, ${v.widthMm} × ${v.heightMm} mm at ${v.x}, ${v.y}` : "None";
+  };
+  put("mechanical.decal", "Lid print", print(a), print(b));
+  if (print(a) === print(b) && JSON.stringify(a.mechanical.decal?.rows) !== JSON.stringify(b.mechanical.decal?.rows))
+    put("mechanical.decal.art", "Artwork", "Original", "New");
   put("board.layoutStyle", "Layout", a.board.layoutStyle, b.board.layoutStyle);
   const m = { style: "Case shape", wallMm: "Wall thickness (mm)", cornerRadiusMm: "Corner radius (mm)", tiltDeg: "Tilt (degrees)", openingClearanceMm: "Opening clearance (mm)", boardClearanceMm: "Board clearance (mm)", finish: "Finish" } as const;
   const named = (d: Design, k: keyof typeof m) => (k === "style" ? CASE_STYLES.find((s) => s.id === d.mechanical.style)!.name : d.mechanical[k]);
@@ -183,7 +203,7 @@ export function summarize(diff: ProposalView["diff"]): string {
     if (d.path.startsWith("architecture.")) return `${d.after === "0" ? "no" : d.after} ${lower(d.after === "1" ? d.label.replace(/s$/, "") : d.label)} instead of ${d.before === "0" ? "none" : d.before}`;
     return `${lower(d.label)} ${d.after}${unit} instead of ${d.before}${unit}`;
   });
-  if (!lines.length) return diff.length ? "A changed limit" : "No visible change";
+  if (!lines.length) return diff.some((v) => v.path === "board.size") ? "Resize the board and case" : diff.length ? "A changed limit" : "No visible change";
   const text = lines.length > 4 ? `${lines.slice(0, 3).join(", ")} and ${lines.length - 3} more changes` : lines.length > 1 ? `${lines.slice(0, -1).join(", ")} and ${lines.at(-1)}` : lines[0]!;
   return text[0]!.toUpperCase() + text.slice(1);
 }

@@ -9,7 +9,7 @@
 | Power | USB 5 V, 3.3 V logic |
 | Controller | Raspberry Pi Pico or Seeed XIAO RP2040, as a module on the board |
 | Board | Two layers, routed automatically |
-| Enclosure | Printed two-part case: soft, crisp, wedge, two-tone tray or ribbed; PLA, PETG, SLS or MJF nylon |
+| Enclosure | Printed two-part case: soft, crisp, wedge, two-tone tray or ribbed. Optional single-colour lid decal as SVG. Adjustable board size, control placement and corner radius. Materials include PLA, PETG, SLS or MJF nylon |
 | Firmware | USB keyboard and media keys, display pages, climate sensor, light effects; full C source included |
 | Languages | Text in 23, voice in 11 |
 

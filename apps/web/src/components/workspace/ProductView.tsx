@@ -10,6 +10,7 @@ import { Segmented, Slider, Spinner } from "../ui";
 import { useWorkspace } from "./context";
 import s from "./ProductView.module.css";
 
+const PanelEditor = dynamic(() => import("./PanelEditor"), { ssr: false });
 export const ProductScene = dynamic(() => import("../../three/ProductScene"), { ssr: false, loading: () => <div className={s.wait} role="status"><Spinner /> Preparing the 3D view</div> });
 
 /** The finished CAD model, if this version has one. */
@@ -20,6 +21,7 @@ export function useAssembly() {
 
 export function ProductView() {
   const w = useWorkspace();
+  const [editing, setEditing] = useState(false);
   const [explode, setExplode] = useState(0);
   const [xray, setXray] = useState(false);
   const [sizes, setSizes] = useState(true);
@@ -39,6 +41,9 @@ export function ProductView() {
   const inside = useMemo(() => new Set(placedParts(w.design).filter((p) => !p.opening).map((p) => p.component.ref).concat("pcb")), [w.design]);
   useEffect(() => { if (w.selected && inside.has(w.selected)) setXray(true); }, [w.selected, inside]);
 
+  const canEdit = w.editable && !building && !w.proposal;
+  useEffect(() => { if (!canEdit) setEditing(false); }, [canEdit]);
+  if (editing && canEdit) return <PanelEditor close={() => setEditing(false)} />;
   const visible = placedParts(w.design).filter((p) => p.part.category !== "resistor" && p.part.category !== "capacitor");
   return (
     <div className={s.stage}>
@@ -47,6 +52,7 @@ export function ProductView() {
 
       {!url && <p className={s.sketch}>{w.shapeEdited ? "Sketch of your change" : building ? "Sketch while the case is being modelled" : broken ? "Sketch. The finished 3D file could not be opened" : "Sketch. This version has no finished 3D file"}</p>}
 
+      {canEdit && <button className={`btn btn-sm ${s.edit}`} onClick={() => { w.select(null); setEditing(true); }}>Edit shape</button>}
       <div className={`${s.angles} ${engineer ? "" : s.onFocus}`} role="group" aria-label="Point of view">
         {(["corner", "top", "front"] as const).map((a) => <button key={a} type="button" onClick={() => setAngle([a, angle[1] + 1])} aria-pressed={angle[0] === a}>{{ corner: "Corner", top: "Top", front: "Front" }[a]}</button>)}
       </div>

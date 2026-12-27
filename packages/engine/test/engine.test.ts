@@ -170,3 +170,38 @@ describe("repair", () => {
 test("the title on the device ends at a whole word", () => {
   for (const [name, want] of [["Room climate display", "Room climate"], ["USB desk controller", "USB desk"], ["Macro pad", "Macro pad"], ["Extraordinarilylong", "Extraordinarilyl"], ["Sixteen letters!", "Sixteen letters!"]] as const) assert.equal(shortTitle(name), want);
 });
+
+describe("direct editing", () => {
+  const d = design();
+  const sw = d.board.placements.find((p) => p.ref === "SW1")!;
+  const panel = { widthMm: d.board.widthMm + 8, heightMm: d.board.heightMm + 4, moves: [{ ref: sw.ref, x: sw.x, y: sw.y + 0.5 }] };
+  test("a custom board moves the screws, keeps USB at the rear and survives later edits", () => {
+    const p = preview(d, [{ op: "set_panel", panel }], catalog);
+    assert.ok(p.design, p.problems.join(", "));
+    const next = p.design;
+    assert.equal(next.board.placements.find((x) => x.ref === sw.ref)?.y, sw.y + 0.5);
+    assert.equal(next.board.mountingHoles[3]!.x, d.board.mountingHoles[3]!.x + 8);
+    assert.equal(next.board.mountingHoles[3]!.y, d.board.mountingHoles[3]!.y + 4);
+    assert.deepEqual(next.board.placements.find((x) => x.ref === "U1"), d.board.placements.find((x) => x.ref === "U1"));
+    for (const kind of ["eda.pcb", "verify.drc", "cad.enclosure", "verify.geometry", "verify.consistency", "package"] as const) assert.ok(p.impact.rebuild.includes(kind), kind);
+    const again = applyOperations(next, [{ op: "set_mechanical", patch: { finish: "satin" } }], catalog);
+    assert.deepEqual(again.board, next.board);
+    assert.deepEqual(applyOperations(again, [{ op: "set_panel", panel: null }], catalog).board, d.board);
+  });
+  test("off-board, overlapping, missing and duplicate placements are refused before routing", () => {
+    const other = d.board.placements.find((p) => p.ref === "SW2")!;
+    for (const moves of [[{ ref: sw.ref, x: 0, y: 0 }], [{ ref: sw.ref, x: other.x, y: other.y }], [{ ref: "SW99", x: 40, y: 35 }], [...panel.moves, ...panel.moves]]) {
+      const p = preview(d, [{ op: "set_panel", panel: { ...panel, moves } }], catalog);
+      assert.equal(p.feasible, false); assert.equal(p.design, null);
+    }
+  });
+  test("a print cannot cover a button and does not change CAD or circuitry", () => {
+    const decal = { x: 12, y: 10, widthMm: 8, heightMm: 4, ink: "black" as const, rows: ["1001", "1111"] };
+    const p = preview(d, [{ op: "set_decal", decal }], catalog);
+    assert.ok(p.design, p.problems.join(", "));
+    assert.ok(p.impact.rebuild.includes("package"));
+    for (const kind of ["cad.enclosure", "verify.geometry", "eda.pcb", "fw.build"] as const) assert.ok(p.impact.reuse.includes(kind));
+    assert.equal(preview(d, [{ op: "set_decal", decal: { ...decal, x: sw.x, y: sw.y } }], catalog).feasible, false);
+    assert.equal(hashOf(applyOperations(p.design, [{ op: "set_decal", decal: null }], catalog)), hashOf(d));
+  });
+});

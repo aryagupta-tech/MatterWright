@@ -1,4 +1,4 @@
-import { Design, IR_VERSION, type Action, type Block, type Component, type Mechanical, type Net, type Part } from "@matterwright/ir";
+import { panelBoard, panelProblem, Design, IR_VERSION, type Action, type Block, type Component, type Mechanical, type Net, type Part } from "@matterwright/ir";
 import { costModel } from "./cost.ts";
 import { layout, type LayoutItem } from "./layout.ts";
 import { allocatePins } from "./pins.ts";
@@ -14,6 +14,7 @@ export interface DesignInputs {
   intent: Design["intent"];
   choices: Choices;
   candidateId: string;
+  panel?: Design["board"]["panel"];
   mechanical: Omit<Mechanical, "process" | "fastener"> & { processId: Mechanical["process"]["id"] };
   encoderBindings: { label: string; cw: Action; ccw: Action; press: Action }[];
   ledModes: ("on" | "breathe" | "keypress" | "toggle")[];
@@ -174,7 +175,14 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   }
 
   const arranged = layout({ mcu: { ref: "U1", part: mcu }, ...items, style: choices.layout });
-  const plan = allocatePins(mcu, i2cTargets.length > 0, signals, arranged.placements);
+  const automatic: Design["board"] = { widthMm: arranged.widthMm, heightMm: arranged.heightMm, thicknessMm: 1.6, cornerRadiusMm: 3, layers: 2, ruleProfile: GENERIC_2L, mountingHoles: arranged.holes, placements: arranged.placements, layoutStyle: choices.layout };
+  const board = inp.panel ? panelBoard(automatic, inp.panel) : automatic;
+  if (inp.panel || inp.mechanical.decal) {
+    const byRef = new Map(components.map((c) => [c.ref, catalog.get(c.partId)!]));
+    const problem = panelProblem(board, byRef, inp.mechanical.decal, inp.mechanical.cornerRadiusMm);
+    if (problem) throw new Infeasible([problem]);
+  }
+  const plan = allocatePins(mcu, i2cTargets.length > 0, signals, board.placements);
   if ("shortBy" in plan) throw new Infeasible([`${mcu.name} is ${plan.shortBy} pin${plan.shortBy === 1 ? "" : "s"} short for this set of controls`]);
   const fwPins: Design["firmware"]["pins"] = [];
   if (plan.i2c) {
@@ -213,7 +221,6 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     debounceMs: 8,
   };
 
-  const board: Design["board"] = { widthMm: arranged.widthMm, heightMm: arranged.heightMm, thicknessMm: 1.6, cornerRadiusMm: 3, layers: 2, ruleProfile: GENERIC_2L, mountingHoles: arranged.holes, placements: arranged.placements, layoutStyle: choices.layout };
   // Buttons and GPIO-driven lights take no supply current from the rail, so it may have no consumers. A net needs two ends.
   const railUsed = nets.get("+3V3")!.pins.length > 1;
   if (!railUsed) nets.delete("+3V3");
@@ -274,6 +281,7 @@ export function extract(d: Design): DesignInputs {
     requirements: d.requirements,
     intent: d.intent,
     candidateId: d.architecture.candidateId,
+    panel: d.board.panel,
     choices: {
       mcu: first("controller")!.partId, switchPart: first("buttons")?.partId ?? null, encoderPart: encs[0]?.partId ?? null,
       displayPart: d.components.find((c) => c.ref === "DS1")?.partId ?? null, sensorPart: d.components.find((c) => c.ref === "U2")?.partId ?? null,

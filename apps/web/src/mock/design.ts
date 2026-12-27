@@ -1,5 +1,5 @@
-import type { Design, Operation, Part } from "@matterwright/ir";
-import fixture from "../../../../workers/common/fixtures/desk-controller.design.json";
+import { panelBoard, type Design, type Operation, type Part } from "@matterwright/ir";
+import fixture from "../../public/devices/desk-controller.json";
 
 /** SYNTHETIC. Development data so screens can be built without the API. Nothing here is a real price, part choice or result. */
 
@@ -56,6 +56,8 @@ export function applyOps(base: Design, ops: Operation[]): Design {
   const d = structuredClone(base);
   for (const o of ops) {
     switch (o.op) {
+      case "set_panel": if (o.panel) d.board = panelBoard(d.board, o.panel); break;
+      case "set_decal": d.mechanical.decal = o.decal ?? undefined; break;
       case "set_mechanical": {
         const { processId, ...patch } = o.patch;
         Object.assign(d.mechanical, patch);
@@ -94,7 +96,7 @@ export function applyOps(base: Design, ops: Operation[]): Design {
         d.board.mountingHoles = [[4, 4], [w - 4, 4], [4, h - 4], [w - 4, h - 4]].map(([x, y]) => ({ x: x!, y: y!, drillMm: 2.7, keepoutMm: 6 }));
         break;
       }
-      case "set_display": if (o.partId === null) { d.components = d.components.filter((c) => c.partId !== "oled-096-i2c"); delete d.firmware.display; } break;
+      case "set_display": if (o.partId === null) { d.components = d.components.filter((c) => c.ref !== d.firmware.display?.ref); delete d.firmware.display; } break;
       case "set_requirement_value": { const r = d.requirements.find((x) => x.id === o.requirementId); if (r?.metric) r.metric.value = o.value; break; }
     }
   }

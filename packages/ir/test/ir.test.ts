@@ -37,3 +37,12 @@ test("the CAD engine builds exactly the case styles people can pick", () => {
   const table = /^STYLES = \{\n([\s\S]*?)^\}/m.exec(readFileSync(new URL("../../../workers/cad/mw_cad/styles.py", import.meta.url), "utf8"))![1]!;
   assert.deepEqual([...table.matchAll(/^    "(\w+)":/gm)].map((m) => m[1]).sort(), CASE_STYLES.map((s) => s.id).sort());
 });
+
+test("direct edits accept bounded control anchors and plain bitmaps only", () => {
+  const move = (ref: string, x: number) => Operation.safeParse({ op: "set_panel", panel: { widthMm: 90, heightMm: 50, moves: [{ ref, x, y: 9 }] } }).success;
+  assert.ok(move("DS1", 20) && move("ENC1", 20));
+  assert.ok(!move("U1", 12) && !move("SW1", -1) && !move("SW1", Infinity));
+  const print = (rows: string[]) => Operation.safeParse({ op: "set_decal", decal: { x: 20, y: 10, widthMm: 10, heightMm: 4, rows, ink: "black" } }).success;
+  assert.ok(print(["001", "011"]));
+  for (const rows of [[""], ["0"], ["111", "1"], ["<script>"], ["1".repeat(161)], Array(49).fill("1")]) assert.ok(!print(rows));
+});

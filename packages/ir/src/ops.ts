@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Decal, Panel } from "./panel.ts";
 import { Action, Mechanical } from "./design.ts";
 
 /**
@@ -18,6 +19,8 @@ export const Operation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_display"), partId: z.string().nullable() }),
   z.object({ op: z.literal("set_env_sensor"), present: z.boolean() }),
   z.object({ op: z.literal("swap_part"), fromPartId: z.string(), toPartId: z.string() }),
+  z.object({ op: z.literal("set_panel"), panel: Panel.nullable() }),
+  z.object({ op: z.literal("set_decal"), decal: Decal.nullable() }),
   z.object({ op: z.literal("set_layout"), style: z.enum(["wide", "compact"]) }),
   z.object({ op: z.literal("set_mechanical"), patch: MechanicalPatch }),
   z.object({ op: z.literal("set_binding"), ref: z.string(), event: z.enum(["press", "cw", "ccw"]), action: Action }),

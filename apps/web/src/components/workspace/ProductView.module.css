@@ -39,3 +39,6 @@
   .sketch:has(+ .angles:not(.onFocus)) { top: 58px; }
   .angles { right: 10px; top: 10px; }
 }
+.edit { position:absolute; top:14px; left:14px; background:var(--sheet); }
+.sketch:has(+ .edit) { top:58px; }
+@media (max-width: 480px) { .edit { left:8px; top:10px; } .angles button { padding:4px 7px; } }

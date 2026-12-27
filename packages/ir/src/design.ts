@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Panel, Decal } from "./panel.ts";
 import { Part } from "./part.ts";
 
 /**
@@ -110,6 +111,7 @@ export const Placement = z.object({ ref: z.string(), x: z.number(), y: z.number(
 export type Placement = z.infer<typeof Placement>;
 
 export const Board = z.object({
+  panel: Panel.optional(),
   widthMm: z.number().positive(),
   heightMm: z.number().positive(),
   thicknessMm: z.number().default(1.6),
@@ -134,6 +136,7 @@ export type CaseStyle = (typeof CASE_STYLES)[number]["id"];
 export const CASE_STYLE_IDS = CASE_STYLES.map((s) => s.id) as [CaseStyle, ...CaseStyle[]];
 
 export const Mechanical = z.object({
+  decal: Decal.optional(),
   style: z.enum(CASE_STYLE_IDS).describe(CASE_STYLES.map((s) => `${s.id} = ${s.about}`).join(" ")),
   wallMm: z.number().min(1.2).max(5),
   boardClearanceMm: z.number().min(0.2).max(3),

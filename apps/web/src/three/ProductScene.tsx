@@ -10,6 +10,7 @@ import { DevicePlan } from "../components/DevicePlan";
 import { mm } from "../lib/format";
 import { disposeModel, indexModel, ownerOf, refOfNode, type Model } from "./model";
 import { dress, dressAll, KEY, measure, newLook, panel, softbox, softShadow } from "./look";
+import { attachPrint } from "./decal";
 import { buildSketch } from "./sketch";
 import s from "./scene.module.css";
 
@@ -160,6 +161,14 @@ function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { mod
     invalidate();
     return () => { undo.reverse().forEach((f) => f()); };
   }, [model, look, selected, hover, xray, design.mechanical.color, design.mechanical.finish, invalidate]);
+
+  useEffect(() => {
+    const lid = model.nodes.get("enclosure_top")?.object;
+    if (!lid || xray) return;
+    const detach = attachPrint(lid, design, sketch);
+    invalidate();
+    return detach;
+  }, [model, design, sketch, xray, invalidate]);
 
   const saved = useSavedScreen(design.firmware.display && !live ? props.screenUrl ?? null : null);
   const picture = live?.screen?.canvas ?? saved;

@@ -77,12 +77,15 @@ test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   for (const b of await build.all()) { const r = await b.boundingBox(); assert.ok(r && r.y + r.height <= 900); }
   await page.locator("summary", { hasText: "How we read your request" }).click();
   await page.getByRole("table", { name: "Specification" }).waitFor();
-  const bootFrame = page.waitForResponse((r) => r.request().resourceType() === "image" && !!r.headers()["content-disposition"]?.includes("oled-start.png"), { timeout: 195_000 });
-  await build.first().click();
-  await page.locator("header >> text=design checked").waitFor({ timeout: 180_000 });
-  assert.equal((await bootFrame).status(), 200);
+  const [bootFrame] = await Promise.all([
+    page.waitForResponse((r) => r.request().resourceType() === "image" && !!r.headers()["content-disposition"]?.includes("oled-start.png"), { timeout: 195_000 }),
+    build.first().click(),
+    page.locator("header >> text=design checked").waitFor({ timeout: 180_000 }),
+  ]);
+  assert.equal(bootFrame.status(), 200);
   if (process.env.MW_SHOTS) {
     await page.locator('main [role="img"][aria-label^="3D view"]:not([data-sketch]) canvas').waitFor();
+    await page.getByRole("radiogroup", { name: "Case style" }).locator("img").evaluateAll((images) => Promise.all(images.map((i) => (i as HTMLImageElement).decode())));
     await page.screenshot({ path: `${process.env.MW_SHOTS}/checked-product.png` });
   }
   project = page.url().split("?")[0]!;

@@ -1,5 +1,5 @@
 "use client";
-import type { Design, Operation, ProjectView, ProposalView, RevisionView } from "@matterwright/ir";
+import { panelBoard, type Design, type Operation, type ProjectView, type ProposalView, type RevisionView } from "@matterwright/ir";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { mutate } from "swr";
 import { ApiFailure, call } from "../../lib/api";
@@ -25,9 +25,13 @@ const slot = (o: Operation) => {
 /** Only shape settings can be redrawn in the browser; everything else needs the server to re-plan. */
 function sketchWith(d: Design, draft: Operation[]): Design {
   const patch = draft.find((o): o is Extract<Operation, { op: "set_mechanical" }> => o.op === "set_mechanical")?.patch;
-  if (!patch) return d;
-  const { processId: _p, ...shape } = patch;
-  return { ...d, mechanical: { ...d.mechanical, ...shape } };
+  const panel = draft.find((o) => o.op === "set_panel")?.panel;
+  const print = draft.find((o) => o.op === "set_decal");
+  if (!patch && !panel && !print) return d;
+  const { processId: _p, ...shape } = patch ?? {};
+  const mechanical = { ...d.mechanical, ...shape };
+  if (print) mechanical.decal = print.decal ?? undefined;
+  return { ...d, board: panel ? panelBoard(d.board, panel) : d.board, mechanical };
 }
 
 interface Ctx {
@@ -88,7 +92,7 @@ export function WorkspaceProvider({ project, revision, mode, view, go, openRevis
 
   const shown = useMemo(() => proposal?.design ?? sketchWith(design, proposal?.operations ?? draft), [design, draft, proposal]);
   const shapeEdited = useMemo(() => {
-    const shape = (d: Design) => { const { color: _c, finish: _f, ...m } = d.mechanical; return JSON.stringify([m, d.board.placements, d.components.map((c) => c.partId)]); };
+    const shape = (d: Design) => { const { color: _c, finish: _f, decal: _a, ...m } = d.mechanical; return JSON.stringify([m, d.board.widthMm, d.board.heightMm, d.board.placements, d.components.map((c) => c.partId)]); };
     return shape(shown) !== shape(design);
   }, [shown, design]);
   const value: Ctx = {

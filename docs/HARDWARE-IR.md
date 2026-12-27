@@ -37,7 +37,15 @@ Results are never stored in the design. Evidence, files and approvals point at i
 
 The only way to change a design. Defined in [`packages/ir/src/ops.ts`](../packages/ir/src/ops.ts), published as JSON Schema in `GET /api/v1/capabilities`.
 
-`set_button_count`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `swap_part`, `set_layout`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
+`set_button_count`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `swap_part`, `set_layout`, `set_panel`, `set_decal`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
+
+### Editing the lid and board
+
+In **Product → Edit shape**, drag the right and bottom handles to resize the board and case together. Drag the top-left handle to round the corners. Drag a button, encoder, screen or LED to move its footprint. Arrow keys move a focused handle by 0.5 mm, or 2 mm with Shift. **Done** returns to the rotating preview. **See the effect** requests a proposal. Only **Apply and build** creates a revision.
+
+`set_panel` takes a `panel` with `widthMm`, `heightMm` (20–210 mm) and `moves`, a list of unique control references with absolute footprint anchors `x` and `y` in board coordinates. These are the anchors in `board.placements`, which may differ from the visible centres. A new panel replaces the old overrides. A null panel restores automatic placement. The upper-left board corner stays fixed. The mounting holes follow their edges, and the USB controller stays on the rear edge. The engine applies the overrides before assigning pins. An incompatible part change may require resetting the layout first. Placement checks in the editor are preliminary. Accepting a board edit reruns routing, enclosure generation and their dependent checks.
+
+`set_decal` accepts a single `decal` or null to remove it. The centre is `x`, `y` in the same board coordinates. The print has `widthMm`, `heightMm`, black or white `ink` and up to 48 equal-length `rows` of at most 160 binary digits. A one deposits ink. Text and small PNG logos are converted locally. The original file stays in the browser. The engineering package includes `enclosure/lid-print.svg` and placement instructions. It is a separate decal, excluded from the cost estimate. The printable solids stay unchanged. Registration and print quality need physical review.
 
 ## Evidence
 

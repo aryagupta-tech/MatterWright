@@ -35,7 +35,7 @@ const partElectrical = (d: Design) =>
 const partGeometry = (d: Design) => Object.fromEntries(Object.entries(d.parts).map(([id, p]) => [id, { mechanical: p.mechanical, category: p.category, kicad: p.kicad }]));
 const boardGeometry = (d: Design) => ({ board: d.board, components: d.components, geometry: partGeometry(d) });
 const mechanicalShape = (d: Design) => {
-  const { color: _color, finish: _finish, ...shape } = d.mechanical;
+  const { color: _color, finish: _finish, decal: _decal, ...shape } = d.mechanical;
   return shape;
 };
 

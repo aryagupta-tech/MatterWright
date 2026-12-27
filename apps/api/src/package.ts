@@ -1,4 +1,4 @@
-import { canonicalize, type Design } from "@matterwright/ir";
+import { decalSvg, canonicalize, type Design } from "@matterwright/ir";
 import { zipSync, type Zippable } from "fflate";
 import { sha256 } from "./store.ts";
 
@@ -8,6 +8,7 @@ export function buildPackage(d: Design, revisionHash: string, files: { path: str
   const bom = ["Ref,Quantity,Manufacturer,MPN,Description,Value,Mounting", ...bomRows(d)].join("\n") + "\n";
   const all = [
     ...files,
+    ...(d.mechanical.decal ? [{ path: "enclosure/lid-print.svg", bytes: enc.encode(decalSvg(d.mechanical.decal)) }] : []),
     { path: "design/hardware-ir.json", bytes: enc.encode(canonicalize(d)) },
     { path: "design/bill-of-materials.csv", bytes: enc.encode(bom) },
     { path: "design/requirements.md", bytes: enc.encode(requirements(d)) },
@@ -39,7 +40,7 @@ qualified person review it before anyone relies on it.
 
 - \`electronics/schematic\`, \`electronics/board\`: KiCad 9 sources, netlist
 - \`electronics/fabrication\`: Gerber, drill and placement files
-- \`enclosure\`: STEP and STL for the top and base
+- \`enclosure\`: STEP and STL for the top and base${d.mechanical.decal ? `\n- Print enclosure/lid-print.svg at 100% on clear decal stock. Its centre is ${d.mechanical.decal.x} mm right and ${d.mechanical.decal.y} mm down from the top-left PCB corner, viewed from above. Check registration before applying. Printing is a separate finishing step excluded from the estimate.` : ""}
 - \`firmware\`: source, UF2 image, build report. To flash: hold BOOTSEL while plugging in USB, then copy the UF2 to the drive that appears.
 - \`design/hardware-ir.json\`: the single source everything was generated from
 - \`manifest.json\`: SHA-256 of every file
