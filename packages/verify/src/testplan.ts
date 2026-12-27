@@ -1,9 +1,10 @@
-import type { Design, TestProcedure } from "@matterwright/ir";
+import { measures, type Design, type TestProcedure } from "@matterwright/ir";
 
 /** Physical acceptance tests, derived from the IR. Written for a careful beginner. */
 export function testPlan(d: Design): TestProcedure[] {
   const req = (...names: string[]) => d.requirements.filter((r) => r.metric && names.includes(r.metric.name)).map((r) => r.id);
   const has = (c: string) => d.components.some((x) => d.parts[x.partId]?.category === c);
+  const sensors = d.components.map((x) => d.parts[x.partId]!).filter((p) => p?.category === "sensor");
   const labels = (block: string) => d.components.filter((c) => c.block === block && c.label && /^(SW|ENC)/.test(c.ref)).map((c) => c.label!);
   const out: TestProcedure[] = [
     { id: "visual", title: "Look for assembly faults", requirementIds: [], steps: ["Keep the USB cable unplugged.", "Compare the board with the assembly drawing.", "Look for solder bridges, missing parts and reversed parts."], measurement: null, instrument: null, safety: ["Do this before the first power-up"] },
@@ -16,7 +17,9 @@ export function testPlan(d: Design): TestProcedure[] {
   if (has("switch")) out.push({ id: "buttons", title: "Press every button", requirementIds: req("button_count", "usb_hid"), steps: [`Press each button ten times: ${labels("buttons").join(", ")}.`, "Check that the computer reacts exactly once per press."], measurement: { name: "Missed or doubled presses", unit: "count", max: 0 }, instrument: null, safety: [] });
   if (has("encoder")) out.push({ id: "encoder", title: "Turn and press the knob", requirementIds: req("encoder_count"), steps: ["Turn ten clicks each way.", "Press the knob ten times.", "Count wrong or missing reactions."], measurement: { name: "Wrong or missing steps", unit: "count", max: 0 }, instrument: null, safety: [] });
   if (has("display")) out.push({ id: "display", title: "Read the display", requirementIds: req("display_count"), steps: ["Check that the title is visible, upright and fully inside the window."], measurement: null, instrument: null, safety: [] });
-  if (has("sensor")) out.push({ id: "climate", title: "Compare the temperature reading", requirementIds: req("temperature_sensor_count", "humidity_sensor_count"), steps: ["Leave the device on for 30 minutes next to a reference thermometer.", "Note the difference between both readings."], measurement: { name: "Temperature difference", unit: "°C", min: -2, max: 2 }, instrument: "Reference thermometer", safety: [] });
+  if (sensors.some((p) => !measures(p, "light"))) out.push({ id: "climate", title: "Compare the temperature reading", requirementIds: req("temperature_sensor_count", "humidity_sensor_count"), steps: ["Leave the device on for 30 minutes next to a reference thermometer.", "Note the difference between both readings."], measurement: { name: "Temperature difference", unit: "°C", min: -2, max: 2 }, instrument: "Reference thermometer", safety: [] });
+  if (sensors.some((p) => measures(p, "light"))) out.push({ id: "brightness", title: "Check the light reading", requirementIds: req("light_sensor_count"), steps: ["Note the reading in normal room light.", "Cover the light sensor window with your thumb for three seconds. The reading should fall.", "Shine a torch at the window. The reading should rise."], measurement: null, instrument: null, safety: [] });
+  if (has("buzzer")) out.push({ id: "sound", title: "Listen to the buzzer", requirementIds: req("buzzer_count"), steps: ["Plug the device in. It should beep once.", "Press any button. It should beep once for every press and then stay silent."], measurement: null, instrument: null, safety: ["Keep the buzzer away from your ear"] });
   if (has("led")) out.push({ id: "lights", title: "Check the lights", requirementIds: req("led_count"), steps: ["Check that every light works and none flickers."], measurement: null, instrument: null, safety: [] });
   // One observation cannot establish multiple dimensions. Preserve the requested comparison.
   for (const axis of ["width", "depth", "height"] as const) {

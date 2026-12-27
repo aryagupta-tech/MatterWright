@@ -9,7 +9,7 @@ export type Catalog = ReadonlyMap<string, Part>;
 
 /** Every input that determines a Design. See `extract` for the inverse. */
 export interface DesignInputs {
-  spec: Omit<DeviceSpec, "requirements" | "weights" | "limits" | "look">;
+  spec: Omit<DeviceSpec, "requirements" | "weights" | "limits" | "look" | "boards">;
   requirements: Design["requirements"];
   intent: Design["intent"];
   choices: Choices;
@@ -116,7 +116,7 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   }
 
   const i2cTargets: { ref: string; part: Part }[] = [];
-  let display: Part | null = null, sensor: Part | null = null;
+  let display: Part | null = null, sensor: Part | null = null, light: Part | null = null, buzzer: Part | null = null;
   if (spec.display) {
     display = get(choices.displayPart, "display");
     components.push({ ref: "DS1", partId: display.id, block: "display", value: display.mpn, label: "Display" });
@@ -133,6 +133,13 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     join("+3V3", "power", "C1", cap.pins[0]!.number); join("GND", "ground", "C1", cap.pins[1]!.number);
     i2cTargets.push({ ref: "U2", part: sensor });
     blocks.push({ id: "climate", kind: "env-sensor", module: "mw/sht4x@1", label: "Climate sensor", refs: ["U2", "C1"], satisfies: satisfied("temperature_sensor_count", "humidity_sensor_count") });
+  }
+  if (spec.lightSensor) {
+    light = get(choices.lightPart ?? null, "light sensor");
+    components.push({ ref: "U3", partId: light.id, block: "brightness", value: light.mpn, label: "Light sensor" });
+    items.small.push({ ref: "U3", part: light });
+    i2cTargets.push({ ref: "U3", part: light });
+    blocks.push({ id: "brightness", kind: "light-sensor", module: "mw/light-i2c@1", label: "Light sensor", refs: ["U3"], satisfies: satisfied("light_sensor_count") });
   }
   for (const t of i2cTargets) {
     for (const p of t.part.pins) {
@@ -173,6 +180,18 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     blocks.push({ id: "lights", kind: "led", module: "mw/led-gpio@1", label: "Lights", refs, satisfies: satisfied("led_count") });
   }
 
+  // A piezo element is a capacitor: the resistor keeps the charging current within what a pin may drive.
+  if (spec.buzzer) {
+    buzzer = get(choices.buzzerPart ?? null, "buzzer");
+    const r = byTag("resistor", "led-series"), [a, z] = [buzzer.pins[0]!.number, buzzer.pins[1]!.number];
+    components.push({ ref: "BZ1", partId: buzzer.id, block: "sound", value: buzzer.mpn, label: "Buzzer" }, { ref: "R21", partId: r.id, block: "sound", value: r.value ?? r.mpn });
+    join("BZ1", "signal", "R21", r.pins[0]!.number); join("BZ1_A", "signal", "R21", r.pins[1]!.number); join("BZ1_A", "signal", "BZ1", a); join("GND", "ground", "BZ1", z);
+    signals.push({ role: "BZ1", near: "R21" });
+    items.small.push({ ref: "BZ1", part: buzzer });
+    items.passives.push({ ref: "R21", part: r, near: "BZ1" });
+    blocks.push({ id: "sound", kind: "buzzer", module: "mw/piezo-gpio@1", label: "Buzzer", refs: ["BZ1", "R21"], satisfies: satisfied("buzzer_count") });
+  }
+
   const arranged = layout({ mcu: { ref: "U1", part: mcu }, ...items, style: choices.layout });
   const plan = allocatePins(mcu, i2cTargets.length > 0, signals, arranged.placements);
   if ("shortBy" in plan) throw new Infeasible([`${mcu.name} is ${plan.shortBy} pin${plan.shortBy === 1 ? "" : "s"} short for this set of controls`]);
@@ -199,7 +218,7 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   const anyInput = spec.buttons.some((b) => b.action.type === "key" || b.action.type === "media") || spec.encoders > 0;
   const firmware: Design["firmware"] = {
     platform: "rp2040",
-    sdkBoard: mcu.firmware?.board === "seeed_xiao_rp2040" ? "seeed_xiao_rp2040" : "pico",
+    sdkBoard: mcu.firmware?.board ?? "pico",
     usb: { hid: anyInput, productName: spec.title },
     pins: fwPins.sort((a, b) => a.gpio - b.gpio),
     bindings: [
@@ -208,8 +227,12 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     ],
     ...(plan.i2c ? { i2c: { instance: plan.i2c.instance, hz: Math.min(400_000, ...i2cTargets.map((t) => t.part.electrical.i2cMaxHz ?? 400_000)) } } : {}),
     ...(display ? { display: { ref: "DS1", driver: "ssd1306" as const, width: Number(display.firmware?.params.width ?? 128), height: Number(display.firmware?.params.height ?? 64), address: display.electrical.i2cAddresses?.[0] ?? 0x3c, title: inp.displayTitle } } : {}),
-    sensors: sensor ? [{ ref: "U2", driver: "sht4x", address: sensor.electrical.i2cAddresses?.[0] ?? 0x44, periodMs: 2000 }] : [],
+    sensors: [
+      ...(sensor ? [{ ref: "U2", driver: "sht4x" as const, address: sensor.electrical.i2cAddresses?.[0] ?? 0x44, periodMs: 2000 }] : []),
+      ...(light ? [{ ref: "U3", driver: "bh1750" as const, address: light.electrical.i2cAddresses?.[0] ?? 0x23, periodMs: 1000 }] : []),
+    ],
     leds: Array.from({ length: spec.leds }, (_, i) => ({ ref: `LED${i + 1}`, mode: inp.ledModes[i] ?? (spec.buttons.length ? "keypress" : "breathe") })),
+    ...(buzzer ? { buzzer: { ref: "BZ1", toneHz: Number(buzzer.firmware?.params.toneHz ?? 4000), beepMs: 60 } } : {}),
     debounceMs: 8,
   };
 
@@ -269,7 +292,8 @@ export function extract(d: Design): DesignInputs {
     spec: {
       title: d.product.name, summary: d.product.summary, deviceClass: d.product.deviceClass,
       buttons: d.components.filter((c) => c.block === "buttons").map((c) => ({ label: c.label ?? c.ref, action: action(c.ref, "press") })),
-      encoders: encs.length, display: !!d.firmware.display, leds: d.firmware.leds.length, envSensor: d.firmware.sensors.length > 0, quantity: d.manufacturing.quantity,
+      encoders: encs.length, display: !!d.firmware.display, leds: d.firmware.leds.length, envSensor: d.components.some((c) => c.ref === "U2"), quantity: d.manufacturing.quantity,
+      ...(first("brightness") ? { lightSensor: true } : {}), ...(first("sound") ? { buzzer: true } : {}),
     },
     requirements: d.requirements,
     intent: d.intent,
@@ -278,6 +302,7 @@ export function extract(d: Design): DesignInputs {
       mcu: first("controller")!.partId, switchPart: first("buttons")?.partId ?? null, encoderPart: encs[0]?.partId ?? null,
       displayPart: d.components.find((c) => c.ref === "DS1")?.partId ?? null, sensorPart: d.components.find((c) => c.ref === "U2")?.partId ?? null,
       ledPart: d.components.find((c) => c.ref === "LED1")?.partId ?? null, layout: d.board.layoutStyle,
+      ...(first("brightness") ? { lightPart: first("brightness")!.partId } : {}), ...(first("sound") ? { buzzerPart: first("sound")!.partId } : {}),
     },
     mechanical: { ...mech, processId: process.id },
     encoderBindings: encs.map((c) => ({ label: c.label ?? "Knob", cw: action(c.ref, "cw"), ccw: action(c.ref, "ccw"), press: action(c.ref, "press") })),

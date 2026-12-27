@@ -29,7 +29,7 @@ export const LAYOUT = {
   holeDrill: 2.7,
   holeKeepout: 6.4,
   edgeKeepout: 1.5,
-  /** A climate sensor sits under a field of vent slots, which needs its own area of the top face. */
+  /** A climate sensor or a buzzer sits under a field of vent slots, which needs its own area of the top face. */
   ventWidth: 17,
   ventHeight: 14,
   /** Clearance on both sides, the funnel around a recessed light and half a printable web. */
@@ -41,7 +41,7 @@ interface Cell { items: { ref: string; part: Part; cx: number; cy: number }[]; w
 /** Room a part needs on the top face: its courtyard, or its opening plus the plastic around it. */
 const faceSize = (part: Part): { w: number; h: number } => {
   const s = courtyardSize(part), o = part.mechanical?.panelOpening;
-  if (part.category === "sensor") return { w: Math.max(s.w, LAYOUT.ventWidth), h: Math.max(s.h, LAYOUT.ventHeight) };
+  if (part.category === "sensor" || o?.purpose === "vent") return { w: Math.max(s.w, LAYOUT.ventWidth), h: Math.max(s.h, LAYOUT.ventHeight) };
   return o ? { w: Math.max(s.w, o.w + LAYOUT.openingRim), h: Math.max(s.h, o.h + LAYOUT.openingRim) } : s;
 };
 

@@ -1,0 +1,539 @@
+{
+  "id": "sparkfun-pro-micro-rp2040",
+  "status": "VERIFIED",
+  "category": "mcu-module",
+  "manufacturer": "SparkFun",
+  "mpn": "DEV-18288",
+  "name": "SparkFun Pro Micro RP2040",
+  "description": "RP2040 board in the Pro Micro shape with 18 GPIO, 16 MB flash and USB-C",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "usb-c",
+    "rp2040",
+    "pro-micro-shape"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "0",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 0,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "2",
+      "name": "1",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 1,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "5",
+      "name": "2",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 2,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "6",
+      "name": "3",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 3,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "7",
+      "name": "4",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 4,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "8",
+      "name": "5",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 5,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "9",
+      "name": "6",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 6,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "10",
+      "name": "7",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 7,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "11",
+      "name": "8",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM4A"
+      ],
+      "gpio": 8,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "12",
+      "name": "9",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM4B"
+      ],
+      "gpio": 9,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "13",
+      "name": "21",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 21,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "14",
+      "name": "23",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 23,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "15",
+      "name": "20",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 20,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "16",
+      "name": "22",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 22,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "17",
+      "name": "A0",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A",
+        "ADC0"
+      ],
+      "gpio": 26,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "18",
+      "name": "A1",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B",
+        "ADC1"
+      ],
+      "gpio": 27,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "19",
+      "name": "A2",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A",
+        "ADC2"
+      ],
+      "gpio": 28,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "20",
+      "name": "A3",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM6B",
+        "ADC3"
+      ],
+      "gpio": 29,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "21",
+      "name": "3V3",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "22",
+      "name": "RST",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "23",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "24",
+      "name": "RAW",
+      "type": "power_out",
+      "functions": [
+        "USB_5V"
+      ]
+    }
+  ],
+  "electrical": {
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 200,
+    "gpioDriveMaxMa": 12,
+    "i2cMaxHz": 1000000
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 17.78,
+      "h": 33.02,
+      "z": 6.55
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 18.78,
+      "h": 33.52
+    },
+    "edgeConnector": {
+      "dir": "up",
+      "x": 0,
+      "y": -17.86,
+      "w": 8.94,
+      "h": 3.21,
+      "zCenter": 4.97
+    },
+    "headerRows": {
+      "x": 7.62,
+      "y": -12.7,
+      "pitch": 2.54,
+      "perRow": 12
+    },
+    "carrier": {
+      "z": 2.54,
+      "thickness": 0.8
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:SparkFun_Pro_Micro_RP2040",
+    "footprint": "matterwright:SparkFun_Pro_Micro_RP2040_THT",
+    "custom": true
+  },
+  "firmware": {
+    "board": "sparkfun_promicro",
+    "params": {}
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "SparkFun",
+      "sku": "DEV-18288",
+      "currency": "USD",
+      "unitPrice": 11.25,
+      "quantity": 1,
+      "url": "https://www.sparkfun.com/products/18288",
+      "observedAt": "2026-12-27",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "waveshare-rp2040-zero",
+    "adafruit-kb2040"
+  ],
+  "evidence": [
+    {
+      "id": "promicro-page",
+      "kind": "product-page",
+      "title": "SparkFun Pro Micro - RP2040",
+      "publisher": "SparkFun",
+      "url": "https://www.sparkfun.com/products/18288",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "a44d3e3ac569b1778dc330bdce1d8cf268a651fb696cc982ae52b77281b6babb",
+      "redistributable": false
+    },
+    {
+      "id": "promicro-guide",
+      "kind": "product-page",
+      "title": "Pro Micro RP2040 Hookup Guide, Hardware Overview",
+      "publisher": "SparkFun",
+      "url": "https://learn.sparkfun.com/tutorials/pro-micro-rp2040-hookup-guide/hardware-overview",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "763968fae22718c3168f1e5d58671e6c9e72939ee2f9d6601e4525c4ad6b512d",
+      "license": "CC-BY-SA-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "promicro-pcb",
+      "kind": "reference-design",
+      "title": "SparkFun_ProMicro-RP2040.brd",
+      "publisher": "SparkFun",
+      "url": "https://github.com/sparkfun/SparkFun_Pro_Micro-RP2040",
+      "revision": "commit 6d461a6c0654f616d3c3a9033668a68160f70fcb",
+      "retrievedAt": "2026-12-27",
+      "sha256": "e33679100b1a6a64c3360ce01fe8a3daa806951bc8a5e32529c87b9d51daee7c",
+      "license": "CC-BY-SA-4.0",
+      "redistributable": true
+    },
+    {
+      "id": "promicro-schematic",
+      "kind": "reference-design",
+      "title": "SparkFun_ProMicro-RP2040.sch",
+      "publisher": "SparkFun",
+      "url": "https://github.com/sparkfun/SparkFun_Pro_Micro-RP2040",
+      "revision": "commit 6d461a6c0654f616d3c3a9033668a68160f70fcb",
+      "retrievedAt": "2026-12-27",
+      "sha256": "c7b9d6064cf55b1693699b5aa6a4eb9515af8ba98d02f92dcc73b0305162b150",
+      "license": "CC-BY-SA-4.0",
+      "redistributable": true
+    },
+    {
+      "id": "usb-c-drawing",
+      "kind": "datasheet",
+      "title": "A40-00119-C52-12 drawing, linked from SparkFun product 15111, USB Female Type C Connector",
+      "publisher": "BSC Electronics",
+      "url": "https://cdn.sparkfun.com/assets/8/4/b/7/9/A40-00119-C52-12.pdf",
+      "revision": "A, 2015-04-16",
+      "retrievedAt": "2026-12-27",
+      "sha256": "ca877ef45723723df2f5aa4b875ead7893e54e3b2c6da3b434729e267266e62f",
+      "redistributable": false
+    },
+    {
+      "id": "ap2112",
+      "kind": "datasheet",
+      "title": "AP2112 600mA CMOS LDO Regulator with Enable",
+      "publisher": "Diodes Incorporated",
+      "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+      "redistributable": false
+    },
+    {
+      "id": "rp2040-datasheet",
+      "kind": "datasheet",
+      "title": "RP2040 Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "pico-sdk",
+      "kind": "library",
+      "title": "Pico SDK board header sparkfun_promicro.h",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://github.com/raspberrypi/pico-sdk/blob/master/src/boards/include/boards/sparkfun_promicro.h",
+      "revision": "as on the master branch on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "license": "BSD-3-Clause",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "promicro-pcb",
+      "locator": "Headers with net names",
+      "status": "verified",
+      "note": "Net names match GPIO numbers in the schematic. Alternate functions from RP2040 datasheet table 2 (p14 to p15)"
+    },
+    "electrical.ioVoltage": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Table 646, IOVDD 3.3 V",
+      "status": "verified"
+    },
+    "electrical.outputs3v3MaxMa": {
+      "evidence": "ap2112",
+      "locator": "Thermal resistance SOT25, 184 C/W, 600 mA rating",
+      "status": "derived",
+      "note": "The schematic shows an AP2112K-3.3. From 5 V it drops 1.7 V, so 230 mA in total warms it by about 72 C. 200 mA is left for external parts after about 30 mA for the module itself. This is an engineering estimate, not a SparkFun figure"
+    },
+    "electrical.gpioDriveMaxMa": {
+      "evidence": "rp2040-datasheet",
+      "locator": "PADS_BANK0 GPIO registers, field DRIVE, p293 onwards",
+      "quote": "3 12mA",
+      "status": "verified",
+      "note": "Highest selectable drive strength. All GPIO outputs together must stay under 50 mA (table 646, IIOVDD_MAX)"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Section 4.3, I2C",
+      "status": "verified",
+      "note": "Fast mode plus"
+    },
+    "mechanical.body": {
+      "evidence": "promicro-pcb",
+      "locator": "Outline 17.78 x 33.02 mm",
+      "status": "derived",
+      "note": "The guide states a 0.8 mm circuit board. Height assumes the board sits on the 2.54 mm plastic strip of pin headers: 2.54 + 0.80 + 3.21 (USB shell, connector drawing) = 6.55"
+    },
+    "mechanical.courtyard": {
+      "evidence": "promicro-pcb",
+      "locator": "Outline plus margin",
+      "status": "derived",
+      "note": "0.25 to 0.5 mm was added on each side"
+    },
+    "mechanical.edgeConnector": {
+      "evidence": "usb-c-drawing",
+      "locator": "8.94 wide, 3.21 above the board, centre at 1.63",
+      "status": "derived",
+      "note": "The schematic names the connector by SparkFun's stock name, USB Female Type C Connector, and this is the drawing SparkFun links for it. It overhangs the edge by 1.35 mm in the board file; the guide says about 0.05 inch. On 2.54 mm headers the centre is at 4.97"
+    },
+    "mechanical.headerRows": {
+      "evidence": "promicro-pcb",
+      "locator": "Header pads",
+      "status": "verified",
+      "note": "12 pads per side at 2.54 mm, rows 15.24 mm apart, first pad 3.81 mm from the USB edge"
+    },
+    "mechanical.carrier": {
+      "evidence": "promicro-guide",
+      "locator": "Board dimensions, 0.8 mm thick",
+      "status": "derived",
+      "note": "No parts on the underside in the board file. Underside at 2.54 mm on a header strip"
+    },
+    "firmware.board": {
+      "evidence": "pico-sdk",
+      "locator": "boards/sparkfun_promicro.h",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "promicro-pcb",
+      "locator": "Header positions and outline",
+      "status": "derived",
+      "note": "Drawn for this project from the board file"
+    },
+    "kicad.symbol": {
+      "evidence": "promicro-pcb",
+      "locator": "Header net names",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Stacking assumption: fitted on soldered 0.1 inch pin headers, so the underside is 2.54 mm above the main board.",
+    "RAW is USB power after a 500 mA fuse and a diode.",
+    "GPIO16 and GPIO17 go to the Qwiic socket and GPIO25 drives the RGB light. None of them is on a header.",
+    "SparkFun publishes no 3D model with a measured connector height. The height comes from the drawing of the connector it sells under the name used in the schematic.",
+    "Reviewed on 2026-12-27 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

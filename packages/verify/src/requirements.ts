@@ -1,4 +1,4 @@
-import { rupees, type CheckOutcome, type Design, type Requirement } from "@matterwright/ir";
+import { measures, rupees, type CheckOutcome, type Design, type Quantity, type Requirement } from "@matterwright/ir";
 
 /**
  * Independent verification. Nothing in this package may import from
@@ -34,16 +34,21 @@ export function recomputeUnitCost(d: Design): { usd: number; componentsUsd: numb
   return { usd: Math.round((componentsUsd + planningUsd) * 100) / 100, componentsUsd, planningUsd, missing };
 }
 
-function measure(d: Design, name: NonNullable<Requirement["metric"]>["name"], geo: MeasuredGeometry | null): { value: number | null; how: string; limits: string[] } {
+function measure(d: Design, name: NonNullable<Requirement["metric"]>["name"], statement: string, geo: MeasuredGeometry | null): { value: number | null; how: string; limits: string[] } {
   const category = (c: string) => d.components.filter((x) => d.parts[x.partId]?.category === c).length;
   const connected = (ref: string) => d.nets.some((n) => n.class !== "ground" && n.pins.some((p) => p.ref === ref));
+  const presence = "Presence only; measurement accuracy needs a physical test";
+  // A sensor counts for what it measures, and only when the firmware reads it.
+  const sensing = (q: Quantity) => d.components.filter((x) => measures(d.parts[x.partId]!, q) && d.firmware.sensors.some((s) => s.ref === x.ref)).length;
   switch (name) {
     case "button_count": return { value: d.components.filter((x) => d.parts[x.partId]?.category === "switch" && connected(x.ref)).length, how: "Counted switches that are wired to the controller", limits: [] };
     case "encoder_count": return { value: category("encoder"), how: "Counted encoders in the parts list", limits: [] };
     case "display_count": return { value: category("display"), how: "Counted displays in the parts list", limits: [] };
     case "led_count": return { value: category("led"), how: "Counted lights in the parts list", limits: [] };
     case "temperature_sensor_count":
-    case "humidity_sensor_count": return { value: category("sensor"), how: "Counted climate sensors in the parts list", limits: ["Presence only; measurement accuracy needs a physical test"] };
+    case "humidity_sensor_count": return { value: sensing(name === "temperature_sensor_count" ? "temperature" : "humidity"), how: "Counted climate sensors in the parts list", limits: [presence] };
+    case "light_sensor_count": return { value: sensing("light"), how: "Counted light sensors in the parts list", limits: [presence] };
+    case "buzzer_count": return { value: d.components.filter((x) => d.parts[x.partId]?.category === "buzzer" && connected(x.ref) && d.firmware.buzzer?.ref === x.ref).length, how: "Counted buzzers that are wired to the controller", limits: ["Loudness needs a physical test"] };
     case "unit_cost_usd": {
       const c = recomputeUnitCost(d);
       if (c.missing.length) return { value: null, how: `No listed price for ${c.missing.join(", ")}`, limits: [] };
@@ -54,12 +59,21 @@ function measure(d: Design, name: NonNullable<Requirement["metric"]>["name"], ge
     case "height_mm": return { value: geo?.heightMm ?? null, how: geo ? "Measured on the exported enclosure solid, without keycaps and knob" : "The enclosure has not been measured", limits: ["Nominal model size; printed parts vary"] };
     case "supply_voltage_v": {
       const u = d.components.find((c) => d.parts[c.partId]?.category === "mcu-module");
-      const usb = u && d.parts[u.partId]!.pins.some((p) => /VBUS|5V/i.test(p.name));
+      const usb = u && d.parts[u.partId]!.pins.some((p) => /VBUS|5V/i.test(p.name) || p.functions.includes("USB_5V"));
       return { value: usb ? 5 : null, how: "The controller module is powered from its USB connector", limits: ["USB nominal voltage, not measured"] };
     }
     case "mechanical_keys": {
       const keys = d.components.map((c) => d.parts[c.partId]).filter((p) => p?.category === "switch");
       return { value: keys.length > 0 && keys.every((p) => p!.tags.includes("mx")) ? 1 : 0, how: `Looked up the switch type of ${keys.length} buttons in the catalog`, limits: [] };
+    }
+    case "usb_c":
+    case "named_board": {
+      const boards = d.components.map((c) => d.parts[c.partId]).filter((p) => p?.category === "mcu-module");
+      if (boards.length !== 1) return { value: null, how: `The parts list has ${boards.length} controller boards`, limits: [] };
+      const board = boards[0]!;
+      return name === "usb_c"
+        ? { value: board.tags.includes("usb-c") ? 1 : 0, how: `Looked up the USB socket of ${board.name} in the catalog`, limits: [] }
+        : { value: statement.endsWith(`: ${board.name}`) ? 1 : 0, how: `The parts list uses ${board.name}`, limits: [] };
     }
     case "usb_hid": return { value: d.firmware.usb.hid ? 1 : 0, how: "The firmware configuration declares a USB keyboard interface", limits: ["The compiled binary is checked separately by the firmware checks"] };
     case "current_ma": {
@@ -84,7 +98,7 @@ export function checkRequirements(d: Design, geo: MeasuredGeometry | null): Chec
   return d.requirements.map((r) => {
     const base = { checkId: `req.${r.id}`, title: r.statement, method: "static-analysis" as const, findings: [], evidenceFiles: [], assumptions: r.source.type === "assumption" ? [`Assumed, not stated by you: ${r.source.reason}`] : [] };
     if (!r.metric) return { ...base, result: "REVIEW_REQUIRED" as const, measurements: [], limitations: [], explanation: "This requirement has no measurable limit, so a person has to judge it." };
-    const m = measure(d, r.metric.name, geo);
+    const m = measure(d, r.metric.name, r.statement, geo);
     if (m.value === null) return { ...base, result: "NOT_RUN" as const, measurements: [], limitations: m.limits, explanation: `${m.how}, so this could not be decided.` };
     const { op, value, unit } = r.metric;
     const ok = op === "==" ? Math.abs(m.value - value) < 1e-9 : op === "<=" ? m.value <= value + 1e-9 : m.value >= value - 1e-9;

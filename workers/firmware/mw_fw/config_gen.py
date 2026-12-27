@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from mw_engine import EngineError
@@ -20,12 +21,11 @@ from .keys import KEYS, MEDIA, MODS, key_name
 REF = re.compile(r"[A-Z]{1,5}[0-9]{1,2}\Z")
 MAX_BUTTONS, MAX_ENCODERS, MAX_LEDS, MAX_SENSORS = 12, 2, 6, 2
 
-# GPIOs on header pins. The rest are wired to parts on the module itself:
-#   pico: 23 power supply mode, 24 VBUS sense, 25 onboard LED, 29 VSYS sense
-#   xiao: 11 and 12 RGB pixel, 16, 17 and 25 onboard LED (active low), others not brought out
+# One entry per Pico SDK board name. `headerGpio` lists the GPIOs on header pins; `onModule`
+# says what the others are wired to. A new board is a new entry here, no code.
 BOARDS = {
-    "pico": {"pins": {*range(0, 23), 26, 27, 28}, "flash": 2 * 1024 * 1024},
-    "seeed_xiao_rp2040": {"pins": {0, 1, 2, 3, 4, 6, 7, 26, 27, 28, 29}, "flash": 2 * 1024 * 1024},
+    name: {"pins": set(b["headerGpio"]), "flash": b["flashBytes"], "boot": b["bootButton"]}
+    for name, b in json.loads(Path(__file__).with_name("boards.json").read_text()).items()
 }
 
 

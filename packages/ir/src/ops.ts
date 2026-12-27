@@ -17,6 +17,8 @@ export const Operation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_led_count"), value: z.number().int().min(0).max(6) }),
   z.object({ op: z.literal("set_display"), partId: z.string().nullable() }),
   z.object({ op: z.literal("set_env_sensor"), present: z.boolean() }),
+  z.object({ op: z.literal("set_light_sensor"), present: z.boolean() }),
+  z.object({ op: z.literal("set_buzzer"), present: z.boolean() }),
   z.object({ op: z.literal("swap_part"), fromPartId: z.string(), toPartId: z.string() }),
   z.object({ op: z.literal("set_layout"), style: z.enum(["wide", "compact"]) }),
   z.object({ op: z.literal("set_mechanical"), patch: MechanicalPatch }),

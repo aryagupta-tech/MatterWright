@@ -1,9 +1,10 @@
-import { INR_PER_USD, rupees, Operation, type Design, type Part } from "@matterwright/ir";
+import { INR_PER_USD, measures, rupees, Operation, type Design, type Part } from "@matterwright/ir";
 import { z } from "zod";
+import { boardOptions, boardWish } from "./boards.ts";
 import { parseAction } from "./compiler.ts";
 import type { SarvamGateway, Scope } from "./gateway.ts";
 
-const OPS = ["set_button_count", "set_encoder_count", "set_led_count", "set_display", "set_env_sensor", "swap_part", "set_layout", "set_style", "set_corner_radius", "set_wall", "set_tilt", "set_color", "set_finish", "set_action", "set_label", "set_display_title", "rename_product", "set_quantity", "set_requirement_value", "make_cheaper", "make_smaller"] as const;
+const OPS = ["set_button_count", "set_encoder_count", "set_led_count", "set_display", "set_env_sensor", "set_light_sensor", "set_buzzer", "swap_part", "set_layout", "set_style", "set_corner_radius", "set_wall", "set_tilt", "set_color", "set_finish", "set_action", "set_label", "set_display_title", "rename_product", "set_quantity", "set_requirement_value", "make_cheaper", "make_smaller"] as const;
 
 /**
  * Conversational editing: words in, typed operations out. The model never touches the design.
@@ -24,6 +25,8 @@ set_encoder_count | | 1
 set_led_count | | 3
 set_display | | part id, or none to remove it
 set_env_sensor | | yes or no
+set_light_sensor | | yes or no (measures how bright the room is)
+set_buzzer | | yes or no (beeps at every press)
 swap_part | part id now used | new part id
 set_layout | | wide or compact
 set_style | | soft, crisp or wedge
@@ -45,6 +48,7 @@ Rules:
 - For a relative wish, start from the value in the facts: rounder corners add 4 mm, thicker walls add 0.6 mm, another button adds one.
 - "Cheaper", "smaller" and similar wishes without a named part mean make_cheaper or make_smaller; the system finds the parts.
 - "Bigger display" means swap_part to a larger listed display. "Mechanical keys" means swap_part from the switch now used to a listed mechanical (MX) switch.
+- Another controller board, such as one with USB-C, the cheapest one or one named by the user, means swap_part from the mcu-module now used to a listed mcu-module.
 - Only use set_requirement_value if the user explicitly changes a limit, such as "make the budget 3000 rupees".
 - Never invent numbers, test results, prices or parts. If the facts do not contain the answer, say so.
 - Never claim a change is done; it will be previewed first.
@@ -65,23 +69,23 @@ export function parseChange(line: string): Step | null {
 export interface EditResult { operations: Operation[]; /** An aim the engine works out by searching verified parts. */ goal?: "cheaper" | "smaller"; answer: string; intent: "change" | "question" | "unsupported"; problems: string[] }
 
 export function facts(d: Design, catalog: Iterable<Part>, checks: { failed: string[]; level: string }): string {
-  const cats = new Set(["mcu-module", "switch", "encoder", "display", "sensor", "led"]);
-  const price = (p: Part) => { const v = p.pricing.filter((x) => x.basis === "listed" && x.currency === "USD").map((x) => x.unitPrice); return v.length ? rupees(Math.min(...v)) : "no listed price"; };
+  const cats = new Set(["mcu-module", "switch", "encoder", "display", "sensor", "led", "buzzer"]);
+  const price = (p: Part) => { const v = p.pricing.filter((x) => x.basis === "listed").map((x) => x.unitPrice / { USD: 1, INR: INR_PER_USD, EUR: 0.92 }[x.currency]); return v.length ? rupees(Math.min(...v)) : "no listed price"; };
   const body = (p: Part) => (p.mechanical ? `${p.mechanical.body.w}x${p.mechanical.body.h}x${p.mechanical.body.z} mm` : "");
   return [
     `Product: ${d.product.name}. ${d.product.summary}`,
     `Layout ${d.board.layoutStyle}; board ${d.board.widthMm}x${d.board.heightMm} mm; case ${d.mechanical.style}, wall ${d.mechanical.wallMm} mm, corner radius ${d.mechanical.cornerRadiusMm} mm, tilt ${d.mechanical.tiltDeg} deg, finish ${d.mechanical.finish}, colours body ${d.mechanical.color.body} base ${d.mechanical.color.base} accent ${d.mechanical.color.accent}.`,
     `Estimated unit cost ${rupees(d.manufacturing.costModel.unitUsd)}.`,
-    `Controls: ${d.components.filter((c) => /^(SW|ENC|DS|LED|U2)/.test(c.ref)).map((c) => `${c.ref} "${c.label ?? ""}" (${c.partId})`).join("; ")}.`,
+    `Controls: ${d.components.filter((c) => /^(U1|SW|ENC|DS|LED|U2|U3|BZ)/.test(c.ref)).map((c) => `${c.ref} "${c.label ?? ""}" (${c.partId})`).join("; ")}.`,
     `Actions: ${d.firmware.bindings.map((b) => `${b.ref} ${b.event}=${JSON.stringify(b.action)}`).join("; ") || "none"}.`,
     `Requirements: ${d.requirements.map((r) => `${r.id} ${r.statement} [${r.priority}]`).join("; ")}.`,
-    `Parts available: ${[...catalog].filter((p) => cats.has(p.category) && p.status === "VERIFIED").map((p) => `${p.id} (${p.category}, ${p.name}, ${price(p)}, ${body(p)})`).join("; ")}.`,
+    `Parts available: ${[...catalog].filter((p) => cats.has(p.category) && p.status === "VERIFIED").map((p) => `${p.id} (${p.category}, ${p.name}, ${price(p)}, ${body(p)}${p.category === "sensor" ? `, measures ${measures(p, "light") ? "room brightness" : "temperature and humidity"}` : ""}${p.category === "mcu-module" ? `, ${p.tags.includes("usb-c") ? "USB-C" : "Micro-USB"}` : ""})`).join("; ")}.`,
     `Release level ${checks.level}. Failed checks: ${checks.failed.join("; ") || "none"}.`,
   ].join("\n");
 }
 
 export async function interpretEdit(message: string, d: Design, catalog: Part[], checks: { failed: string[]; level: string }, gateway: SarvamGateway, scope: Scope & { projectId: string }): Promise<EditResult> {
-  if (!gateway.live) return interpretOffline(message, d);
+  if (!gateway.live) return interpretOffline(message, d, catalog);
   const r = await gateway.structured({ name: "design_edit", schema: Edit, system: `${SYSTEM}\n\nFacts:\n${facts(d, catalog, checks)}`, user: `Message: ${JSON.stringify(message.slice(0, 1500))}\nReply:`, effort: null, maxTokens: 500, session: scope.projectId }, scope);
   const problems: string[] = [];
   const operations = r.changes.slice(0, 12).filter((l) => !/^\s*make_(cheaper|smaller)\b/.test(l)).flatMap((line) => {
@@ -102,6 +106,7 @@ function toOperation(o: Step, d: Design): unknown {
     case "set_quantity": return { op: o.op, value: n };
     case "set_display": return { op: o.op, partId: /^none\b/i.test(t ?? "") ? null : t };
     case "set_env_sensor": return { op: o.op, present: /^yes\b/i.test(t ?? "") ? true : /^no\b/i.test(t ?? "") ? false : null };
+    case "set_light_sensor": case "set_buzzer": return { op: o.op, present: /^yes\b/i.test(t ?? "") ? true : /^no\b/i.test(t ?? "") ? false : null };
     case "swap_part": { const from = d.parts[o.target ?? ""] ? o.target : d.components.find((c) => c.ref === o.target)?.partId; if (/^none\b/i.test(t ?? "") && from && d.parts[from]?.category === "display") return { op: "set_display", partId: null }; return { op: o.op, fromPartId: from, toPartId: t }; }
     case "set_layout": return { op: o.op, style: t };
     case "set_style": return { op: "set_mechanical", patch: { style: t, ...(t === "wedge" && d.mechanical.tiltDeg === 0 ? { tiltDeg: 6 } : t !== "wedge" ? { tiltDeg: 0 } : {}) } };
@@ -123,13 +128,18 @@ function toOperation(o: Step, d: Design): unknown {
 }
 
 /** Offline mode understands a short, documented list of phrases. */
-export function interpretOffline(message: string, d: Design): EditResult {
+export function interpretOffline(message: string, d: Design, catalog: Part[] = []): EditResult {
   const m = message.toLowerCase(), ops: Operation[] = [];
   const buttons = d.components.filter((c) => c.block === "buttons").length;
   const num = /\b(\d+)\s+buttons?\b/.exec(m);
   if (num) ops.push({ op: "set_button_count", value: Math.min(12, Number(num[1])) });
   else if (/\badd\b.*\bbutton\b/.test(m)) ops.push({ op: "set_button_count", value: Math.min(12, buttons + 1) });
   else if (/\bremove\b.*\bbutton\b/.test(m)) ops.push({ op: "set_button_count", value: Math.max(0, buttons - 1) });
+  const less = /\b(remove|without|no|drop)\b/.test(m);
+  if (/\bbuzzer\b|\bbeeps?\b/.test(m)) ops.push({ op: "set_buzzer", present: !less });
+  if (/\b(light|brightness) sensor\b|\bhow bright\b/.test(m)) ops.push({ op: "set_light_sensor", present: !less });
+  const now = d.components.find((c) => d.parts[c.partId]?.category === "mcu-module")?.partId, wish = boardWish(message, boardOptions(catalog));
+  if (now && wish.ids.length && !wish.ids.includes(now)) ops.push({ op: "swap_part", fromPartId: now, toPartId: wish.ids[0]! });
   if (/\bcompact\b/.test(m)) ops.push({ op: "set_layout", style: "compact" });
   if (/\b(wider|wide)\b/.test(m)) ops.push({ op: "set_layout", style: "wide" });
   if (/\b(tilt|wedge|angled)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "wedge", tiltDeg: 6 } });

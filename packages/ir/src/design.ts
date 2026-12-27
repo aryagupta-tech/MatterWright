@@ -27,8 +27,8 @@ export const Requirement = z.object({
   metric: z
     .object({
       name: z.enum([
-        "button_count", "encoder_count", "display_count", "led_count", "temperature_sensor_count", "humidity_sensor_count",
-        "unit_cost_usd", "width_mm", "depth_mm", "height_mm", "supply_voltage_v", "current_ma", "usb_hid", "mechanical_keys",
+        "button_count", "encoder_count", "display_count", "led_count", "temperature_sensor_count", "humidity_sensor_count", "light_sensor_count", "buzzer_count",
+        "unit_cost_usd", "width_mm", "depth_mm", "height_mm", "supply_voltage_v", "current_ma", "usb_hid", "mechanical_keys", "usb_c", "named_board",
       ]),
       op: z.enum(["==", "<=", ">="]),
       value: z.number(),
@@ -40,7 +40,7 @@ export const Requirement = z.object({
 export type Requirement = z.infer<typeof Requirement>;
 export type MetricName = NonNullable<Requirement["metric"]>["name"];
 
-export const BlockKind = z.enum(["controller", "button", "encoder", "display", "led", "env-sensor", "i2c-bus"]);
+export const BlockKind = z.enum(["controller", "button", "encoder", "display", "led", "env-sensor", "light-sensor", "buzzer", "i2c-bus"]);
 export type BlockKind = z.infer<typeof BlockKind>;
 
 export const Block = z.object({
@@ -155,14 +155,16 @@ export type Action = z.infer<typeof Action>;
 
 export const Firmware = z.object({
   platform: z.literal("rp2040"),
-  sdkBoard: z.enum(["pico", "seeed_xiao_rp2040"]),
+  sdkBoard: z.string().regex(/^[a-z0-9_]{1,40}$/).describe("Board name in the Pico SDK, from the controller's catalog entry. The firmware engine accepts only the boards it lists."),
   usb: z.object({ hid: z.boolean(), productName: z.string().max(30) }),
   pins: z.array(z.object({ role: z.string().describe("e.g. SW1, ENC1_A, ENC1_B, ENC1_SW, I2C_SDA, I2C_SCL, LED1"), gpio: z.number().int().min(0).max(29), net: z.string() })),
   bindings: z.array(z.object({ ref: z.string(), event: z.enum(["press", "cw", "ccw"]), action: Action })),
   i2c: z.object({ instance: z.union([z.literal(0), z.literal(1)]), hz: z.number().int() }).optional(),
   display: z.object({ ref: z.string(), driver: z.enum(["ssd1306"]), width: z.number(), height: z.number(), address: z.number(), title: z.string().max(16) }).optional(),
-  sensors: z.array(z.object({ ref: z.string(), driver: z.enum(["sht4x"]), address: z.number(), periodMs: z.number().int() })).default([]),
+  sensors: z.array(z.object({ ref: z.string(), driver: z.enum(["sht4x", "bh1750"]), address: z.number(), periodMs: z.number().int() })).default([]),
   leds: z.array(z.object({ ref: z.string(), mode: z.enum(["on", "breathe", "keypress", "toggle"]) })).default([]),
+  /** Passive piezo element on one PWM output. Absent on designs without one. */
+  buzzer: z.object({ ref: z.string(), toneHz: z.number().int().min(100).max(10_000), beepMs: z.number().int().min(10).max(1000) }).optional(),
   debounceMs: z.number().int().min(1).max(50),
 });
 export type Firmware = z.infer<typeof Firmware>;

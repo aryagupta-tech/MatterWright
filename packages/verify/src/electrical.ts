@@ -109,6 +109,25 @@ export function checkElectrical(d: Design): CheckOutcome[] {
   }
   out.push(outcome("elec.logic_levels", "Logic levels are compatible", levels, `Every input the controller drives accepts ${vio} V logic.`, { limitations: ["Only parts with a stated input threshold can be compared"] }));
 
+  // Buzzer: a piezo element is a capacitor, so each edge of the tone draws a short current that only the resistor limits.
+  for (const c of d.components.filter((x) => d.parts[x.partId]!.category === "buzzer")) {
+    const part = d.parts[c.partId]!, found: Finding[] = [];
+    const own = d.nets.filter((n) => n.pins.some((p) => p.ref === c.ref));
+    const live = own.filter((n) => n.class !== "ground");
+    const grounded = own.length === 2 && live.length === 1;
+    if (!grounded) found.push(err(`${c.ref} needs one side on ground and the other on a controller pin.`, [c.ref]));
+    const series = live[0]?.pins.map((p) => p.ref).find((r) => partOf(r)?.category === "resistor");
+    const far = series ? d.nets.find((n) => n !== live[0] && n.pins.some((p) => p.ref === series)) : undefined;
+    const fromPin = !!far && far.pins.some((p) => p.ref === "U1" && pinsOf("U1", p.pin).some((x) => x.gpio !== undefined));
+    const r = series ? partOf(series)!.electrical : undefined, drive = u1?.electrical.gpioDriveMaxMa, top = vio * 1.05;
+    const peak = r?.resistanceOhm ? Math.round((top / (r.resistanceOhm * (1 - (r.toleranceRatio ?? 0.05)))) * 10000) / 10 : undefined;
+    if (grounded && !fromPin) found.push(err(`${c.ref} is not driven through a series resistor from a controller pin.`, [c.ref]));
+    if (peak !== undefined && drive !== undefined && peak > drive) found.push(err(`Each edge of the tone can draw ${peak} mA, above the ${drive} mA a pin may drive.`, [c.ref, series!]));
+    if (part.electrical.supplyMaxV !== undefined && top > part.electrical.supplyMaxV) found.push(err(`${part.name} takes at most ${part.electrical.supplyMaxV} V.`, [c.ref]));
+    const base = outcome("elec.buzzer", "Buzzer is within its limits", found, `${part.name} gets at most ${top.toFixed(2)} V of its ${part.electrical.supplyMaxV} V, and the resistor holds the peak pin current to ${peak} mA.`, { measurements: peak === undefined || drive === undefined ? [] : [{ name: "peak_pin_current", value: peak, unit: "mA", op: "<=", threshold: drive }], assumptions: ["The buzzer is treated as a short circuit at each edge, which gives the highest current"], limitations: ["Calculated, not measured", "Loudness depends on the case and is not covered"] });
+    out.push(found.length || (peak !== undefined && drive !== undefined && part.electrical.supplyMaxV !== undefined) ? base : { ...base, result: "NOT_RUN", explanation: "The catalog has no limit for the pin current or the buzzer voltage, so this could not be decided." });
+  }
+
   // I2C
   if (d.firmware.i2c) {
     const bus: Finding[] = [];

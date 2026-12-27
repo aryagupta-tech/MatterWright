@@ -4,7 +4,7 @@ if(NOT DEFINED PICO_BOARD)
   file(READ "${CMAKE_CURRENT_LIST_DIR}/board.txt" PICO_BOARD)
   string(STRIP "${PICO_BOARD}" PICO_BOARD)
 endif()
-set(PICO_BOARD "${PICO_BOARD}" CACHE STRING "pico or seeed_xiao_rp2040")
+set(PICO_BOARD "${PICO_BOARD}" CACHE STRING "Pico SDK board name")
 include(pico_sdk_import.cmake)
 
 project(firmware C CXX ASM)

@@ -2,6 +2,256 @@
  "kicadVersion": "9.0.2",
  "source": "Debian trixie packages kicad-footprints and kicad-symbols 9.0.2-1 (CC-BY-SA 4.0 with the KiCad library exception); matterwright: from workers/eda/lib",
  "footprints": {
+  "matterwright:Adafruit_KB2040_THT": {
+   "courtyard": {
+    "x": 0,
+    "y": 0,
+    "w": 18.78,
+    "h": 33.52
+   },
+   "fab": {
+    "x": 0,
+    "y": -0.576,
+    "w": 17.78,
+    "h": 34.173
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "3",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "4",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "5",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "6",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "7",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "8",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "9",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "10",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "11",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "12",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "13",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "14",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "15",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "16",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "17",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "18",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "19",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "20",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "21",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "22",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "23",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "24",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "25",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "26",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    }
+   ]
+  },
   "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm": {
    "courtyard": {
     "x": 7.25,
@@ -1174,6 +1424,416 @@
     }
    ]
   },
+  "matterwright:SparkFun_Pro_Micro_RP2040_THT": {
+   "courtyard": {
+    "x": 0,
+    "y": 0,
+    "w": 18.78,
+    "h": 33.52
+   },
+   "fab": {
+    "x": 0,
+    "y": -0.675,
+    "w": 17.78,
+    "h": 34.37
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "3",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "4",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "5",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "6",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "7",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "8",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "9",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "10",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "11",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "12",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "13",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 15.24,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "14",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "15",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "16",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "17",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "18",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "19",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "20",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "21",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "22",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "23",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "24",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -12.7,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    }
+   ]
+  },
+  "matterwright:Waveshare_RP2040_Zero_THT": {
+   "courtyard": {
+    "x": 0,
+    "y": 0,
+    "w": 19,
+    "h": 24
+   },
+   "fab": {
+    "x": 0,
+    "y": -0.604,
+    "w": 18,
+    "h": 24.707
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "3",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "4",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "5",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "6",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "7",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "8",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "9",
+     "type": "thru_hole",
+     "x": -7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "10",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "11",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "12",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "13",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "14",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "15",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -2.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "16",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -5.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "17",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -7.62,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "18",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": -10.16,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    }
+   ]
+  },
   "LED_SMD:LED_SK6812MINI_PLCC4_3.5x3.5mm_P1.75mm": {
    "courtyard": {
     "x": 0,
@@ -1224,6 +1884,34 @@
   }
  },
  "symbols": {
+  "matterwright:Adafruit_KB2040": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26"
+  ],
   "Device:RotaryEncoder_Switch_MP": [
    "A",
    "B",
@@ -1335,6 +2023,52 @@
    "2",
    "3",
    "4"
+  ],
+  "matterwright:SparkFun_Pro_Micro_RP2040": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "matterwright:Waveshare_RP2040_Zero": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18"
   ],
   "LED:SK6812MINI": [
    "1",

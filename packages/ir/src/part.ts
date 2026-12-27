@@ -58,6 +58,10 @@ export const PartMechanical = z.object({
   edgeConnector: z
     .object({ dir: z.enum(["left", "right", "up", "down"]), x: z.number(), y: z.number(), w: z.number(), h: z.number(), zCenter: z.number() })
     .optional(),
+  /** Two rows of header pads on a controller module, in the footprint frame. Pad 1 is at (-x, y), numbered down the left row and up the right. */
+  headerRows: z.object({ x: z.number(), y: z.number(), pitch: z.number(), perRow: z.number().int() }).optional(),
+  /** The module's own circuit board: its underside above the main board, and its thickness. */
+  carrier: z.object({ z: z.number(), thickness: z.number() }).optional(),
   /** Radius the user's fingers need, e.g. knob radius. */
   accessoryDiameter: z.number().optional(),
 });
@@ -129,6 +133,11 @@ export const Part = z.object({
   notes: z.array(z.string()).default([]),
 });
 export type Part = z.infer<typeof Part>;
+
+/** What a sensor measures, told by its driver. */
+export type Quantity = "temperature" | "humidity" | "light";
+const MEASURES: Record<string, Quantity[]> = { sht4x: ["temperature", "humidity"], bh1750: ["light"] };
+export const measures = (part: Part, quantity: Quantity): boolean => part.category === "sensor" && (MEASURES[part.firmware?.driver ?? ""] ?? []).includes(quantity);
 
 /** Paths that must carry `verified` or `derived` provenance before a part can be used in a release. */
 export function criticalPaths(part: Part): string[] {

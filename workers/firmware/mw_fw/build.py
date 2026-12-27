@@ -19,7 +19,6 @@ RUNTIME = Path(os.environ.get("MW_RUNTIME", "/app/workers/firmware/runtime"))
 SDK = Path("/opt/pico-sdk")
 PICOTOOL = Path("/opt/picotool")
 JOBS = "3"
-BOOT = {"pico": "marked BOOTSEL", "seeed_xiao_rp2040": "marked B"}
 
 
 def run(cmd: list[str], env: dict[str, str]) -> str:
@@ -43,7 +42,7 @@ def write_project(target: Path, config: Config) -> None:
     readme = target / "README.md"
     text = readme.read_text()
     for key, value in {
-        "BOARD": config.board, "BOOT": BOOT[config.board], "SDK": "2.3.1",
+        "BOARD": config.board, "BOOT": BOARDS[config.board]["boot"], "SDK": "2.3.1",
         "PINS": "\n".join(["| Signal | GPIO |", "| --- | --- |", *(f"| {role} | {gpio} |" for role, gpio in pins)]),
     }.items():
         text = text.replace("{{" + key + "}}", value)

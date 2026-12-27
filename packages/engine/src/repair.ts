@@ -26,7 +26,7 @@ function moves(d: Design, failed: CheckOutcome[], live: Catalog): Operation[][] 
     const used = new Set(d.components.map((c) => c.partId));
     for (const from of used) {
       const cat = d.parts[from]!.category;
-      if (!["mcu-module", "switch", "encoder", "display", "sensor", "led"].includes(cat)) continue;
+      if (!["mcu-module", "switch", "encoder", "display", "sensor", "led", "buzzer"].includes(cat)) continue;
       for (const p of live.values()) if (p.category === cat && p.id !== from && p.status === "VERIFIED") out.push([{ op: "swap_part", fromPartId: from, toPartId: p.id }]);
     }
     out.push([{ op: "set_layout", style: d.board.layoutStyle === "wide" ? "compact" : "wide" }]);

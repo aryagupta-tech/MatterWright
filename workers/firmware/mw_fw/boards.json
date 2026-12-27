@@ -1,0 +1,32 @@
+{
+  "pico": {
+    "headerGpio": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 27, 28],
+    "flashBytes": 2097152,
+    "bootButton": "marked BOOTSEL",
+    "onModule": "23 power supply mode, 24 VBUS sense, 25 onboard LED, 29 VSYS sense"
+  },
+  "seeed_xiao_rp2040": {
+    "headerGpio": [0, 1, 2, 3, 4, 6, 7, 26, 27, 28, 29],
+    "flashBytes": 2097152,
+    "bootButton": "marked B",
+    "onModule": "11 and 12 RGB pixel, 16, 17 and 25 onboard LED (active low), others not brought out"
+  },
+  "waveshare_rp2040_zero": {
+    "headerGpio": [0, 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 26, 27, 28, 29],
+    "flashBytes": 2097152,
+    "bootButton": "marked BOOT",
+    "onModule": "16 RGB light. 9 to 13 are on the short edge, which the footprint leaves out"
+  },
+  "adafruit_kb2040": {
+    "headerGpio": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 26, 27, 28, 29],
+    "flashBytes": 8388608,
+    "bootButton": "marked BOOT",
+    "onModule": "11 boot button, 12 and 13 STEMMA QT socket, 17 RGB light"
+  },
+  "sparkfun_promicro": {
+    "headerGpio": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 21, 22, 23, 26, 27, 28, 29],
+    "flashBytes": 16777216,
+    "bootButton": "marked BOOT",
+    "onModule": "16 and 17 Qwiic socket, 25 RGB light"
+  }
+}

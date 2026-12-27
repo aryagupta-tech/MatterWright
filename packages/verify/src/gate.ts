@@ -1,9 +1,10 @@
-import type { Design, EvidenceRecord, GateView, NodeKind, ReleaseLevel, Requirement } from "@matterwright/ir";
+import { measures, type Design, type EvidenceRecord, type GateView, type NodeKind, type ReleaseLevel, type Requirement } from "@matterwright/ir";
 
 /** Check IDs that must pass before a design counts as design-checked. Derived from the IR alone. */
 export function mandatoryChecks(d: Design): { checkId: string; node: NodeKind; title: string }[] {
   const c = (node: NodeKind, ...ids: [string, string][]) => ids.map(([checkId, title]) => ({ checkId, node, title }));
   const cat = (k: string) => d.components.some((x) => d.parts[x.partId]?.category === k);
+  const sensors = d.components.map((x) => d.parts[x.partId]!).filter((p) => p?.category === "sensor"), light = sensors.filter((p) => measures(p, "light"));
   return [
     ...d.requirements.filter((r) => r.priority === "must" && r.metric).flatMap((r) => c("verify.requirements", [`req.${r.id}`, r.statement])),
     ...c("verify.electrical", ["elec.catalog", "Every part is verified against its source"], ["elec.netlist", "Connections are complete"], ["elec.pin_map", "Firmware pins match the wiring"], ["elec.supply_range", "Supply voltages"], ["elec.power_budget", "Power budget"], ["elec.logic_levels", "Logic levels"]),
@@ -16,7 +17,10 @@ export function mandatoryChecks(d: Design): { checkId: string; node: NodeKind; t
     ...(cat("switch") ? c("verify.firmware", ["fw.buttons", "Buttons do what they should"]) : []),
     ...(cat("encoder") ? c("verify.firmware", ["fw.encoder", "Knob does what it should"]) : []),
     ...(cat("display") ? c("verify.firmware", ["fw.display", "Display draws"]) : []),
-    ...(cat("sensor") ? c("verify.firmware", ["fw.sensor", "Sensor values are read correctly"]) : []),
+    // Anything that is not known to be a light sensor stays under the general sensor check.
+    ...(sensors.length > light.length ? c("verify.firmware", ["fw.sensor", "Sensor values are read correctly"]) : []),
+    ...(light.length ? c("verify.firmware", ["fw.light_sensor", "Brightness is read correctly"]) : []),
+    ...(cat("buzzer") ? [...c("verify.firmware", ["fw.buzzer", "Buzzer beeps when it should"]), ...c("verify.electrical", ["elec.buzzer", "Buzzer is within its limits"])] : []),
     ...(cat("led") ? c("verify.firmware", ["fw.leds", "Lights respond"]) : []),
     ...(d.firmware.i2c ? c("sim.electrical", ["sim.i2c_rise", "I2C rise time"]) : []),
     ...(cat("led") ? c("sim.electrical", ["sim.led_current", "Light current"]) : []),
