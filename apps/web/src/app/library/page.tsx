@@ -21,11 +21,10 @@ export default function Library() {
   return (
     <Shell>
       <div className="page">
-        <div className="page-head"><h1>Projects</h1><div className="row grow" style={{ justifyContent: "flex-end" }}>{(list.data?.length ?? 0) > 5 && <label style={{ maxWidth: 260 }} className="grow"><span className="sr">Find a project</span><input className="input" type="search" placeholder="Find a project" value={q} onChange={(e) => setQ(e.target.value)} /></label>}<Link className="btn btn-main" href="/">New project</Link></div></div>
-        {me === null && <Empty title="No projects here yet" action={<Link className="btn btn-main" href="/">Describe a device</Link>}>Say or type what you want to make, and it will be kept here.</Empty>}
+        <div className="page-head"><h1>Projects</h1><div className="row grow" style={{ justifyContent: "flex-end" }}>{(list.data?.length ?? 0) > 5 && <label style={{ maxWidth: 260 }} className="grow"><span className="sr">Find a project</span><input className="input" type="search" placeholder="Find a project" value={q} onChange={(e) => setQ(e.target.value)} /></label>}</div></div>
         <Trouble error={meError ?? list.error} retry={() => { void again(); void list.mutate(); }} />
         {me && !list.data && !list.error && <div role="status" aria-label="Loading projects" className="stack">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 66 }} />)}</div>}
-        {list.data?.length === 0 && <Empty title="No projects yet" action={<Link className="btn btn-main" href="/">Describe a device</Link>}>Say or type what you want to make, and it will be kept here.</Empty>}
+        {(me === null || list.data?.length === 0) && <Empty title="No projects yet">Devices you describe are kept here.</Empty>}
         {list.data && list.data.length > 0 && <ul className={s.list}>{shown.map((p) => <Row key={p.id} p={p} refresh={() => void list.mutate()} />)}</ul>}
         {list.data && list.data.length > 0 && !shown.length && <p className="muted">Nothing matches “{q}”.</p>}
       </div>

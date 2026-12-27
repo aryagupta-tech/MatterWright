@@ -68,7 +68,13 @@ test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   await page.goto(WEB);
   await page.fill("#brief", "A USB desk controller with 4 buttons, one knob and a small display");
   await page.click("button:has-text('Design it')");
-  await page.locator("button:has-text('Build this')").first().click({ timeout: 60_000 });
+  const build = page.locator("button:has-text('Build this')");
+  await build.first().waitFor({ timeout: 60_000 });
+  // Every option can be chosen without scrolling, and what was understood is one click away.
+  for (const b of await build.all()) { const r = await b.boundingBox(); assert.ok(r && r.y + r.height <= 900); }
+  await page.locator("summary", { hasText: "How we read your request" }).click();
+  await page.getByRole("table", { name: "Specification" }).waitFor();
+  await build.first().click();
   await page.locator("header >> text=design checked").waitFor({ timeout: 180_000 });
   project = page.url().split("?")[0]!;
   assert.match(project, /\/p\//);
@@ -149,7 +155,7 @@ test("a prohibited request is refused with a reason", { timeout: 60_000 }, async
 
 test("pages fit a phone screen", { timeout: 90_000 }, async () => {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() }), p = await phone.newPage(), wide: string[] = [];
-  for (const path of ["/", "/library", "/parts", "/about", ...["product", "try", "keys", "electronics", "checks", "cost", "history", "make"].map((v) => `${new URL(project).pathname}?view=${v}`)]) {
+  for (const path of ["/", "/library", "/parts", "/about", "/settings", ...["product", "try", "keys", "electronics", "checks", "cost", "history", "make"].map((v) => `${new URL(project).pathname}?view=${v}`)]) {
     await p.goto(WEB + path);
     await p.waitForTimeout(1200);
     if (process.env.MW_SHOTS) await p.screenshot({ path: `${process.env.MW_SHOTS}/phone${path.replace(/\W+/g, "-")}.png` });

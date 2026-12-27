@@ -3,9 +3,10 @@
 .group h2 { font-size: var(--t-md); font-stretch: 100%; letter-spacing: 0; padding-top: 15px; }
 .group > ul > li + li { border-top: 1px solid var(--line); }
 .group + .group { margin-top: 20px; }
-.head { display: grid; grid-template-columns: 1fr 170px 130px 100px; gap: 16px; align-items: center; width: 100%; padding: 12px 8px; border: 0; background: none; text-align: left; }
+.head { display: flex; gap: 16px; align-items: center; width: 100%; padding: 12px 8px; border: 0; background: none; text-align: left; }
 .head:hover { background: var(--sheet); }
-.head > :last-child { justify-self: end; }
+.head > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .detail { display: grid; gap: 14px; padding: 6px 8px 24px; }
 .detail > p { max-width: 74ch; }
 .facts th, .facts td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -16,10 +17,13 @@
 .two h3 { font-size: var(--t-md); margin-bottom: 6px; }
 .two ul { display: grid; gap: 8px; }
 .detail a { overflow-wrap: anywhere; }
-.sheets { display: grid; gap: 16px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--ink); }
-.sheets > div > p { max-width: 74ch; margin-top: 4px; }
+.sheets { margin-top: 40px; border-top: 1px solid var(--line); }
+.sheets > summary { padding: 14px 0; font-weight: 500; cursor: pointer; }
+.sheets > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sheets > div > p { max-width: 74ch; }
 .which { flex: 0 1 320px; }
-.reading { display: grid; gap: 12px; padding: 16px; background: var(--sheet); border: 1px solid var(--line); }
+.reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; background: var(--sheet); border: 1px solid var(--line); }
+.reading h3 { overflow-wrap: anywhere; }
 .reading td:nth-child(2) { min-width: 260px; }
 .dropped { display: grid; gap: 6px; margin-top: 8px; }
-@media (max-width: 900px) { .group { grid-template-columns: 1fr; } .head { grid-template-columns: 1fr auto; } .head > :nth-child(2) { display: none; } .head > :nth-child(3) { grid-column: 1; grid-row: 2; } .two { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .group { grid-template-columns: minmax(0, 1fr); gap: 0; } .group > ul, .detail { min-width: 0; } .detail { grid-template-columns: minmax(0, 1fr); } .head { padding-inline: 0; gap: 10px; } .two { grid-template-columns: 1fr; } }

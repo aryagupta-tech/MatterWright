@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { Shell } from "../../components/Shell";
 import { Empty, Trouble } from "../../components/ui";
 import { ApiFailure, call } from "../../lib/api";
-import { listedPrice, day, plural, rupees } from "../../lib/format";
+import { day, listedPrice, plural } from "../../lib/format";
 import { useSession } from "../../lib/hooks";
 import { Datasheets } from "./Datasheets";
 import s from "./parts.module.css";
@@ -34,8 +34,8 @@ export default function Parts() {
   return (
     <Shell>
       <div className="page">
-        <div className="page-head"><div><h1>Parts</h1><p>Devices are designed only from these. Every fact that matters is traced to a page in a document, so you can check it yourself.</p></div></div>
-        <label className={s.search}><span className="sr">Search parts</span><input className="input" type="search" placeholder="Search by name, maker or what it does" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="page-head"><div><h1>Parts</h1><p>Every device is designed from these. Open one to see its sources.</p></div></div>
+        <label className={s.search}><span className="sr">Search parts</span><input className="input" type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         {!waiting && <Trouble error={list.error} retry={() => void list.mutate()} />}
         {!list.data && (!list.error || waiting) && <div className="stack" role="status" aria-label="Loading parts">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}</div>}
         {list.data && !parts.length && <Empty title="No part matches that">Try a simpler word, such as switch or screen.</Empty>}
@@ -51,6 +51,9 @@ export default function Parts() {
   );
 }
 
+/** The list shows rupees alone. The shop's own currency is in the detail. */
+const rupeesOnly = (x: Part["pricing"][number]) => listedPrice(x).replace(/ \(.*\)$/, "");
+
 function Row({ p, open, toggle }: { p: Part; open: boolean; toggle: () => void }) {
   const price = p.pricing[0];
   const facts = Object.entries(p.provenance);
@@ -59,13 +62,13 @@ function Row({ p, open, toggle }: { p: Part; open: boolean; toggle: () => void }
     <li>
       <button type="button" className={s.head} aria-expanded={open} onClick={toggle}>
         <span><strong>{p.name}</strong><br /><span className="muted small">{p.manufacturer} {p.mpn}</span></span>
-        <span className="small">{plural(facts.length, "traced fact")}{waiting > 0 && `, ${waiting} to confirm`}</span>
-        <span className="dim">{price ? listedPrice(price) : "No price"}{price && <span className="muted small"> {price.basis === "listed" ? "listed" : "estimate"}</span>}</span>
-        <span className={`tag ${p.status === "VERIFIED" ? "" : "tag-mark"}`} title={STATUS[p.status].means}>{STATUS[p.status].label}</span>
+        {p.status !== "VERIFIED" && <span className="tag tag-mark" title={STATUS[p.status].means}>{STATUS[p.status].label}</span>}
+        <span className={s.price}>{price ? <>{rupeesOnly(price)}{price.basis === "estimate" && <span className="muted small"> estimate</span>}</> : <span className="muted small">No price</span>}</span>
       </button>
       {open && (
         <div className={s.detail}>
           <p>{p.description}</p>
+          <p className="small"><strong>{STATUS[p.status].label}.</strong> {STATUS[p.status].means} {plural(facts.length, "traced fact")}{waiting > 0 && `, ${waiting} to confirm`}.</p>
           {p.notes.map((n) => <p key={n} className="muted small">{n}</p>)}
           <div className="scroll-x"><table className={s.facts}><caption className="sr">Facts and where they come from</caption><thead><tr><th>Fact</th><th>Where it comes from</th><th>How</th></tr></thead><tbody>{facts.map(([path, f]) => { const src = p.evidence.find((e) => e.id === f.evidence); return <tr key={path}><td>{factName(path)}</td><td>{src ? <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a> : f.evidence}, {f.locator}{f.quote && <><br /><q className="muted small">{f.quote}</q></>}</td><td className="small">{HOW[f.status]}</td></tr>; })}</tbody></table></div>
           <div className={s.two}>

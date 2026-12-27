@@ -20,23 +20,23 @@ export function Datasheets({ parts }: { parts: Part[] }) {
   const offline = me?.ai.mode === "offline";
   if (!me) return null;
   return (
-    <section className={s.sheets} aria-labelledby="ds">
+    <details className={s.sheets}>
+      <summary>Read a datasheet{list.data && list.data.length > 0 && <span className="muted"> ({list.data.length})</span>}</summary>
       <div>
-        <h2 id="ds">Read a datasheet</h2>
-        <p className="muted">Upload the pages with the electrical limits. Each value is shown with the line it was read from, and it counts only after a person has confirmed it.</p>
-      </div>
+      <p className="muted small">Each value is shown with the line it came from. It counts only after a person confirms it.</p>
       <div className="row wrap">
         <label className={s.which}><span className="sr">Compare with a part</span>
           <select className="input" value={partId} onChange={(e) => setPartId(e.target.value)}><option value="">Do not compare with a part</option>{parts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </label>
-        <button type="button" className="btn btn-main" disabled={offline || send.busy} onClick={() => input.current?.click()}>{send.busy ? <><Spinner /> Sending</> : "Choose a PDF"}</button>
+        <button type="button" className="btn" disabled={offline || send.busy} onClick={() => input.current?.click()}>{send.busy ? <><Spinner /> Sending</> : "Choose a PDF"}</button>
         <input ref={input} type="file" accept="application/pdf" hidden aria-label="Datasheet file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void send.run(f); }} />
         <span className="muted small">{offline ? "AI is offline, so datasheets cannot be read." : "Up to 12 pages and 8 MB."}</span>
       </div>
       <Trouble error={send.error} />
       <Trouble error={list.error} retry={() => void list.mutate()} />
       {(list.data ?? []).map((d) => <Reading key={d.id} d={d} part={parts.find((p) => p.id === d.partId)} refresh={(next) => void list.mutate((old) => old?.map((x) => (x.id === next.id ? next : x)), { revalidate: false })} />)}
-    </section>
+      </div>
+    </details>
   );
 }
 
