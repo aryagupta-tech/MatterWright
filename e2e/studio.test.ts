@@ -180,5 +180,16 @@ test("the studio menu switches theme, layout and input language in place", { tim
     assert.equal(await p.locator("#brief").getAttribute("lang"), "ta-IN");
     await p.keyboard.press("Escape");
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
+    await p.setViewportSize({ width: 320, height: 680 });
+    await p.locator("figure [data-ready]").waitFor();
+    await menu.click();
+    await header.getByRole("combobox").click();
+    await header.getByRole("listbox").waitFor();
+    await header.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))));
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    for (const el of [header.getByRole("listbox"), header.getByRole("combobox"), p.getByRole("group", { name: "Case colours" })]) {
+      const rect = await el.boundingBox();
+      assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 321);
+    }
   } finally { await p.close(); }
 });
