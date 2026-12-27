@@ -122,8 +122,20 @@ export const Board = z.object({
 });
 export type Board = z.infer<typeof Board>;
 
+/** Every case shape the CAD engine can build. The one list for pickers, prompts and validation; thumbnails are at /styles/<id>.webp. */
+export const CASE_STYLES = [
+  { id: "soft", name: "Soft", about: "Rounded all over, floating on a thin shadow line." },
+  { id: "crisp", name: "Crisp", about: "Straight sides with a clean, cut top edge." },
+  { id: "wedge", name: "Wedge", about: "Tilted towards you, with softened edges." },
+  { id: "tray", name: "Two-tone tray", about: "The base colour wraps up the sides and holds a lighter lid." },
+  { id: "frame", name: "Framed", about: "A wide sloped border frames the flat top." },
+  { id: "ribbed", name: "Ribbed", about: "Fluted sides that are easy to grip." },
+] as const;
+export type CaseStyle = (typeof CASE_STYLES)[number]["id"];
+export const CASE_STYLE_IDS = CASE_STYLES.map((s) => s.id) as [CaseStyle, ...CaseStyle[]];
+
 export const Mechanical = z.object({
-  style: z.enum(["soft", "crisp", "wedge"]).describe("soft = large radii, crisp = small radii + chamfer, wedge = tilted base"),
+  style: z.enum(CASE_STYLE_IDS).describe(CASE_STYLES.map((s) => `${s.id} = ${s.about}`).join(" ")),
   wallMm: z.number().min(1.2).max(5),
   boardClearanceMm: z.number().min(0.2).max(3),
   cornerRadiusMm: z.number().min(0.5).max(20),

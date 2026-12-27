@@ -1,7 +1,8 @@
-import { INR_PER_USD, rupees, Operation, type Design, type Part } from "@matterwright/ir";
+import { CASE_STYLE_IDS, INR_PER_USD, rupees, Operation, type Design, type Part } from "@matterwright/ir";
 import { z } from "zod";
 import { parseAction } from "./compiler.ts";
 import type { SarvamGateway, Scope } from "./gateway.ts";
+import { STYLE_GUIDE, styleFromWords } from "./style.ts";
 
 const OPS = ["set_button_count", "set_encoder_count", "set_led_count", "set_display", "set_env_sensor", "swap_part", "set_layout", "set_style", "set_corner_radius", "set_wall", "set_tilt", "set_color", "set_finish", "set_action", "set_label", "set_display_title", "rename_product", "set_quantity", "set_requirement_value", "make_cheaper", "make_smaller"] as const;
 
@@ -26,7 +27,7 @@ set_display | | part id, or none to remove it
 set_env_sensor | | yes or no
 swap_part | part id now used | new part id
 set_layout | | wide or compact
-set_style | | soft, crisp or wedge
+set_style | | ${CASE_STYLE_IDS.join(", ")}
 set_corner_radius | | millimetres, 0.5 to 20
 set_wall | | millimetres, 1.2 to 5
 set_tilt | | degrees, 0 to 15
@@ -42,6 +43,7 @@ make_cheaper | | yes
 make_smaller | | yes
 Rules:
 - Use only refs, part ids and requirement ids that appear in the facts.
+- Case shapes. ${STYLE_GUIDE}
 - For a relative wish, start from the value in the facts: rounder corners add 4 mm, thicker walls add 0.6 mm, another button adds one.
 - "Cheaper", "smaller" and similar wishes without a named part mean make_cheaper or make_smaller; the system finds the parts.
 - "Bigger display" means swap_part to a larger listed display. "Mechanical keys" means swap_part from the switch now used to a listed mechanical (MX) switch.
@@ -132,9 +134,8 @@ export function interpretOffline(message: string, d: Design): EditResult {
   else if (/\bremove\b.*\bbutton\b/.test(m)) ops.push({ op: "set_button_count", value: Math.max(0, buttons - 1) });
   if (/\bcompact\b/.test(m)) ops.push({ op: "set_layout", style: "compact" });
   if (/\b(wider|wide)\b/.test(m)) ops.push({ op: "set_layout", style: "wide" });
-  if (/\b(tilt|wedge|angled)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "wedge", tiltDeg: 6 } });
-  if (/\b(sharp|crisp|angular)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "crisp", cornerRadiusMm: 3 } });
-  if (/\b(round|rounded|soft)\b/.test(m)) ops.push({ op: "set_mechanical", patch: { style: "soft", cornerRadiusMm: 10 } });
+  const style = styleFromWords(m);
+  if (style) ops.push({ op: "set_mechanical", patch: { style, tiltDeg: style === "wedge" ? 6 : 0, ...(style === "crisp" ? { cornerRadiusMm: 3 } : style === "soft" ? { cornerRadiusMm: 10 } : {}) } });
   if (/\bthick(er)?\b.*\bwalls?\b|\bwalls?\b.*\bthicker\b/.test(m)) ops.push({ op: "set_mechanical", patch: { wallMm: Math.min(5, Math.round((d.mechanical.wallMm + 0.6) * 10) / 10) } });
   const goal = /\bcheaper\b|\bcost down\b|\bless expensive\b/.test(m) ? "cheaper" as const : /\bsmaller\b/.test(m) ? "smaller" as const : undefined;
   return ops.length || goal ? { ...(goal ? { goal } : {}), operations: ops, answer: "", intent: "change", problems: [] } : { operations: [], intent: "unsupported", problems: [], answer: "Offline mode understands short phrases only, such as \"add a button\", \"make it smaller\" or \"round the corners\". Add a Sarvam API key for free conversation, or use the visual controls." };

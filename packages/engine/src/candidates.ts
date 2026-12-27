@@ -15,7 +15,7 @@ export function inputsFor(spec: DeviceSpec, intent: Design["intent"], choices: C
   const { requirements, weights: _w, limits: _l, look, ...rest } = spec;
   return {
     spec: rest, requirements, intent, choices, candidateId,
-    mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}) },
+    mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : look.style === "frame" ? 4 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}) },
     encoderBindings: Array.from({ length: spec.encoders }, () => DEFAULT_ENCODER),
     ledModes: [],
     displayTitle: shortTitle(spec.title),

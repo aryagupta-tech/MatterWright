@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { CASE_STYLES, rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
 
@@ -147,7 +147,8 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
   put("board.size", "Circuit board", `${a.board.widthMm} × ${a.board.heightMm} mm`, `${b.board.widthMm} × ${b.board.heightMm} mm`);
   put("board.layoutStyle", "Layout", a.board.layoutStyle, b.board.layoutStyle);
   const m = { style: "Case shape", wallMm: "Wall thickness (mm)", cornerRadiusMm: "Corner radius (mm)", tiltDeg: "Tilt (degrees)", openingClearanceMm: "Opening clearance (mm)", boardClearanceMm: "Board clearance (mm)", finish: "Finish" } as const;
-  for (const [k, label] of Object.entries(m) as [keyof typeof m, string][]) put(`mechanical.${k}`, label, a.mechanical[k], b.mechanical[k]);
+  const named = (d: Design, k: keyof typeof m) => (k === "style" ? CASE_STYLES.find((s) => s.id === d.mechanical.style)!.name : d.mechanical[k]);
+  for (const [k, label] of Object.entries(m) as [keyof typeof m, string][]) put(`mechanical.${k}`, label, named(a, k), named(b, k));
   for (const k of ["body", "base", "accent"] as const) put(`mechanical.color.${k}`, `${k[0]!.toUpperCase()}${k.slice(1)} colour`, a.mechanical.color[k], b.mechanical.color[k]);
   put("mechanical.process", "Process", a.mechanical.process.id, b.mechanical.process.id);
   const labels = (d: Design) => new Map(d.components.filter((c) => c.label).map((c) => [c.ref, c.label!]));
