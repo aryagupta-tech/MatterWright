@@ -130,7 +130,6 @@ export const ORDER: Record<OrderStatus, string> = {
 };
 
 export const FINISH = { matte: "Matte", satin: "Satin", textured: "Textured" } as const;
-export const STYLE = { soft: "Soft", crisp: "Crisp", wedge: "Wedge" } as const;
 export const PROCESS = {
   "fdm-pla": { label: "3D printed, PLA", note: "Cheapest, softens in a hot car" },
   "fdm-petg": { label: "3D printed, PETG", note: "Tougher, handles more heat" },

@@ -117,7 +117,7 @@ export function Start() {
           {EXAMPLES.map((x, i) => (
             <li key={x.lang}>
               <button type="button" aria-pressed={i === piece} onClick={() => { setPiece(i); setText(offline ? x.english ?? x.text : x.text); setHeard(null); setLang(offline ? "en-IN" : x.lang); box.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                <img src={`/devices/${x.slug}.webp`} width={160} height={128} alt="" />
+                <img src={`/devices/${x.slug}.webp?v=2`} width={160} height={128} alt="" />
                 <span className={s.details}>
                   <strong>{x.name}</strong>
                   <span className={s.say} lang={htmlLang(x.lang)}>{x.text}</span>

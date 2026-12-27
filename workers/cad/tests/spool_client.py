@@ -32,20 +32,25 @@ def submit(job: str, kind: str, design: dict, upstream: Path | None = None) -> t
     return json.loads((out / "result.json").read_text()), time.monotonic() - t
 
 
+def peak(result: dict) -> str:
+    # The worker can only attribute a peak to a job when it sets a new high.
+    return f"peak {result['peakRssMb']:.0f} MB" if "peakRssMb" in result else "peak unavailable"
+
+
 def main() -> None:
     while not (SPOOL / "alive").exists():
         time.sleep(0.2)
     bad = 0
-    for name, style in (("desk", "soft"), ("monitor", "crisp"), ("large", "wedge")):
+    for name, style in (("desk", "soft"), ("monitor", "crisp"), ("large", "wedge"), ("desk", "tray"), ("monitor", "ribbed")):
         design = designs.DESIGNS[name](**designs.STYLES[style])
         made, s1 = submit(f"cad-{name}-{style}", "cad.enclosure", design)
         assert made["status"] == "succeeded", made
-        print(f"{name}/{style}  cad.enclosure    {s1:5.1f} s  peak {made['peakRssMb']:.0f} MB  {made['tools']}")
+        print(f"{name}/{style}  cad.enclosure    {s1:5.1f} s  {peak(made)}  {made['tools']}")
         for o in made["outputs"]:
             print(f"    {o['name']:22} {o['mediaType']:20} {o['size'] / 1024:8.0f} KB")
         checked, s2 = submit(f"verify-{name}-{style}", "verify.geometry", design, SPOOL / "out" / f"cad-{name}-{style}" / "files")
         assert checked["status"] == "succeeded", checked
-        print(f"{name}/{style}  verify.geometry  {s2:5.1f} s  peak {checked['peakRssMb']:.0f} MB")
+        print(f"{name}/{style}  verify.geometry  {s2:5.1f} s  {peak(checked)}")
         for c in checked["checks"]:
             print(f"    {c['result']:8} {c['checkId']}")
             bad += c["result"] != "PASS"

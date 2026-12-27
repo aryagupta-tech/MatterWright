@@ -92,6 +92,17 @@ describe("edits", () => {
     // Only the package, which embeds the design, and requirement checks that read the mechanical section.
     for (const k of ["eda.pcb", "cad.enclosure", "fw.build", "verify.drc", "verify.geometry", "verify.firmware"] as const) assert.ok(p.impact.reuse.includes(k), k);
   });
+  test("ribbed sides show extra material before acceptance and reject conflicting thickness requests", () => {
+    const thin = applyOperations(d, [{ op: "set_mechanical", patch: { wallMm: 1.6 } }], catalog);
+    const p = preview(thin, [{ op: "set_mechanical", patch: { style: "ribbed" } }], catalog);
+    assert.equal(p.design?.mechanical.wallMm, 2.4);
+    assert.ok(p.diff.some((v) => v.path === "mechanical.wallMm"));
+    assert.ok(p.deltas.unitCostUsd[1] > p.deltas.unitCostUsd[0]);
+    assert.ok(p.impact.rebuild.includes("verify.geometry") && p.impact.reuse.includes("fw.build"));
+    const conflict = preview(thin, [{ op: "set_mechanical", patch: { style: "ribbed", wallMm: 1.6 } }], catalog);
+    assert.equal(conflict.feasible, false);
+    assert.match(conflict.problems[0]!, /2\.4 mm/);
+  });
   test("a wall change rebuilds the enclosure but not the electronics or firmware", () => {
     const p = preview(d, [{ op: "set_mechanical", patch: { wallMm: 3 } }], catalog);
     assert.ok(p.impact.rebuild.includes("cad.enclosure") && p.impact.rebuild.includes("verify.geometry"));

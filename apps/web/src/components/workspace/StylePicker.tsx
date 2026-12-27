@@ -6,7 +6,7 @@ import s from "./StylePicker.module.css";
 type Colours = { body: string; base: string; accent: string };
 
 /** Case styles as pictures. Works from any table of styles, so new ones need no change here. */
-export function StylePicker({ styles, value, colours, disabled, onChange }: { styles: readonly CaseStyle[]; value: string; colours: Colours; disabled?: boolean; onChange: (id: string) => void }) {
+export function StylePicker({ styles, value, colours, disabled, onChange }: { styles: readonly CaseStyle[]; value: string; colours: Colours; disabled?: boolean; onChange: (id: CaseStyle["id"]) => void }) {
   return (
     <div className={s.styles} role="radiogroup" aria-label="Case style">
       {styles.map((x) => (

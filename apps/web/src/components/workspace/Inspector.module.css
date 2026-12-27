@@ -11,7 +11,7 @@
 .line select { justify-self: stretch !important; min-height: 36px; padding-block: 4px; text-overflow: ellipsis; }
 .check { display: flex; gap: 9px; align-items: center; font-size: var(--t-sm); min-height: 28px; }
 .check input { width: 17px; height: 17px; accent-color: var(--ink); margin: 0; }
-.palettes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.palettes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .palettes button { height: 38px; padding: 0; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; display: grid; grid-template: 2fr 1fr / 1fr 1fr; background: none; }
 .palettes i:first-child { grid-column: 1 / -1; }
 .palettes button[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }

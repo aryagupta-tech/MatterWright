@@ -136,8 +136,8 @@ export const KEY = new THREE.Vector3(-2.7, 4, -1.1);
  * things touch and get wider and fainter further out. For the desk the result
  * is a picture to lay under the device; for the device itself it goes to `look`.
  */
-export function softShadow(gl: THREE.WebGLRenderer, look: Look, height: number, on: "desk" | "device"): { map: THREE.Texture; size: number; free: () => void } {
-  const LAMP = 48, SKY = 48, desk = on === "desk", size = look.field.value.z + (desk ? 1.6 : 0), n = 512;
+export function softShadow(gl: THREE.WebGLRenderer, look: Look, height: number, on: "desk" | "device", quick: boolean): { map: THREE.Texture; size: number; free: () => void } {
+  const LAMP = quick ? 24 : 48, SKY = LAMP, desk = on === "desk", size = look.field.value.z + (desk ? 1.6 : 0), n = quick ? 256 : 512;
   const key = KEY.clone().normalize(), side = new THREE.Vector3(0, 1, 0).cross(key).normalize(), up = key.clone().cross(side);
   const golden = Math.PI * (3 - Math.sqrt(5)), rays: THREE.Vector4[] = [];
   for (let i = 0; i < LAMP; i++) { const a = i * golden, r = 0.26 * Math.sqrt((i + 0.5) / LAMP); const d = key.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize(); rays.push(new THREE.Vector4(d.x, d.y, d.z, 1 / LAMP)); }

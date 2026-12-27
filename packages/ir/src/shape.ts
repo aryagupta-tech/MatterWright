@@ -9,7 +9,9 @@ export interface CasePlan { widthMm: number; depthMm: number; heightMm: number; 
 
 /** Depth of the grooves of the ribbed style. They must leave the wall the process needs, so it may use a thicker one. Mirrors `prepared` in workers/cad/mw_cad/styles.py. */
 const GROOVE = 0.8;
-export const caseWall = (m: Design["mechanical"]): number => (m.style === "ribbed" ? Math.max(m.wallMm, m.process.minWallMm + GROOVE) : m.wallMm);
+export const minCaseWall = (m: Design["mechanical"]): number =>
+  m.style === "ribbed" ? Number((m.process.minWallMm + GROOVE).toFixed(6)) : m.process.minWallMm;
+export const caseWall = (m: Design["mechanical"]): number => m.style === "ribbed" ? Math.max(m.wallMm, minCaseWall(m)) : m.wallMm;
 
 /** Air between a rounded board corner and an inside corner of radius r. Most styles ease into the curve, which cuts in a little further than an arc. All styles leave room for that, so the size does not depend on the style. Mirrors `corner_gap` in workers/cad/mw_cad/styles.py. */
 function cornerGap(r: number, boardR: number, gap: number): number {

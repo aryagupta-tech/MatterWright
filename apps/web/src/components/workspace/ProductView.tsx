@@ -27,6 +27,11 @@ export function ProductView() {
   const [broken, setBroken] = useState(false);
   const glb = useAssembly();
   const url = w.shapeEdited || broken ? null : glb;
+  // The verifier records the first screen of this exact binary. A draft that
+  // needs different firmware has no corresponding picture until it is built.
+  const screen = w.shown.firmware.display && !w.proposal?.impact.rebuild.includes("fw.build")
+    ? w.revision.artifacts.find((a) => a.node === "verify.firmware" && a.name === "oled-start.png" && a.mediaType === "image/png")?.url ?? null
+    : null;
   const size = caseSize(w.shown, w.shapeEdited ? [] : w.revision.evidence);
   const building = w.revision.status === "building", engineer = w.mode === "engineer";
 
@@ -37,7 +42,7 @@ export function ProductView() {
   const visible = placedParts(w.design).filter((p) => p.part.category !== "resistor" && p.part.category !== "capacitor");
   return (
     <div className={s.stage}>
-      <ProductScene design={w.shown} glbUrl={url} explode={explode} xray={engineer ? xray : !!w.selected && inside.has(w.selected)} sizes={sizes || !engineer} angle={angle[0]} angleKey={angle[1]} selected={w.selected} onSelect={w.select} onLoadError={() => setBroken(true)}
+      <ProductScene design={w.shown} glbUrl={url} screenUrl={screen} explode={explode} xray={engineer ? xray : !!w.selected && inside.has(w.selected)} sizes={sizes || !engineer} angle={angle[0]} angleKey={angle[1]} selected={w.selected} onSelect={w.select} onLoadError={() => setBroken(true)}
         label={`3D view of ${w.design.product.name}, ${mm(size.w)} by ${mm(size.d)} by ${mm(size.h)} millimetres`} />
 
       {!url && <p className={s.sketch}>{w.shapeEdited ? "Sketch of your change" : building ? "Sketch while the case is being modelled" : broken ? "Sketch. The finished 3D file could not be opened" : "Sketch. This version has no finished 3D file"}</p>}

@@ -16,7 +16,7 @@
 .scrub input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .scrub:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
 .paints { display: flex; }
-.paints button { display: grid; place-items: center; width: 29px; height: 38px; padding: 0; border: 0; background: none; }
+.paints button { display: grid; place-items: center; width: 27px; height: 38px; padding: 0; border: 0; background: none; }
 .paints i { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(100 100 100 / 0.2); transition: transform 0.15s var(--ease); }
 .paints button:hover i { transform: scale(1.12); }
 .paints button[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink); }
@@ -24,9 +24,9 @@
 @media (max-width: 480px) { .turn { display: none; } .paints button { width: 26px; } .scrub { min-height: 44px; } .paints button { height: 44px; } }
 /* The shadow fades out instead of ending at the edge of the picture. */
 .view img, .model { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 5%, #000 91%, transparent); mask-composite: intersect; }
-@media (max-width: 425px) {
+@media (max-width: 480px) {
   .row { flex-direction: column; align-items: stretch; gap: 5px; }
   .paints { justify-content: space-between; }
-  .paints button { width: 16.666%; }
+  .paints button { flex: 1; }
   .paints i { width: 24px; height: 24px; }
 }

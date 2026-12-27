@@ -33,8 +33,8 @@ export function Showpiece({ slug, name }: { slug: string; name: string }) {
     <figure className={s.piece} aria-label={`${name}, made by MatterWright`}>
       <div className={s.view} data-ready={shown || undefined}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={slug} src={`/devices/${slug}.webp`} alt={shown ? "" : name} width={1240} height={1000} fetchPriority="high" />
-        {design && <div className={s.model}><ProductScene key={slug} design={design} glbUrl={`/devices/${slug}.glb`} bare sizes={false} explode={apart} onReady={() => setReady(slug)} onSelect={() => setApart((v) => (v > 0.5 ? 0 : 1))} label={`3D view of ${name}. Drag to turn it, click to take it apart.`} /></div>}
+        <img key={slug} src={`/devices/${slug}.webp?v=2`} alt={shown ? "" : name} width={1240} height={1000} fetchPriority="high" />
+        {design && <div className={s.model}><ProductScene key={slug} design={design} glbUrl={`/devices/${slug}.glb?v=2`} screenUrl={`/devices/${slug}.screen.png`} bare sizes={false} explode={apart} onReady={() => setReady(slug)} onSelect={() => setApart((v) => (v > 0.5 ? 0 : 1))} label={`3D view of ${name}. Drag to turn it, click to take it apart.`} /></div>}
       </div>
       <figcaption className={`dock ${s.dial}`}>
         <div className={s.head}>

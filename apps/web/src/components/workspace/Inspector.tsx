@@ -1,5 +1,5 @@
 "use client";
-import type { Design, Operation } from "@matterwright/ir";
+import { minCaseWall, type Design, type Operation } from "@matterwright/ir";
 import useSWR from "swr";
 import { call } from "../../lib/api";
 import { listedPrice, day, mm, plural } from "../../lib/format";
@@ -56,7 +56,7 @@ function Controls() {
   const display = pending ? pending.partId : nowDisplay;
   const sensor = find(w.draft, "set_env_sensor")?.present ?? count(d, "sensor") > 0;
   const options = [...(displays.data ?? []), ...Object.values(d.parts).filter((p) => p.category === "display" && !(displays.data ?? []).some((x) => x.id === p.id))];
-  const thinnest = Math.max(1.2, m.process.minWallMm);
+  const thinnest = minCaseWall(m);
   const maxRadius = Math.min(20, Math.floor(Math.min(sketchSize(d).w, sketchSize(d).d) / 3));
   const process = find(w.draft, "set_mechanical")?.patch.processId ?? m.process.id;
   // What the controls do is edited on its own screen. A beginner has no tab for it, so the way there comes first.
@@ -66,9 +66,12 @@ function Controls() {
       {setup && <button type="button" className="btn" onClick={() => w.go("keys")}>{setup}</button>}
       <section aria-labelledby="look">
         <h3 id="look">Look</h3>
-        <StylePicker styles={CASE_STYLES} value={m.style} colours={m.color} disabled={off} onChange={(id) => w.editCase({ style: id as typeof m.style })} />
+        <StylePicker styles={CASE_STYLES} value={m.style} colours={m.color} disabled={off} onChange={(style) => {
+          const tiltDeg = style === "wedge" ? m.tiltDeg || 6 : m.style === "wedge" ? 0 : m.tiltDeg;
+          w.editCase({ style, ...(tiltDeg === m.tiltDeg ? {} : { tiltDeg }) });
+        }} />
         <div className={s.palettes} role="radiogroup" aria-label="Colour set">
-          {PALETTES.map((p) => { const on = JSON.stringify(p.color) === JSON.stringify(m.color); return <button key={p.name} type="button" role="radio" aria-checked={on} aria-label={p.name} title={p.name} disabled={off} onClick={() => w.editCase({ color: p.color })}><i style={{ background: p.color.body }} /><i style={{ background: p.color.base }} /><i style={{ background: p.color.accent }} /></button>; })}
+          {PALETTES.map((p) => { const on = p.color.body === m.color.body && p.color.base === m.color.base && p.color.accent === m.color.accent; return <button key={p.name} type="button" role="radio" aria-checked={on} aria-label={p.name} title={p.name} disabled={off} onClick={() => w.editCase({ color: p.color })}><i style={{ background: p.color.body }} /><i style={{ background: p.color.base }} /><i style={{ background: p.color.accent }} /></button>; })}
         </div>
         <Slider label="Corner roundness" value={m.cornerRadiusMm} min={0.5} max={maxRadius} step={0.5} unit="mm" disabled={off} onChange={(cornerRadiusMm) => w.editCase({ cornerRadiusMm })} />
       </section>
@@ -85,7 +88,7 @@ function Controls() {
         </label>
         <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label>
         <div className={s.line}><span>Layout</span><Segmented label="Layout" value={layout} disabled={off} onChange={(style) => w.edit({ op: "set_layout", style })} options={[{ value: "wide", label: "Wide" }, { value: "compact", label: "Compact" }]} /></div>
-        <Slider label="Wall thickness" value={m.wallMm} min={thinnest} max={5} step={0.1} unit="mm" disabled={off} onChange={(wallMm) => w.editCase({ wallMm })} />
+        <Slider label="Wall thickness" value={Math.max(m.wallMm, thinnest)} min={thinnest} max={5} step={0.1} unit="mm" disabled={off} onChange={(wallMm) => w.editCase({ wallMm })} />
         <Slider label="Tilt toward you" value={m.tiltDeg} min={0} max={15} step={0.5} format={(v) => `${v}°`} disabled={off} onChange={(tiltDeg) => w.editCase({ tiltDeg })} />
         <label className={s.line}><span>Made by</span><select className="input" value={process} disabled={off} onChange={(e) => w.editCase({ processId: e.target.value as keyof typeof PROCESS })}>{(Object.keys(PROCESS) as (keyof typeof PROCESS)[]).map((k) => <option key={k} value={k}>{PROCESS[k].label}</option>)}</select></label>
         <p className="hint">{PROCESS[process].note}. Thinnest safe wall: {mm(thinnest)} mm.</p>

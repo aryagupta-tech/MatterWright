@@ -15,6 +15,9 @@ before(async () => {
   ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /Shader Error|VALIDATE_STATUS|FRAMEBUFFER_INCOMPLETE/i.test(msg.text())) errors.push(msg.text());
+  });
 });
 after(async () => { await browser?.close(); });
 
@@ -24,7 +27,7 @@ test("the start page shows a real device that opens up, changes colour and follo
   await piece.locator("[data-ready]").waitFor({ timeout: 45_000 });
   await piece.locator("input[type=range]").fill("1");
   assert.equal(await piece.locator("output").textContent(), "100%");
-  await piece.locator("button[aria-label='Slate and yellow']").click();
+  await piece.locator("button[aria-label='Graphite and amber']").click();
   await piece.getByText("Reset").click();
   assert.equal(await piece.locator("output").textContent(), "0%");
   await page.locator("section[aria-labelledby=ex] li button").nth(3).click();
@@ -74,8 +77,14 @@ test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   for (const b of await build.all()) { const r = await b.boundingBox(); assert.ok(r && r.y + r.height <= 900); }
   await page.locator("summary", { hasText: "How we read your request" }).click();
   await page.getByRole("table", { name: "Specification" }).waitFor();
+  const bootFrame = page.waitForResponse((r) => r.request().resourceType() === "image" && !!r.headers()["content-disposition"]?.includes("oled-start.png"), { timeout: 195_000 });
   await build.first().click();
   await page.locator("header >> text=design checked").waitFor({ timeout: 180_000 });
+  assert.equal((await bootFrame).status(), 200);
+  if (process.env.MW_SHOTS) {
+    await page.locator('main [role="img"][aria-label^="3D view"]:not([data-sketch]) canvas').waitFor();
+    await page.screenshot({ path: `${process.env.MW_SHOTS}/checked-product.png` });
+  }
   project = page.url().split("?")[0]!;
   assert.match(project, /\/p\//);
 });
@@ -122,12 +131,17 @@ test("a beginner reaches the hidden views by link and by button", { timeout: 60_
 test("several looks are chosen together and shown before one build", { timeout: 60_000 }, async () => {
   await page.goto(project);
   const styles = page.getByRole("radiogroup", { name: "Case style" }).getByRole("radio");
-  await styles.nth(1).click();
-  assert.equal(await styles.nth(1).getAttribute("aria-checked"), "true");
-  await page.getByRole("radio", { name: "Leaf and sand" }).click();
+  const ribbed = styles.filter({ hasText: "Ribbed" });
+  await ribbed.waitFor();
+  assert.equal(await styles.count(), 5);
+  await styles.filter({ hasText: "Two-tone tray" }).click();
+  await ribbed.click();
+  assert.equal(await ribbed.getAttribute("aria-checked"), "true");
+  await page.getByRole("radio", { name: "Sage and sand" }).click();
   await page.getByRole("button", { name: "See the effect of 2 changes" }).click();
   const proposal = page.locator("section[aria-label='Proposed change']");
   await proposal.waitFor({ timeout: 30_000 });
+  assert.match(await proposal.innerText(), /Ribbed/);
   assert.match(await page.locator("header").first().innerText(), /Version 1/);
   await proposal.getByRole("button", { name: "Discard" }).click();
   await page.locator("section[aria-label='Design ready']").waitFor();

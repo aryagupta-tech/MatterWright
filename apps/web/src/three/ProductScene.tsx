@@ -19,6 +19,8 @@ export interface SceneProps {
   design: Design;
   /** assembly.glb once it exists. Without it the browser sketch is shown. */
   glbUrl: string | null;
+  /** The emulator's boot frame for this exact revision, when available. */
+  screenUrl?: string | null;
   explode?: number; xray?: boolean; sizes?: boolean; angle?: ViewAngle; angleKey?: number;
   selected?: string | null; onSelect?: (ref: string | null) => void;
   live?: LiveState | null; onPress?: (ref: string, down: boolean) => void; onTurn?: (ref: string, steps: number) => void;
@@ -27,6 +29,7 @@ export interface SceneProps {
   label: string; onLoadError?: () => void; onReady?: () => void;
 }
 
+const canBake = (gl: THREE.WebGLRenderer) => gl.extensions.has("EXT_color_buffer_float") || gl.extensions.has("EXT_color_buffer_half_float");
 const UNITS = 10; // scene units per metre
 const cssColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -71,22 +74,17 @@ function useModel(design: Design, glbUrl: string | null, onError?: () => void): 
   return glb && glb.url === glbUrl ? { model: glb.model, sketch: false } : { model: sketch, sketch: true };
 }
 
-/**
- * Example devices come with the picture their own firmware draws after it
- * starts, saved from the emulator. Other models show a picture only while the
- * firmware runs in the page.
- */
-function useSavedScreen(design: Design, glbUrl: string | null) {
-  const url = glbUrl?.startsWith("/devices/") && design.firmware.display ? glbUrl.replace(/\.glb$/, ".screen.png") : null;
-  const [picture, set] = useState<HTMLImageElement | null>(null);
+/** Never show the previous revision's frame while a new image is loading. */
+function useSavedScreen(url: string | null) {
+  const [picture, set] = useState<{ url: string; img: HTMLImageElement } | null>(null);
   useEffect(() => {
-    set(null);
     if (!url) return;
     const img = new Image();
-    img.onload = () => set(img); img.src = url;
+    img.onload = () => set({ url, img });
+    img.src = url;
     return () => { img.onload = null; };
   }, [url]);
-  return picture;
+  return picture?.url === url ? picture.img : null;
 }
 
 function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { model: Model; sketch: boolean; props: SceneProps; ink: string; tone: string; deep: number; tags: Tags; onStill: (still: boolean) => void }) {
@@ -100,7 +98,20 @@ function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { mod
   const look = useMemo(newLook, [model]);
   const [shadow, setShadow] = useState<ReturnType<typeof softShadow> | null>(null);
   const desk = useRef<THREE.MeshBasicMaterial>(null);
-  useEffect(() => { dressAll(model.root, look); const free = measure(gl, model.root, model.box, look), tall = model.box.max.y + 0.15, s = softShadow(gl, look, tall, "desk"), self = softShadow(gl, look, tall, "device"); setShadow(s); invalidate(); return () => { setShadow(null); s.free(); self.free(); free(); }; }, [model, look, gl, invalidate]);
+  useEffect(() => {
+    // Float colour targets are optional in WebGL 2. Keep the standard lighting
+    // and contact shadow on devices that cannot render the height map.
+    if (!canBake(gl)) return;
+    dressAll(model.root, look);
+    const free = measure(gl, model.root, model.box, look);
+    const tall = model.box.max.y + 0.15;
+    const quick = sketch || matchMedia("(pointer: coarse)").matches;
+    const ground = softShadow(gl, look, tall, "desk", quick);
+    const self = softShadow(gl, look, tall, "device", quick);
+    setShadow(ground);
+    invalidate();
+    return () => { ground.free(); self.free(); free(); };
+  }, [model, look, gl, invalidate, sketch]);
 
   // Colour and finish change on the spot, without waiting for any rebuild.
   useEffect(() => {
@@ -150,7 +161,7 @@ function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { mod
     return () => { undo.reverse().forEach((f) => f()); };
   }, [model, look, selected, hover, xray, design.mechanical.color, design.mechanical.finish, invalidate]);
 
-  const saved = useSavedScreen(design, props.glbUrl);
+  const saved = useSavedScreen(design.firmware.display && !live ? props.screenUrl ?? null : null);
   const picture = live?.screen?.canvas ?? saved;
   const screenTexture = useMemo(() => {
     if (!picture) return null;
@@ -186,7 +197,7 @@ function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { mod
     const k = calm ? 1 : 1 - Math.exp(-dt * 14);
     amount.current += (explode - amount.current) * k;
     if (Math.abs(explode - amount.current) < 0.001) amount.current = explode; else invalidate();
-    look.shade.value = xray ? 0 : Math.max(0, 1 - amount.current * 12);
+    look.shade.value = !shadow || xray ? 0 : Math.max(0, 1 - amount.current * 12);
     if (desk.current) desk.current.opacity = deep * Math.max(0, 1 - amount.current * 12);
     const rest = amount.current === 0;
     if (rest !== still.current) { still.current = rest; onStill(rest); }
@@ -362,17 +373,21 @@ function Scene(props: SceneProps) {
     return { ...m, box: m.box.clone().translate(new THREE.Vector3(-c.x, -m.box.min.y, -c.z)) };
   }, [model]);
   const [still, setStill] = useState(true);
+  const [basic, setBasic] = useState(false);
   const box = useMemo(softbox, []);
   useEffect(() => () => box.dispose(), [box]);
   const done = useRef(props.onReady); done.current = props.onReady;
   useEffect(() => { if (sketch) return; const t = requestAnimationFrame(() => requestAnimationFrame(() => done.current?.())); return () => cancelAnimationFrame(t); }, [sketch, model]);
   const { explode = 0, sizes = true, angle = "corner", angleKey = 0, selected } = props;
   const tags = useRef<Record<string, HTMLElement | null>>({});
+  // The start page already has a still picture. Skip the invisible sketch
+  // and its shadow maps while the finished assembly downloads.
+  if (props.bare && sketch) return null;
   const showSizes = sizes && explode < 0.02;
   const size = root.box.getSize(new THREE.Vector3()).multiplyScalar(1000 / UNITS);
   return (
     <div className={`${s.scene} ${props.bare ? s.bare : ""}`} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
-      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
+      <Canvas onCreated={({ gl }) => setBasic(!canBake(gl))} frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
         <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#dddcd9", ink.dark ? 0.2 : 0.3]} />
         {/* Fill from the front left, near enough that the sides are not one flat tone. */}
         <pointLight position={[-1.7, 0.9, 1.9]} decay={2} color="#f6f8ff" intensity={ink.dark ? 1.6 : 2.6} />
@@ -390,7 +405,7 @@ function Scene(props: SceneProps) {
         </Suspense>
         <Product key={root.root.uuid} model={root} sketch={sketch} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.68} tags={tags} onStill={setStill} />
         {/* While the device is apart its shadow moves with the lowest part. */}
-        {(!still || explode > 0) && <ContactShadows position={[0, -explode * 0.62 - 0.004, 0]} scale={5} far={1.4} blur={2.4} opacity={ink.dark ? 0.75 : 0.45} color={ink.shadow} resolution={512} />}
+        {(basic || !still || explode > 0) && <ContactShadows position={[0, -explode * 0.62 - 0.004, 0]} scale={5} far={1.4} blur={2.4} opacity={ink.dark ? 0.75 : 0.45} color={ink.shadow} resolution={512} />}
         {showSizes && <Sizes box={root.box} color={ink.line} tags={tags} />}
         <Rig box={root.box} angle={angle} angleKey={angleKey} spread={explode} tight={!!props.bare} locked={!!props.bare || (!!props.live && !!props.onTurn)} />
       </Canvas>

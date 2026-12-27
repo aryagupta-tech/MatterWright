@@ -1,5 +1,6 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { CASE_STYLES, rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { minCaseWall, CASE_STYLES, rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { PROCESSES } from "./profiles.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
 
@@ -101,6 +102,17 @@ export function applyOperations(base: Design, ops: Operation[], live: Catalog): 
     ["switchPart", inp.spec.buttons.length > 0, "switch"], ["encoderPart", inp.spec.encoders > 0, "encoder"], ["displayPart", inp.spec.display, "display"], ["sensorPart", inp.spec.envSensor, "sensor"], ["ledPart", inp.spec.leds > 0, "led"],
   ];
   for (const [key, on, category] of need) if (on && !inp.choices[key]) (inp.choices as unknown as Record<string, string | null>)[key] = defaultPart(live, category);
+  // A grooved wall must leave the process minimum behind each groove. Show
+  // any extra material in the proposal, and never override an explicit size.
+  const m = inp.mechanical;
+  if (m.style === "ribbed") {
+    const min = minCaseWall({ ...base.mechanical, style: m.style, process: PROCESSES[m.processId] });
+    if (m.wallMm < min) {
+      if (ops.some((o) => o.op === "set_mechanical" && o.patch.wallMm !== undefined))
+        throw new Infeasible([`Ribbed sides need walls at least ${min} mm thick. Increase the wall thickness or choose a smooth case.`]);
+      m.wallMm = min;
+    }
+  }
   return synthesize(inp, catalog);
 }
 
