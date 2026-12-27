@@ -28,10 +28,10 @@ Sarvam Document AI reads a part's datasheet for MatterWright, and Sarvam 105B pi
 
 ## 5. Launch (image: x5-launch.png)
 
-This desk controller started as one sentence in Hindi.
+This desk controller started as one Hindi sentence.
 
 MatterWright turned it into a circuit board, a 3D-printable case and firmware you can try in your browser.
 
-Describe yours in any of 23 languages: https://matterwright.aryabuilds.online
+Describe yours, in 23 languages: https://matterwright.aryabuilds.online
 
 Built with @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
