@@ -198,11 +198,26 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
 /** One plain line for people. Consequences such as the new board size are shown separately. */
 export function summarize(diff: ProposalView["diff"]): string {
   const lower = (t: string) => t.replace(/ \(.*\)$/, "").replace(/^[A-Z]/, (c) => c.toLowerCase());
-  const lines = diff.filter((d) => d.path !== "board.size" && !d.path.startsWith("requirements.")).map((d) => {
+  // Keep individual coordinates and print dimensions in the detailed comparison.
+  const moved = diff.filter((d) => d.path.startsWith("board.placements."));
+  const panel = diff.find((d) => d.path === "board.panel");
+  const reset = panel?.after === "Automatic";
+  const resize = diff.some((d) => d.path === "board.size") && (panel || moved.length);
+  const lines = diff.filter((d) => d.path !== "board.size" && d.path !== "board.panel" && !d.path.startsWith("board.placements.") && !d.path.startsWith("requirements.")).map((d) => {
+    if (d.path === "mechanical.decal" || d.path === "mechanical.decal.art")
+      return d.before === "None" ? "add a lid print" : d.after === "None" ? "remove the lid print" : "change the lid print";
+    if (d.path === "mechanical.cornerRadiusMm") return Number(d.after) > Number(d.before) ? "round the corners" : "make the corners sharper";
     const unit = d.label.includes("(mm)") ? " mm" : d.label.includes("(degrees)") ? " degrees" : "";
     if (d.path.startsWith("architecture.")) return `${d.after === "0" ? "no" : d.after} ${lower(d.after === "1" ? d.label.replace(/s$/, "") : d.label)} instead of ${d.before === "0" ? "none" : d.before}`;
     return `${lower(d.label)} ${d.after}${unit} instead of ${d.before}${unit}`;
   });
+  if (reset) lines.unshift("restore automatic placement");
+  else if (moved.length) {
+    const ref = moved[0]!.path.split(".").at(-1)!;
+    const part = ref.startsWith("SW") ? "a button" : ref.startsWith("ENC") ? "a knob" : ref.startsWith("DS") ? "the screen" : ref.startsWith("LED") ? "a light" : "a part";
+    lines.unshift(moved.length === 1 ? `move ${part}` : `move ${moved.length} parts`);
+  } else if (panel && !resize) lines.unshift("use custom placement");
+  if (resize) lines.unshift("resize the case and board");
   if (!lines.length) return diff.some((v) => v.path === "board.size") ? "Resize the board and case" : diff.length ? "A changed limit" : "No visible change";
   const text = lines.length > 4 ? `${lines.slice(0, 3).join(", ")} and ${lines.length - 3} more changes` : lines.length > 1 ? `${lines.slice(0, -1).join(", ")} and ${lines.at(-1)}` : lines[0]!;
   return text[0]!.toUpperCase() + text.slice(1);

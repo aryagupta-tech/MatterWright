@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { compile, extractOffline } from "@matterwright/ai";
 import { affectedNodes, hashOf, type CheckOutcome, type Design } from "@matterwright/ir";
-import { applyOperations, estimateMetrics, extract, generateCandidates, improve, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, shortTitle, type DeviceSpec } from "../src/index.ts";
+import { applyOperations, estimateMetrics, extract, generateCandidates, improve, layout, LAYOUT, overlaps, placedRect, preview, proposeRepairs, requirementProblems, rotate, shortTitle, summarize, type DeviceSpec } from "../src/index.ts";
 import { testCatalog } from "./catalog.ts";
 
 const catalog = testCatalog();
@@ -187,6 +187,13 @@ describe("direct editing", () => {
     const again = applyOperations(next, [{ op: "set_mechanical", patch: { finish: "satin" } }], catalog);
     assert.deepEqual(again.board, next.board);
     assert.deepEqual(applyOperations(again, [{ op: "set_panel", panel: null }], catalog).board, d.board);
+  });
+  test("the change headline keeps the action and leaves coordinates in the details", () => {
+    const p = preview(d, [{ op: "set_panel", panel }, { op: "set_decal", decal: { x: 12, y: 10, widthMm: 8, heightMm: 4, ink: "black", rows: ["1111"] } },
+      { op: "set_mechanical", patch: { cornerRadiusMm: d.mechanical.cornerRadiusMm + 1 } }], catalog);
+    assert.equal(summarize(p.diff), "Resize the case and board, move a button, add a lid print and round the corners");
+    assert.ok(p.diff.some((change) => change.path === "board.placements.SW1" && change.after.includes(String(sw.y + 0.5))));
+    assert.equal(summarize(preview(p.design!, [{ op: "set_panel", panel: null }], catalog).diff), "Resize the case and board and restore automatic placement");
   });
   test("off-board, overlapping, missing and duplicate placements are refused before routing", () => {
     const other = d.board.placements.find((p) => p.ref === "SW2")!;
