@@ -9,6 +9,7 @@ import { call } from "../lib/api";
 import { DevicePlan } from "../components/DevicePlan";
 import { mm } from "../lib/format";
 import { disposeModel, indexModel, ownerOf, refOfNode, type Model } from "./model";
+import { deskShadow, dress, dressAll, KEY, measure, newLook, panel, softbox } from "./look";
 import { buildSketch } from "./sketch";
 import s from "./scene.module.css";
 
@@ -32,7 +33,7 @@ const cssColor = (name: string) => getComputedStyle(document.documentElement).ge
 function useInk() {
   const [ink, set] = useState({ line: "#0f2333", shadow: "#0f2333", dark: false });
   useEffect(() => {
-    const read = () => { const film = new THREE.Color(cssColor("--film") || "#fff"); const dark = film.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4; set({ line: cssColor("--ink-2"), shadow: dark ? "#000812" : "#22394a", dark }); };
+    const read = () => { const film = new THREE.Color(cssColor("--film") || "#fff"); const dark = film.getHSL({ h: 0, s: 0, l: 0 }).l < 0.4; set({ line: cssColor("--ink-2"), shadow: dark ? "#00060c" : "#20262c", dark }); };
     read();
     const m = matchMedia("(prefers-color-scheme: dark)");
     m.addEventListener("change", read); window.addEventListener("mw-theme", read);
@@ -70,22 +71,47 @@ function useModel(design: Design, glbUrl: string | null, onError?: () => void): 
   return glb && glb.url === glbUrl ? { model: glb.model, sketch: false } : { model: sketch, sketch: true };
 }
 
-function Product({ model, props, ink, tags }: { model: Model; props: SceneProps; ink: string; tags: Tags }) {
+/**
+ * Example devices come with the picture their own firmware draws after it
+ * starts, saved from the emulator. Other models show a picture only while the
+ * firmware runs in the page.
+ */
+function useSavedScreen(design: Design, glbUrl: string | null) {
+  const url = glbUrl?.startsWith("/devices/") && design.firmware.display ? glbUrl.replace(/\.glb$/, ".screen.png") : null;
+  const [picture, set] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    set(null);
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => set(img); img.src = url;
+    return () => { img.onload = null; };
+  }, [url]);
+  return picture;
+}
+
+function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Model; props: SceneProps; ink: string; tone: string; deep: number; tags: Tags; onStill: (still: boolean) => void }) {
   const { design, explode = 0, xray = false, selected, live } = props;
   const { invalidate, gl } = useThree();
   const [hover, setHover] = useState<string | null>(null);
-  const amount = useRef(0);
+  const amount = useRef(0), still = useRef(true);
   const calm = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+
+  // Grain and contact shading. The closed model is measured once, before anything moves.
+  const look = useMemo(newLook, [model]);
+  const [shadow, setShadow] = useState<ReturnType<typeof deskShadow> | null>(null);
+  const desk = useRef<THREE.MeshBasicMaterial>(null);
+  useEffect(() => { dressAll(model.root, look); const free = measure(gl, model.root, model.box, look), s = deskShadow(gl, look, model.box.max.y + 0.15); setShadow(s); invalidate(); return () => { setShadow(null); s.free(); free(); }; }, [model, look, gl, invalidate]);
 
   // Colour and finish change on the spot, without waiting for any rebuild.
   useEffect(() => {
-    const rough = { matte: 0.82, satin: 0.42, textured: 0.95 }[design.mechanical.finish];
+    const rough = { matte: 0.66, satin: 0.4, textured: 0.82 }[design.mechanical.finish];
+    look.tooth.value = { matte: 1, satin: 0.45, textured: 2.2 }[design.mechanical.finish];
     for (const m of model.shell) {
       const key = /^(body|base|accent)/.exec(m.name)![1] as "body" | "base" | "accent";
       m.color.set(design.mechanical.color[key]); m.roughness = rough;
     }
     invalidate();
-  }, [model, design.mechanical.color, design.mechanical.finish, invalidate]);
+  }, [model, look, design.mechanical.color, design.mechanical.finish, invalidate]);
 
   useEffect(() => {
     for (const name of ["enclosure_top", "enclosure_base"]) model.nodes.get(name)?.object.traverse((o) => {
@@ -99,10 +125,10 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
       if (!(o instanceof THREE.Mesh) || o.userData.own) return;
       o.material = Array.isArray(o.material) ? o.material.map((m: THREE.Material) => m.clone()) : (o.material as THREE.Material).clone();
       o.userData.own = true;
-      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) { m.transparent = false; m.opacity = 1; m.depthWrite = true; if (/^(body|base|accent)\b/.test(m.name) && !model.shell.includes(m)) model.shell.push(m); }
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) { m.transparent = false; m.opacity = 1; m.depthWrite = true; dress(m, look); if (/^(body|base|accent)\b/.test(m.name) && !model.shell.includes(m)) model.shell.push(m); }
     });
     invalidate();
-  }, [model, xray, invalidate]);
+  }, [model, look, xray, invalidate]);
 
   // Selection lights the part itself; the label is drawn by <Callout>.
   useEffect(() => {
@@ -114,7 +140,7 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
         n.object.traverse((o) => {
           if (!(o instanceof THREE.Mesh) || (ownerOf(o) !== node)) return;
           const old = o.material as THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[];
-          const lit = (Array.isArray(old) ? old : [old]).map((m) => { const c = m.clone(); if (c.emissive) { c.emissive.set("#ffc800"); c.emissiveIntensity = strength; } return c; });
+          const lit = (Array.isArray(old) ? old : [old]).map((m) => { const c = m.clone(); dress(c, look); if (c.emissive) { c.emissive.set("#ffc800"); c.emissiveIntensity = strength; } return c; });
           o.material = Array.isArray(old) ? lit : lit[0]!;
           undo.push(() => { o.material = old; lit.forEach((m) => m.dispose()); });
         });
@@ -122,26 +148,27 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
     }
     invalidate();
     return () => { undo.reverse().forEach((f) => f()); };
-  }, [model, selected, hover, xray, design.mechanical.color, design.mechanical.finish, invalidate]);
+  }, [model, look, selected, hover, xray, design.mechanical.color, design.mechanical.finish, invalidate]);
 
+  const saved = useSavedScreen(design, props.glbUrl);
+  const picture = live?.screen?.canvas ?? saved;
   const screenTexture = useMemo(() => {
-    if (!live?.screen) return null;
-    const t = new THREE.CanvasTexture(live.screen.canvas);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.flipY = props.glbUrl === null;
+    if (!picture) return null;
+    const t = new THREE.Texture(picture);
+    t.flipY = props.glbUrl === null; t.needsUpdate = true;
     return t;
-  }, [live?.screen?.canvas, props.glbUrl]);
+  }, [picture, props.glbUrl]);
   useEffect(() => {
-    if (!screenTexture) return;
     const undo: (() => void)[] = [];
     for (const [name, n] of model.nodes) if (name.endsWith("_screen")) n.object.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      const old = o.material as THREE.Material;
-      const lit = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
-      o.material = lit;
-      undo.push(() => { o.material = old; lit.dispose(); });
+      const old = o.material as THREE.Material, glass = panel(screenTexture);
+      o.material = glass;
+      undo.push(() => { o.material = old; glass.dispose(); });
     });
-    return () => { undo.forEach((f) => f()); screenTexture.dispose(); };
-  }, [model, screenTexture]);
+    invalidate();
+    return () => { undo.forEach((f) => f()); screenTexture?.dispose(); };
+  }, [model, screenTexture, invalidate]);
   useEffect(() => { if (screenTexture) { screenTexture.needsUpdate = true; invalidate(); } }, [screenTexture, live?.screen?.version, invalidate]);
 
   useEffect(() => {
@@ -159,6 +186,10 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
     const k = calm ? 1 : 1 - Math.exp(-dt * 14);
     amount.current += (explode - amount.current) * k;
     if (Math.abs(explode - amount.current) < 0.001) amount.current = explode; else invalidate();
+    look.shade.value = xray ? 0 : Math.max(0, 1 - amount.current * 12);
+    if (desk.current) desk.current.opacity = deep * Math.max(0, 1 - amount.current * 12);
+    const rest = amount.current === 0;
+    if (rest !== still.current) { still.current = rest; onStill(rest); }
     for (const [name, n] of model.nodes) {
       const parentName = n.object.parent ? ownerOf(n.object.parent) : null;
       n.object.position.copy(n.home);
@@ -194,6 +225,8 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
   useEffect(() => { gl.domElement.style.cursor = hover ? "pointer" : ""; }, [gl, hover]);
 
   return (
+    <>
+    {shadow && <mesh rotation-x={-Math.PI / 2} scale-y={-1} position-y={-0.003} renderOrder={-1} raycast={() => null}><planeGeometry args={[shadow.size, shadow.size]} /><meshBasicMaterial ref={desk} map={shadow.map} color={tone} transparent depthWrite={false} toneMapped={false} side={THREE.DoubleSide} opacity={deep} /></mesh>}
     <primitive
       object={model.root}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); const r = pick(e); const ok = r && (!interactive || /^(SW|ENC)\d/.test(r)) && !r.startsWith("enclosure"); setHover(ok ? r : null); }}
@@ -204,6 +237,7 @@ function Product({ model, props, ink, tags }: { model: Model; props: SceneProps;
     >
       {selected && model.nodes.has(selected) && <Callout key={selected} model={model} name={selected} tags={tags} ink={ink} />}
     </primitive>
+    </>
   );
 }
 const callText = (d: Design, ref: string) => { const c = d.components.find((x) => x.ref === ref); return ref === "pcb" ? "Circuit board" : c?.label ?? (c ? d.parts[c.partId]?.name : undefined) ?? ref; };
@@ -327,6 +361,9 @@ function Scene(props: SceneProps) {
     r.position.set(-c.x, -m.box.min.y, -c.z); r.updateMatrixWorld(true);
     return { ...m, box: m.box.clone().translate(new THREE.Vector3(-c.x, -m.box.min.y, -c.z)) };
   }, [model]);
+  const [still, setStill] = useState(true);
+  const box = useMemo(softbox, []);
+  useEffect(() => () => box.dispose(), [box]);
   const done = useRef(props.onReady); done.current = props.onReady;
   useEffect(() => { if (sketch) return; const t = requestAnimationFrame(() => requestAnimationFrame(() => done.current?.())); return () => cancelAnimationFrame(t); }, [sketch, model]);
   const { explode = 0, sizes = true, angle = "corner", angleKey = 0, selected } = props;
@@ -335,21 +372,24 @@ function Scene(props: SceneProps) {
   const size = root.box.getSize(new THREE.Vector3()).multiplyScalar(1000 / UNITS);
   return (
     <div className={`${s.scene} ${props.bare ? s.bare : ""}`} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
-      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: ink.dark ? 1 : 1.06 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
-        <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#b6c3cb", ink.dark ? 0.5 : 0.7]} />
-        <directionalLight position={[-3, 6, 3.5]} intensity={ink.dark ? 1.5 : 1.7} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.012} shadow-radius={5}>
+      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
+        <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#d9d5ce", ink.dark ? 0.25 : 0.5]} />
+        <directionalLight position={KEY} color="#fffaf3" intensity={ink.dark ? 1.6 : 1.7} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.012} shadow-radius={6}>
           <orthographicCamera attach="shadow-camera" args={[-2, 2, 2, -2, 0.1, 16]} />
         </directionalLight>
         <Suspense fallback={null}>
-          <Environment resolution={128} frames={1}>
-            <color attach="background" args={[ink.dark ? "#1b3245" : "#aebbc3"]} />
-            <Lightformer form="rect" intensity={3.2} position={[-4, 5, 2]} scale={[7, 4, 1]} target={[0, 0, 0]} />
-            <Lightformer form="rect" intensity={1.5} position={[5, 3, -3]} scale={[5, 5, 1]} target={[0, 0, 0]} />
-            <Lightformer form="rect" intensity={0.9} position={[0, 2, 7]} scale={[8, 1.5, 1]} target={[0, 0, 0]} />
+          <Environment resolution={256} frames={1}>
+            <color attach="background" args={[ink.dark ? "#1a2935" : "#a3a19d"]} />
+            {/* A large soft box behind and to the left, a weaker one to the right, a low strip in front, and light coming back off the desk. */}
+            <Lightformer form="rect" map={box} color="#fffaf4" intensity={ink.dark ? 4 : 4.5} position={[-4, 4.5, -4]} scale={[8, 7, 1]} target={[0, 0, 0]} />
+            <Lightformer form="rect" map={box} color="#eef4ff" intensity={2} position={[6, 3, 1]} scale={[6, 6, 1]} target={[0, 0, 0]} />
+            <Lightformer form="rect" map={box} intensity={ink.dark ? 1.6 : 2.6} position={[-2, 2.6, 7]} scale={[9, 5, 1]} target={[0, 0, 0]} />
+            <Lightformer form="rect" color={ink.dark ? "#2b4256" : "#d8d3cb"} intensity={ink.dark ? 0.5 : 0.8} position={[0, -4, 0]} scale={[14, 14, 1]} target={[0, 0, 0]} />
           </Environment>
         </Suspense>
-        <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tags={tags} />
-        <ContactShadows position={[0, -explode * 0.62 - 0.003, 0]} scale={5} far={1.4} blur={2.2} opacity={ink.dark ? 0.75 : 0.5} color={ink.shadow} resolution={512} />
+        <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.78} tags={tags} onStill={setStill} />
+        {/* While the device is apart its shadow moves with the lowest part. */}
+        {(!still || explode > 0) && <ContactShadows position={[0, -explode * 0.62 - 0.004, 0]} scale={5} far={1.4} blur={2.4} opacity={ink.dark ? 0.75 : 0.45} color={ink.shadow} resolution={512} />}
         {showSizes && <Sizes box={root.box} color={ink.line} tags={tags} />}
         <Rig box={root.box} angle={angle} angleKey={angleKey} spread={explode} tight={!!props.bare} locked={!!props.bare || (!!props.live && !!props.onTurn)} />
       </Canvas>
