@@ -109,14 +109,17 @@ export function extractOffline(text: string): Extraction {
     // A counted phrase wins over an uncounted one, and a count never reaches across "with", "and" or another count.
     const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
     const m = new RegExp(`\\b(\\d+|${COUNTS})\\s+${between}\\b(?:${noun})\\b`, "i").exec(text) ?? new RegExp(`()${between}\\b(?:${noun})\\b`, "i").exec(text);
-    if (!m || isNegated(text, m[0].trim())) return;
+    if (!m || isNegated(text, m[0].trim())) return false;
     const n = m[1] ? (WORDS[m[1].toLowerCase()] ?? Number(m[1])) : null;
     features.push({ kind, count: n ?? (single ? 1 : null), optional: false, quote: m[0].trim() });
+    return true;
   };
   find("button", "buttons?|keys?|switches");
   find("knob", "knobs?|rotary encoders?|dials?", true);
   find("display", "displays?|screens?|oleds?", true);
-  find("light", "leds?|lights?|lamps?");
+  // "A small light with three LEDs" and "a lamp with two lights" name the device first and count its lights second.
+  const several = "leds?|lights|lamps";
+  if (!new RegExp(`\\b(?:\\d+|${COUNTS})\\s+(?:[a-z-]+\\s+){0,2}(?:${several})\\b`, "i").test(text) || !find("light", several)) find("light", "leds?|lights?|lamps?");
   find("temperature", "temperature|climate", true);
   find("humidity", "humidity|climate", true);
   find("computer_control", "macro ?pad|shortcuts?|volume|media|desk controller|hotkeys?", true);
