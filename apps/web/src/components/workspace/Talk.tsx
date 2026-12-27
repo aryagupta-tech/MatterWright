@@ -24,7 +24,7 @@ export function Talk({ text, setText, onProposal }: { text: string; setText: (ne
   const [aloud, setAloud] = usePref<"on" | "off">("aloud", "off");
   const [pending, setPending] = useState<{ text: string; language: string } | null>(null);
   const speech = useSpeech();
-  const end = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLOListElement>(null);
 
   const send = useAction(async (body: string, language: string) => {
     setPending({ text: body, language }); setText("");
@@ -42,11 +42,12 @@ export function Talk({ text, setText, onProposal }: { text: string; setText: (ne
     if (known) setLang(known.code);
     void send.run(t.text, t.language);
   });
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [p.messages.length, pending]);
+  // Only the list moves. Scrolling the last line into view would drag a phone page away from the device.
+  useEffect(() => { const l = list.current; if (l) l.scrollTop = l.scrollHeight; }, [p.messages.length, pending]);
 
   return (
     <div className={s.talk}>
-      <ol className={s.list} aria-live="polite" aria-label="Messages">
+      <ol ref={list} className={s.list} aria-live="polite" aria-label="Messages">
         <li className={s.brief}><span className="muted small">{p.intent.channel === "voice" ? "You said" : "You asked for"}</span><p lang={htmlLang(p.intent.language)} dir={textDir(p.intent.language)}>{p.intent.text}</p>{p.intent.english && p.intent.english !== p.intent.text && <p className="muted small">{p.intent.english}</p>}</li>
         {p.messages.filter((m, i) => !(i === 0 && m.role === "user" && m.text === p.intent.text)).map((m) => (
           <li key={m.id} className={m.role === "user" ? s.you : m.role === "system" ? s.note : s.reply}>
@@ -56,14 +57,13 @@ export function Talk({ text, setText, onProposal }: { text: string; setText: (ne
           </li>
         ))}
         {pending && <><li className={s.you}><p lang={htmlLang(pending.language)} dir={textDir(pending.language)}>{pending.text}</p></li><li className={s.reply} role="status"><span className="row muted"><Spinner size={14} /> Working out what would change</span></li></>}
-        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}><p className="muted small">Ask for a change in any language. You see the effect before anything is applied.</p>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
-        <li ref={end} aria-hidden="true" />
+        {p.messages.length < 2 && !pending && editable && <li className={s.ideas}>{ideas.map((i) => <button key={i} type="button" className="btn btn-sm" onClick={() => void send.run(i, "en-IN")}>{i}</button>)}</li>}
       </ol>
       <form className={s.box} onSubmit={(e) => { e.preventDefault(); if (text.trim() && !send.busy) void send.run(text.trim(), lang); }}>
         <Trouble error={send.error} />
         {(rec.error || speech.error) && <p className="small" role="alert">{rec.error ?? speech.error}</p>}
         {rec.state === "recording" ? <RecordingLine rec={rec} /> : (
-          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change" : "This version cannot be changed"} lang={htmlLang(lang)} dir={textDir(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
+          <textarea className="input" rows={2} aria-label="Ask for a change" placeholder={editable ? "Ask for a change in any language" : "This version cannot be changed"} lang={htmlLang(lang)} dir={textDir(lang)} value={text} disabled={!editable || send.busy || rec.state === "transcribing"}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         )}
         <div className={s.bar}>

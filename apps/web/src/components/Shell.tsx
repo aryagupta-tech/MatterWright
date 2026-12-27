@@ -79,7 +79,7 @@ export function StudioMenu({ workspace = false }: { workspace?: boolean }) {
   }
   const drawing = languageOf(scene);
   return (
-    <div className={s.menu} ref={root} onKeyDown={e => {
+    <div className={`${s.menu} ${workspace ? "" : s.beside}`} ref={root} onKeyDown={e => {
       if (e.key === "Escape" && open) { setOpen(false); button.current?.focus(); }
     }}>
       <button ref={button} className={s.toggle} type="button" aria-label="Studio menu" aria-controls={open ? id : undefined}
@@ -116,7 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className={s.right}>
           <ModeTags />
           <Link href="/about" className={s.about}>How it works</Link>
-          <Link href={home ? "/library" : "/"} className={s.action}>{home ? "Projects" : "New design"}</Link>
+          {home ? <Link href="/library" className={s.nav}>Projects</Link> : <Link href="/" className={s.action}>New design</Link>}
           <StudioMenu />
         </div>
       </header>

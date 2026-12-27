@@ -1,6 +1,7 @@
 import { releaseBlockers } from "@matterwright/catalog";
 import type { CandidateView, Design, Part } from "@matterwright/ir";
 import { purchase } from "./cost.ts";
+import { faceOf } from "./face.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { gpioCount } from "./pins.ts";
 import type { Choices, DeviceSpec } from "./spec.ts";
@@ -90,6 +91,7 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
         metrics: { unitCostUsd: e.unitCostUsd, widthMm: e.widthMm, depthMm: e.depthMm, heightMm: e.heightMm, gpioUsed: design.firmware.pins.length, gpioAvailable: gpioCount(mcu), partCount: design.components.length, uniqueParts: Object.keys(design.parts).length },
         scores: c.scores,
         parts: mine.map((pid) => ({ partId: pid, name: catalog.get(pid)!.name, quantity: design.components.filter((x) => x.partId === pid).length })),
+        face: faceOf(design),
       },
     };
   });
