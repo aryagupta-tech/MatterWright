@@ -1,6 +1,7 @@
 """cad.enclosure: design in, printable shells, assembly model and geometry report out."""
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
@@ -38,13 +39,65 @@ def onto_bed(mesh: Mesh, turn: np.ndarray) -> np.ndarray:
     return m @ turn
 
 
+def _entity(n: int, body: str) -> str:
+    return "\n".join(re.findall(r".{1,78}(?:,|$)|.+", f"#{n} = {body};")) + "\n"
+
+
+def _ordered_colours(text: str) -> str:
+    """Colours come last in the file, one block per part, in an order that follows memory addresses.
+    Put the blocks in the order of the shapes they colour, and number them again."""
+    start = text.find(" = MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION(")
+    end = text.rfind("ENDSEC;")
+    if start < 0:
+        return text
+    start = text.rfind("#", 0, start)
+    entities = {int(n): " ".join(body.split()) for n, body in re.findall(r"#(\d+) = (.*?);\n", text[start:end], re.S)}
+    first = min(entities)
+    refs = lambda body: [int(n) for n in re.findall(r"#(\d+)", body)]        # noqa: E731
+    shapes = lambda n: refs(entities[n])[-1]                                 # noqa: E731
+    out: list[str] = []
+    number: dict[int, int] = {}
+    colours: dict[str, int] = {}
+
+    def emit(n: int) -> int:
+        """Writes what an entity refers to first, then the entity, and returns its new number."""
+        if n < first:
+            return n
+        if n not in number:
+            body = entities[n]
+            inner = refs(body)
+            if body.startswith("MECHANICAL"):
+                inner = sorted(inner[:-1], key=shapes) + inner[-1:]
+                body = "MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',(" + ",".join(f"#{emit(i)}" for i in inner[:-1]) + f"),#{emit(inner[-1])})"
+            else:
+                body = re.sub(r"#(\d+)", lambda m: f"#{emit(int(m[1]))}", body)
+            if body.startswith("COLOUR_RGB") and body in colours:
+                number[n] = colours[body]
+                return number[n]
+            number[n] = first + len(out)
+            out.append(_entity(number[n], body))
+            if body.startswith("COLOUR_RGB"):
+                colours[body] = number[n]
+        return number[n]
+
+    for n in sorted((n for n, b in entities.items() if b.startswith("MECHANICAL")), key=lambda n: (min(shapes(i) for i in refs(entities[n])[:-1]), shapes(n))):
+        emit(n)
+    if len(number) != len(entities):
+        raise EngineError("step_colours", "The STEP file has an unexpected form")
+    return text[:start] + "".join(out) + text[end:]
+
+
 def normalise_step(path: Path) -> None:
-    """The header timestamp is the only part of the file that depends on when it was written."""
+    """Take out what differs from run to run: the header time, a running count of assembly links, rounding noise and the order of the colours."""
     text = path.read_text()
     text, n = re.subn(r"(FILE_NAME\('[^']*',\s*)'\d{4}-\d\d-\d\dT[\d:]+'", r"\1'2025-01-01T00:00:00'", text, count=1)
     if n != 1:
         raise EngineError("step_header", "The STEP header has an unexpected form")
-    path.write_text(text)
+    count = itertools.count(1)
+    text = re.sub(r"#(\d+) = (NEXT_ASSEMBLY_USAGE_OCCURRENCE)\('\d+',(.*?);\n", lambda m: _entity(int(m[1]), f"{m[2]}('{next(count)}',{' '.join(m[3].split())}"), text, flags=re.S)
+    # Rounding noise around zero, far below anything that can be measured.
+    text = re.sub(r"(?:CARTESIAN_POINT|DIRECTION)\([^;]*;", lambda m: re.sub(r"-?\d\.\d*E-(?:1[2-9]|[2-9]\d)\b", "0.", m[0]), text)
+    path.write_text(_ordered_colours(text))
 
 
 def write_step(path: Path, shape: Any, name: str, colour: str) -> None:
@@ -211,14 +264,14 @@ def run(job: Job) -> None:
                         tallest = max(tallest, float(q[2]))
 
     f = p.mech["fastener"]
-    if p.edge_r > 1.5 and process["id"].startswith("fdm"):
-        p.notes.append("The top shell prints face down; its rounded top edge starts as a steep overhang. Use a brim or 0.12 mm layers for the first 2 mm")
+    if p.look.edge > 1.5 and p.look.style.round and process["id"].startswith("fdm"):
+        p.notes.append("The top shell prints face down; its top edge starts as a steep overhang. Use a brim or 0.12 mm layers for the first 2 mm")
     report = {
         "schema": "matterwright.geometry/1",
         "frame": "Board frame of the design with y negated: millimetres, x right, y away from the user, z up from the PCB top face. STEP files use it. STL files are turned for printing by boardToPrint.",
         "outerMm": {"width": size[0], "depth": size[1], "height": size[2], "heightWithControls": tallest, "note": "Resting on the desk, without rubber feet or cables"},
         "volumesMm3": {"enclosure-top": top.Volume(), "enclosure-base": base.Volume()},
-        "stack": {"topFaceZ": p.plane, "plateUndersideZ": p.under, "seamZ": p.seam, "undersideFrontZ": p.floor, "boardToWallMm": p.c, "topEdgeRadiusMm": p.edge_r, "keycapMode": p.key_mode, "tiltDeg": p.tilt},
+        "stack": {"topFaceZ": p.plane, "plateUndersideZ": p.under, "seamZ": p.seam, "undersideFrontZ": p.floor, "boardToWallMm": p.c, "style": p.mech["style"], "topEdgeMm": p.look.edge, "topEdgeRolled": p.look.style.round, "keycapMode": p.key_mode, "tiltDeg": p.tilt},
         "heightBounds": [{"ref": b.ref, "kind": b.kind, "z": b.z, "why": b.why} for b in p.bounds],
         "parts": [{"ref": b.ref, "node": b.name, "kind": b.kind, "partId": b.part_id, "label": b.label, "originMm": list(b.origin), "gltfTranslation": where[b.name]} for b in items],
         "openings": [{"refs": q.refs, "purpose": q.purpose, "shapes": [_shape(s) for s in q.shapes], "recess": {**_shape(q.recess), "depthMm": q.recess_depth} if q.recess else None} for q in p.cuts]

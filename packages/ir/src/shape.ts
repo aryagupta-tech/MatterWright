@@ -5,15 +5,31 @@ import type { Design } from "./design.ts";
  * CAD engine has run. It follows the same clearances the engine applies, but it
  * is a plan: the size that counts is the one measured on the exported solids.
  */
-export interface CasePlan { widthMm: number; depthMm: number; heightMm: number; /** Outer top face above the board. */ topMm: number; /** Board edge to inner wall. */ gapMm: number }
+export interface CasePlan { widthMm: number; depthMm: number; heightMm: number; /** Outer top face above the board. */ topMm: number; /** Board edge to inner wall. */ gapMm: number; /** Wall as built; see caseWall. */ wallMm: number }
+
+/** Depth of the grooves of the ribbed style. They must leave the wall the process needs, so it may use a thicker one. Mirrors `prepared` in workers/cad/mw_cad/styles.py. */
+const GROOVE = 0.8;
+export const caseWall = (m: Design["mechanical"]): number => (m.style === "ribbed" ? Math.max(m.wallMm, m.process.minWallMm + GROOVE) : m.wallMm);
+
+/** Air between a rounded board corner and an inside corner of radius r. Most styles ease into the curve, which cuts in a little further than an arc. All styles leave room for that, so the size does not depend on the style. Mirrors `corner_gap` in workers/cad/mw_cad/styles.py. */
+function cornerGap(r: number, boardR: number, gap: number): number {
+  const reach = 1.5 * r, handle = (2.3431 * r - reach) / 3, centre = gap + boardR;
+  let best = gap;
+  for (let k = 1; k < 40; k++) {
+    const t = k / 40, x = (1 - t) ** 3 * reach + 3 * (1 - t) ** 2 * t * handle, y = 3 * (1 - t) * t ** 2 * handle + t ** 3 * reach;
+    if (x < centre && y < centre) best = Math.min(best, Math.hypot(centre - x, centre - y) - boardR);
+  }
+  return best;
+}
 
 const PLUG_H = 6.6; // opening for a USB cable plug
 export function planCase(d: Design): CasePlan {
-  const m = d.mechanical, W = d.board.widthMm, H = d.board.heightMm, wall = m.wallMm, minWall = m.process.minWallMm;
+  const m = d.mechanical, W = d.board.widthMm, H = d.board.heightMm, wall = caseWall(m), minWall = m.process.minWallMm;
   const air = Math.max(0.3, Math.min(m.boardClearanceMm, m.openingClearanceMm));
   let gap = m.boardClearanceMm;
   const inner = Math.max(m.cornerRadiusMm - wall, 0.8), corner = d.board.cornerRadiusMm;
   if (inner > corner + gap) gap = (gap + (inner - corner) * (Math.SQRT2 - 1)) / Math.SQRT2 + 0.02;
+  while (cornerGap(inner, corner, gap) < m.boardClearanceMm - 1e-3) gap += 0.02;
 
   let top = 1.2 * m.fastener.screwDiameterMm + 0.5 + Math.max(1, minWall);
   for (const c of d.components) {
@@ -33,5 +49,5 @@ export function planCase(d: Design): CasePlan {
   }
   const width = W + 2 * (gap + wall), depth = H + 2 * (gap + wall), height = top + d.board.thicknessMm + m.underBoardMm + wall;
   const tilt = (m.tiltDeg * Math.PI) / 180;
-  return { widthMm: width, depthMm: depth * Math.cos(tilt) + height * Math.sin(tilt), heightMm: (height + depth * Math.tan(tilt)) * Math.cos(tilt), topMm: top, gapMm: gap };
+  return { widthMm: width, depthMm: depth * Math.cos(tilt) + height * Math.sin(tilt), heightMm: (height + depth * Math.tan(tilt)) * Math.cos(tilt), topMm: top, gapMm: gap, wallMm: wall };
 }

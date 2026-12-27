@@ -63,7 +63,7 @@ def test_caps_hover_over_a_low_plate_when_nothing_is_taller():
     d["parts"]["xiao-rp2040"]["mechanical"].pop("edgeConnector")
     d["parts"]["xiao-rp2040"]["mechanical"]["body"]["z"] = 1.0
     p = layout.plan(d)
-    assert p.key_mode == "cover" and p.plane == 5.0                 # the part's own panelZ
+    assert p.key_mode == "cover" and p.plane == 5.1                 # 2.5 mm screws need a hair more than the 5.0 mm panelZ of the part
     assert all(len(c.refs) == 1 for c in p.cuts if c.purpose == "keycap")
 
 
@@ -73,7 +73,7 @@ def test_infeasible_height_names_parts_and_numbers():
     with pytest.raises(EngineError) as e:
         layout.plan(d)
     assert e.value.code == "infeasible_height"
-    assert "DS1" in e.value.message and "ENC1" in e.value.message and "14.2" in e.value.message
+    assert "DS1" in e.value.message and "SW1" in e.value.message and "15.1" in e.value.message        # a pressed keycap is the lower limit
 
 
 def _broken(change, base=designs.monitor):

@@ -40,7 +40,7 @@ COPY cad/tests /app/cad/tests
 COPY common/fixtures /app/common/fixtures
 ENV PYTHONPATH=/app:/app/cad:/deps:/test-deps MW_FIXTURES=/app/common/fixtures
 WORKDIR /app/cad
-CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "tmp_path_retention_policy=failed", "tests"]
 
 # The default target is the runtime image, without test dependencies.
 FROM runtime

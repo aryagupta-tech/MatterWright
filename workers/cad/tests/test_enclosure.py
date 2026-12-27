@@ -13,7 +13,8 @@ from conftest import run_job
 from designs import DESIGNS, STYLES
 
 CHECKS = ["mech.solid_valid", "mech.mesh", "mech.interference", "mech.clearance", "mech.openings", "mech.min_wall", "mech.build_volume", "mech.assembly_access"]
-CASES = [("desk", "soft"), ("desk", "crisp"), ("desk", "wedge"), ("keypad", "wedge"), ("monitor", "soft"), ("monitor", "crisp"), ("tacts", "soft"), ("tacts", "wedge"), ("tiny", "soft"), ("large", "crisp")]
+CASES = [("desk", "soft"), ("desk", "crisp"), ("desk", "wedge"), ("keypad", "wedge"), ("monitor", "soft"), ("monitor", "crisp"), ("tacts", "soft"), ("tacts", "wedge"), ("tiny", "soft"), ("large", "crisp"),
+         ("desk", "tray"), ("tacts", "tray"), ("large", "tray"), ("tacts", "ribbed"), ("keypad", "ribbed"), ("monitor", "ribbed")]
 
 
 def read_glb(path: Path) -> tuple[dict, bytes]:
@@ -102,7 +103,7 @@ def test_colours_do_not_change_any_file(tmp_path):
         assert f.read_bytes() == (y.out / f.name).read_bytes(), f.name
 
 
-@pytest.mark.parametrize("name,style", [("tacts", "wedge"), ("desk", "soft")])
+@pytest.mark.parametrize("name,style", [("tacts", "wedge"), ("desk", "soft"), ("tiny", "tray"), ("tiny", "ribbed")])
 def test_same_input_gives_identical_bytes(tmp_path, name, style):
     design = DESIGNS[name](**STYLES[style])
     outs = []

@@ -128,7 +128,6 @@ export const CASE_STYLES = [
   { id: "crisp", name: "Crisp", about: "Straight sides with a clean, cut top edge." },
   { id: "wedge", name: "Wedge", about: "Tilted towards you, with softened edges." },
   { id: "tray", name: "Two-tone tray", about: "The base colour wraps up the sides and holds a lighter lid." },
-  { id: "frame", name: "Framed", about: "A wide sloped border frames the flat top." },
   { id: "ribbed", name: "Ribbed", about: "Fluted sides that are easy to grip." },
 ] as const;
 export type CaseStyle = (typeof CASE_STYLES)[number]["id"];

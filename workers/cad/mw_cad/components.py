@@ -261,8 +261,8 @@ def _keycap(w: float, h: float, z: float) -> cq.Shape:
     return cap.cut(hollow).fuse(post)
 
 
-def _knob(d: float, h: float) -> cq.Shape:
-    """Turned knob: plain foot, fine knurl, bright shoulder, shallow dish with a pointer line."""
+def _knob(d: float, h: float) -> list[tuple[cq.Shape, str]]:
+    """Turned knob: plain foot, fine knurl, bright shoulder, shallow dish with an inlaid pointer line that runs over the edge."""
     r, n = d / 2, max(28, int(round(d * 2.4)))
     core = cylinder(0, 0, r - 0.45, 0, h)
     core = core.fillet(min(1.4, h * 0.14), top_edges(core, h))
@@ -275,7 +275,11 @@ def _knob(d: float, h: float) -> cq.Shape:
     dish = cq.Solid.makeSphere(r * 4, V(0, 0, 0), V(0, 0, 1), -90, 90, 360).translate(V(0, 0, h + r * 4 - 0.5))
     rim = cylinder(0, 0, r - 2.2, h - 2, h + 1)
     bore = cylinder(0, 0, 3.05, -1, h - 1.6)
-    return knob.cut(dish.intersect(rim), bore)
+    knob = knob.cut(dish.intersect(rim), bore)
+    # Points away from the user, like a knob at rest.
+    slot = box(0, r * 0.66, 1.2, r * 0.7, h - 2.4, h + 1)
+    inlay = knob.intersect(slot).translate(V(0, -0.12, -0.12)).intersect(slot)
+    return [(knob.cut(slot), "accent"), (inlay, "base")]
 
 
 def _screw(p: Plan) -> list[tuple[cq.Shape, str]]:
@@ -337,7 +341,7 @@ def bodies(p: Plan) -> list[Body]:
             d = i.accessory.get("w") or i.mech.get("accessoryDiameter") or 16.0
             h = i.accessory.get("z") or max(12.0, shaft_of(i)[1] + 1.5 - z0)
             z0 = max(z0, shaft_of(i)[1] + 1.5 - h)      # a bought knob stops when the shaft reaches its top
-            out.append(Body(f"{i.ref}_knob", "knob", i.label, i.ref, i.accessory.get("partId", ""), (i.opening.x, i.opening.y, z0), [(_knob(d, h), "accent")], mesh_key=f"knob|{d}|{h}", layer=2.5))
+            out.append(Body(f"{i.ref}_knob", "knob", i.label, i.ref, i.accessory.get("partId", ""), (i.opening.x, i.opening.y, z0), _knob(d, h), mesh_key=f"knob|{d}|{h}", layer=2.5))
         if i.ref in p.caps:
             from .enclosure import button_cap
             c = p.caps[i.ref]

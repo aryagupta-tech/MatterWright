@@ -16,9 +16,13 @@ from typing import Any
 
 from mw_engine import EngineError
 
+from . import styles
+
 GAP = 0.3               # least air between a component and any plastic
 BEZEL_DEPTH = 0.6
 BEZEL_MARGIN = 2.6
+LIGHT_DISH = 3.6        # width of the dish around an indicator light
+BUTTON_ROOM = 14.4      # widest flange of a printed button
 KNOB_GAP = 0.8          # knob underside to shell
 SHAFT_GRIP = 5.0        # least shaft length that must enter the knob
 SEAM_FIT = 0.2          # lip to wall, per side
@@ -146,11 +150,13 @@ class Cut:
     purpose: str
     shapes: list[Shape2]            # through the plate
     chamfer: float = 0.0
-    recess: Shape2 | None = None    # shallow outer step
+    recess: Shape2 | None = None    # shallow outer step with sloped sides; its outline on the face
     recess_depth: float = 0.0
+    recess_min: float = 0.0         # drop the step rather than make it narrower than this
     pocket: Shape2 | None = None    # relief on the inside
     pocket_top: float = 0.0
-    funnel: float = 0.0             # depth of 45 degree sides leading down to the window
+    funnel: float = 0.0             # depth of sloped sides leading down to the window
+    run: float = 0.0                # their width
     frame: Shape2 | None = None     # thickened plate around the window
     frame_z: float = 0.0            # its underside
 
@@ -188,7 +194,7 @@ class Plan:
     notes: list[str]
     assumptions: list[str]
     caps: dict[str, dict[str, float]]
-    edge_r: float
+    look: styles.Look
     boss_r: float
     column_r: float
     well_r: float
@@ -407,14 +413,19 @@ def _vent(item: Item, clearance: float, min_feature: float) -> list[Shape2]:
 
 
 def _funnel(c: Cut, i: Item, items: list[Item], plane: float, under: float, skin: float, limit: float, gap: float) -> None:
-    """Bring a window down to a part that sits below the plate and slope the plate towards it."""
+    """Bring a window down to a part that sits below the plate, with sides that slope from the face to the part."""
     low = _snap(i.body_z + gap)
     deep = _snap(min(limit, plane - low - skin))
-    frame = c.shapes[0].grown(deep + skin * 0.8)
-    if deep >= 1.0 and not any(o is not i and o.body_z + gap > low and overlap(o.body, frame, gap) for o in items):
-        c.funnel = deep
-        if low < plane - skin - deep + 1e-6 and low < under:
-            c.frame, c.frame_z = frame, low
+    tall = [Shape2("circle", o.body.x, o.body.y, BUTTON_ROOM, BUTTON_ROOM) if o.role == "button" else o.body for o in items if o is not i and (o.role == "button" or o.body_z + gap > low)]
+    run = deep
+    while run >= 1.0:           # 45 degrees, or steeper where a neighbour is close
+        frame = c.shapes[0].grown(run + skin * 0.8)
+        if not any(overlap(o, frame, gap) for o in tall):
+            c.funnel, c.run = deep, run
+            if low < plane - skin - deep + 1e-6 and low < under:
+                c.frame, c.frame_z = frame, low
+            return
+        run = _snap(run - 0.2)
 
 
 def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: dict[str, Any], notes: list[str], caps: dict[str, dict[str, float]]) -> list[Cut]:
@@ -452,7 +463,7 @@ def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: di
                 c.pocket, c.pocket_top = replace(i.body.grown(max(oc, 0.4)), r=0.4), _snap(housing + gap)
             d = i.accessory.get("w") or i.mech.get("accessoryDiameter") or 16.0
             if plane - BEZEL_DEPTH - max(c.pocket_top, under) >= skin - 1e-9 and d:
-                c.recess, c.recess_depth = Shape2("circle", i.opening.x, i.opening.y, d + 3.0, d + 3.0), BEZEL_DEPTH
+                c.recess, c.recess_depth, c.recess_min = Shape2("circle", i.opening.x, i.opening.y, d + 3.6, d + 3.6), BEZEL_DEPTH, d + 2.4
             cuts.append(c)
         elif i.role == "screen":
             # Rounded window corners must keep the opening clearance too, so the window grows a little.
@@ -466,7 +477,7 @@ def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: di
             depth = _snap(min(BEZEL_DEPTH, plane - top - skin))
             _funnel(c, i, items, plane, under, skin, 4.0, gap)
             if not c.funnel and depth >= 0.3:
-                c.recess, c.recess_depth = replace(c.shapes[0], r=2.0).grown(BEZEL_MARGIN), depth
+                c.recess, c.recess_depth = replace(c.shapes[0], r=2.0).grown(BEZEL_MARGIN + depth), depth
             cuts.append(c)
         elif i.role == "vent":
             cuts.append(Cut([i.ref], "vent", _vent(i, oc, m["process"]["minFeatureMm"])))
@@ -477,6 +488,9 @@ def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: di
             cuts.append(Cut([i.ref], i.purpose or "opening", [s.grown(oc)], 0.6 if i.role == "light" else 0.4))
             if i.role == "light" and not pokes:
                 _funnel(cuts[-1], i, items, plane, under, skin, 3.0, gap)
+                if not cuts[-1].funnel and m["wallMm"] - BEZEL_DEPTH >= skin - 1e-9:
+                    hole = cuts[-1].shapes[0]
+                    cuts[-1].recess, cuts[-1].recess_depth, cuts[-1].recess_min = hole.grown(LIGHT_DISH), BEZEL_DEPTH, hole.w + 5.0
             if i.role == "light" and 2.5 < i.body_z < under - 3:
                 notes.append(f"{i.ref} ends {plane - i.body_z:.1f} mm below the top face; raise it on its leads so the light reaches the opening")
     groups = _merge(wells, web)
@@ -495,6 +509,8 @@ def plan(design: dict[str, Any]) -> Plan:
     assumptions: list[str] = []
     if w < min_wall:
         raise EngineError("wall_too_thin", f"Wall {w:g} mm is thinner than the {min_wall:g} mm the {m['process']['id']} process needs")
+    m = styles.prepared(m, notes)
+    w = m["wallMm"]
     holes = board["mountingHoles"]
     if len(holes) < 2:
         raise EngineError("no_mounting_holes", f"The enclosure is held by screws through the board; it needs at least 2 mounting holes, found {len(holes)}")
@@ -507,6 +523,9 @@ def plan(design: dict[str, Any]) -> Plan:
     r_in = max(r_out - w, 0.8)
     if r_in > br + c:
         c = _snap((m["boardClearanceMm"] + (r_in - br) * (math.sqrt(2) - 1)) / math.sqrt(2) + 0.02)
+    while styles.corner_gap(r_in, br, c) < m["boardClearanceMm"] - 1e-3:
+        c = _snap(c + 0.02)         # an eased corner cuts in a little further than a plain arc
+    if c > m["boardClearanceMm"]:
         notes.append(f"Side gap grown from {m['boardClearanceMm']:g} to {c:.2f} mm so the {r_out:g} mm corner clears the board corner")
     for p in ports:
         if -p.inset + gap > c:
@@ -522,6 +541,7 @@ def plan(design: dict[str, Any]) -> Plan:
         if out > c - gap + 1e-6:
             c = _snap(out + gap)
 
+
     plane, mode, bounds = _plane(items, ports, m, notes, assumptions)
     under = _snap(plane - w)
     if mode == "well":
@@ -535,7 +555,7 @@ def plan(design: dict[str, Any]) -> Plan:
 
     # Vertical stack below the board.
     floor = _snap(-t - m["underBoardMm"] - w)
-    seam = _snap(min(floor + w + 1.2, -t - LIP_BOARD_GAP - 2.0))
+    seam = _snap(styles.seam_height(m["style"], floor, plane, -t - LIP_BOARD_GAP - 2.0))
     d, head_d, head_h, L = f["screwDiameterMm"], f["headDiameterMm"], f["headHeightMm"], f["lengthMm"]
     deepest = -floor - t - head_h - 0.6             # seat depth that still sinks the head at the front edge
     s_min = max(min_wall, 1.6)
@@ -577,9 +597,10 @@ def plan(design: dict[str, Any]) -> Plan:
         others = [s for o in cuts if o is not q for s in o.shapes]
         if q.recess:
             room = q.recess
-            while room.w > q.shapes[0].w + 1.0 and (any(overlap(room, o, min_wall) for o in others) or min(room.box[0] - x0, room.box[1] - y0, x1 - room.box[2], y1 - room.box[3]) < w + 1.2):
+            slopes = [o.shapes[0].grown(o.run) for o in cuts if o is not q and o.funnel]
+            while room.w > q.shapes[0].w + 1.0 and (any(overlap(room, o, min_wall) for o in [*others, *slopes]) or min(room.box[0] - x0, room.box[1] - y0, x1 - room.box[2], y1 - room.box[3]) < w + 1.2):
                 room = room.grown(-0.2)
-            q.recess = room if room.w > q.shapes[0].w + 1.6 else None
+            q.recess = room if room.w > max(q.shapes[0].w + 1.6 + 2 * q.recess_depth, q.recess_min) else None
         for s in q.shapes:
             b = s.box
             edge = min(b[0] - x0, b[1] - y0, x1 - b[2], y1 - b[3])
@@ -590,21 +611,28 @@ def plan(design: dict[str, Any]) -> Plan:
                     names = next(p for p in cuts if o in p.shapes).refs
                     raise EngineError("openings_too_close", f"The openings for {', '.join(q.refs)} and {', '.join(names)} leave less than {min_wall:g} mm between them")
         if q.funnel:
-            wide = q.shapes[0].grown(q.funnel)
+            wide = q.shapes[0].grown(q.run)
             b = wide.box
             while any(overlap(wide, o, 1.0) for o in others) or min(b[0] - x0, b[1] - y0, x1 - b[2], y1 - b[3]) < w + 0.8:
-                q.funnel = _snap(q.funnel - 0.2)        # keep the frame, shorten the slope
-                wide = q.shapes[0].grown(max(q.funnel, 0))
+                q.run = _snap(q.run - 0.2)      # keep the frame and the depth, make the slope steeper
+                wide = q.shapes[0].grown(max(q.run, 0))
                 b = wide.box
-                if q.funnel < 0.5:
+                if q.run < 0.5:
                     q.funnel, q.chamfer = 0.0, 0.0
                     break
-        for s in [*q.shapes, *([q.recess] if q.recess else []), *([q.shapes[0].grown(q.funnel)] if q.funnel else [])]:
+        for s in [*q.shapes, *([q.recess] if q.recess else []), *([q.shapes[0].grown(q.run)] if q.funnel else [])]:
             b = s.box
             margin = min(margin, b[0] - x0, b[1] - y0, x1 - b[2], y1 - b[3])
-    side_top = max((p.z + p.open_h / 2 for p in ports), default=seam)
-    limit = min((1.414 * w - max(min_wall, 1.2)) / 0.4142, margin - 0.6, plane - side_top - 0.4, r_out - 0.3)
-    edge_r = max(0.0, min({"soft": 4.0, "wedge": 2.2, "crisp": 0.9}[m["style"]], limit))
+    def to_wall(x: float, y: float) -> float:
+        """Distance to the inner wall, seen from above."""
+        qx, qy = abs(x - W / 2) - (W / 2 + c - r_in), abs(y + H / 2) - (H / 2 + c - r_in)
+        return r_in - math.hypot(max(qx, 0), max(qy, 0)) - min(max(qx, qy), 0)
+
+    look = styles.resolve(m, gap=gap, plane=plane, floor=floor, seam=seam, r_out=r_out, margin=margin, tip=grip + SCREW_RUNOUT,
+                          inside=[(min(to_wall(x, y) for x in i.body.box[::2] for y in i.body.box[1::2]), i.body_z) for i in items]
+                          + [(to_wall(k["x"], k["y"]) - k["d"] / 2 - 1.2, k["flange_top"]) for k in caps.values()],
+                          screws=[to_wall(h["x"], -h["y"]) + w - f["pilotDiameterMm"] / 2 for h in holes],
+                          ports=[p.z + p.open_h / 2 for p in ports])
 
     # Rubber foot recesses, clear of the screw wells.
     foot_depth = _snap(min(1.0, w - min_wall))
@@ -634,4 +662,4 @@ def plan(design: dict[str, Any]) -> Plan:
             notes.append("No room for foot recesses beside the screws; stick feet on the flat base")
     if max(W, H) / 2 > 55 and len(holes) <= 4:
         notes.append("The board spans more than 110 mm between corner screws; a mounting hole near the middle of each long side would stiffen the controls")
-    return Plan(W, H, t, br, m, items, ports, holes, c, r_out, r_in, plane, mode, bounds, under, seam, floor, _snap(seat), grip, cuts, notes, assumptions, caps, edge_r, boss_r, column_r, well_r, feet, foot_depth)
+    return Plan(W, H, t, br, m, items, ports, holes, c, r_out, r_in, plane, mode, bounds, under, seam, floor, _snap(seat), grip, cuts, notes, assumptions, caps, look, boss_r, column_r, well_r, feet, foot_depth)

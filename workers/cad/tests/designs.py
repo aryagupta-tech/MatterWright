@@ -91,4 +91,5 @@ def large(**mech: Any) -> dict[str, Any]:
 
 
 DESIGNS = {"desk": desk, "keypad": keypad, "monitor": monitor, "tacts": tacts, "tiny": tiny, "large": large}
-STYLES = {"soft": dict(style="soft", cornerRadiusMm=8, tiltDeg=0), "crisp": dict(style="crisp", cornerRadiusMm=3, tiltDeg=0), "wedge": dict(style="wedge", cornerRadiusMm=6, tiltDeg=6)}
+STYLES = {"soft": dict(style="soft", cornerRadiusMm=8, tiltDeg=0), "crisp": dict(style="crisp", cornerRadiusMm=3, tiltDeg=0), "wedge": dict(style="wedge", cornerRadiusMm=6, tiltDeg=6),
+          "tray": dict(style="tray", cornerRadiusMm=6, tiltDeg=0), "ribbed": dict(style="ribbed", cornerRadiusMm=6, tiltDeg=0)}

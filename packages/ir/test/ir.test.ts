@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { canonicalize, criticalPaths, Design, GRAPH, hashOf, inputKey, nodeOf, Operation, sha256Hex, topological } from "../src/index.ts";
+import { canonicalize, CASE_STYLES, criticalPaths, Design, GRAPH, hashOf, inputKey, nodeOf, Operation, sha256Hex, topological } from "../src/index.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../../../workers/common/fixtures/desk-controller.design.json", import.meta.url), "utf8"));
 const design = Design.parse(raw);
@@ -33,3 +33,7 @@ test("input keys change with the design, the files and the tool, and with nothin
   assert.equal(inputKey(nodeOf("cad.enclosure"), d, {}, "v1"), inputKey(nodeOf("cad.enclosure"), design, {}, "v1"));
 });
 test("critical fields depend on what the part is", () => { const p = Object.values(design.parts); assert.ok(p.every((x) => criticalPaths(x).length > 0)); });
+test("the CAD engine builds exactly the case styles people can pick", () => {
+  const table = /^STYLES = \{\n([\s\S]*?)^\}/m.exec(readFileSync(new URL("../../../workers/cad/mw_cad/styles.py", import.meta.url), "utf8"))![1]!;
+  assert.deepEqual([...table.matchAll(/^    "(\w+)":/gm)].map((m) => m[1]).sort(), CASE_STYLES.map((s) => s.id).sort());
+});
