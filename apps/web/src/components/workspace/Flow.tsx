@@ -1,11 +1,11 @@
 "use client";
-import type { CandidateView, Part, ProjectView, Question, Requirement } from "@matterwright/ir";
+import type { CandidateView, ProjectView, Question, Requirement } from "@matterwright/ir";
 import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
-import useSWR, { mutate } from "swr";
+import { mutate } from "swr";
 import { call } from "../../lib/api";
 import { mm, plural, rupees } from "../../lib/format";
-import { useAction, useMe } from "../../lib/hooks";
+import { useAction } from "../../lib/hooks";
 import { htmlLang, languageName } from "../../lib/languages";
 import { canEdit, howChecked } from "../../lib/words";
 import { Notice, Spinner, Trouble } from "../ui";
@@ -141,7 +141,6 @@ function Spec({ p }: { p: ProjectView }) {
   );
 }
 
-const CARD = { w: 85.6, d: 54 }; // ISO/IEC 7810 ID-1, the size of a bank card
 /** The card prints price and size as numbers, so these are not repeated in words. */
 const PRINTED = /cheapest|costs more|desk space|footprint/i;
 const PRICE_GAP = /cost leaves out|no listed price/i;
@@ -164,11 +163,9 @@ function Candidates({ p }: { p: ProjectView }) {
     router.replace(`/p/${p.id}`);
   });
   const [choosing, setChoosing] = useState<string | null>(null);
-  const { data: me } = useMe();
-  const catalog = useSWR<Part[]>(["parts", "", !!me], () => call((a) => a.parts("")), { revalidateOnFocus: false, shouldRetryOnError: false }).data;
   const can = canEdit(p.role);
   const fits = p.candidates.filter((c) => c.feasible), ruledOut = p.candidates.filter((c) => !c.feasible);
-  const card = (c: CandidateView) => <Card key={c.id} c={c} fits={fits} drawn={p.candidates} catalog={catalog} disabled={!can || pick.busy} starting={pick.busy && choosing === c.id} choose={() => { setChoosing(c.id); void pick.run(c.id); }} />;
+  const card = (c: CandidateView) => <Card key={c.id} c={c} fits={fits} drawn={p.candidates} disabled={!can || pick.busy} starting={pick.busy && choosing === c.id} choose={() => { setChoosing(c.id); void pick.run(c.id); }} />;
   return (
     <section className={`${s.part} ${s.candidates}`} aria-labelledby="c">
       <div className={s.candHead}><h2 id="c">{fits.length > 1 ? "Choose a design" : fits.length === 1 ? "One design fits" : "Nothing fits all your limits yet"}</h2><p className="muted small">Estimated price for one device.</p></div>
@@ -181,12 +178,12 @@ function Candidates({ p }: { p: ProjectView }) {
   );
 }
 
-function Card({ c, fits, drawn, catalog, disabled, starting, choose }: { c: CandidateView; fits: CandidateView[]; drawn: CandidateView[]; catalog: Part[] | undefined; disabled: boolean; starting: boolean; choose: () => void }) {
+function Card({ c, fits, drawn, disabled, starting, choose }: { c: CandidateView; fits: CandidateView[]; drawn: CandidateView[]; disabled: boolean; starting: boolean; choose: () => void }) {
   const m = c.metrics, gap = c.tradeoffs.bad.find((t) => PRICE_GAP.test(t));
   const all = [...c.tradeoffs.good.map((t) => ["+", t] as const), ...c.tradeoffs.bad.map((t) => ["−", t] as const)];
   return (
     <li className={c.feasible ? "" : s.out}>
-      {m.widthMm > 0 && <Picture c={c} drawn={drawn} catalog={catalog} />}
+      {m.widthMm > 0 && <Picture c={c} drawn={drawn} />}
       <div className={s.candText}>
         <div className="row between"><h3>{c.name}</h3>{c.recommended && <span className="tag tag-mark">Best match</span>}</div>
         {m.unitCostUsd > 0 && <p className={s.price}><strong>{rupees(m.unitCostUsd)}</strong> <span className="small muted">{[m.widthMm, m.depthMm, m.heightMm].map((v) => Math.round(v)).join(" × ")} mm</span></p>}
@@ -205,54 +202,23 @@ function Card({ c, fits, drawn, catalog, disabled, starting, choose }: { c: Cand
   );
 }
 
-interface Control { kind: "key" | "button" | "knob" | "screen" | "light"; w: number; h: number }
-/** The controls of a design at the sizes the catalog gives. A candidate says how many there are, not where they go. */
-function controlsOf(c: CandidateView, catalog: Part[]): Control[] {
-  return c.parts.flatMap(({ partId, quantity }) => {
-    const part = catalog.find((x) => x.id === partId), o = part?.mechanical?.panelOpening, body = part?.mechanical?.body;
-    if (!part || !o || !body) return [];
-    const knob = part.mechanical?.accessoryDiameter ?? o.w;
-    const one: Control | null = part.category === "switch" ? (o.shape === "rect" ? { kind: "key", w: o.w, h: o.h } : { kind: "button", w: body.w, h: body.h })
-      : part.category === "encoder" ? { kind: "knob", w: knob, h: knob } : part.category === "display" ? { kind: "screen", w: o.w, h: o.h } : part.category === "led" ? { kind: "light", w: o.w, h: o.h } : null;
-    return one ? Array.from({ length: quantity }, () => one) : [];
-  });
-}
-function rows(list: Control[], limit: number): Control[][] {
-  const out: Control[][] = [];
-  let used = Infinity;
-  for (const k of list) { if (used + GAP + k.w > limit) { out.push([]); used = -GAP; } out.at(-1)!.push(k); used += GAP + k.w; }
-  return out;
-}
-const GAP = 4;
-const rowsHeight = (r: Control[][]) => r.reduce((t, x) => t + GAP + Math.max(...x.map((k) => k.h)), 0);
-
-/** The case from above with its controls set out below it, not on it, because a candidate does not say where they go. All cards share one scale. */
-function Picture({ c, drawn, catalog = [] }: { c: CandidateView; drawn: CandidateView[]; catalog?: Part[] }) {
-  const real = drawn.filter((x) => x.metrics.widthMm > 0), { widthMm: w, depthMm: d, heightMm: h } = c.metrics;
-  const W = Math.max(140, ...real.map((x) => x.metrics.widthMm)), D = Math.max(CARD.d, ...real.map((x) => x.metrics.depthMm));
-  const kit = rows(controlsOf(c, catalog), W), K = Math.max(0, ...real.map((x) => rowsHeight(rows(controlsOf(x, catalog), W))));
-  const kinds = kit.flat().map((k) => k.kind), count = [...new Set(kinds)].map((k) => plural(kinds.filter((x) => x === k).length, k));
-  let y = D + GAP;
+/** The planned device from above, drawn from the positions and colours in the design. All cards share one scale. */
+function Picture({ c, drawn }: { c: CandidateView; drawn: CandidateView[] }) {
+  const { widthMm: w, depthMm: d, heightMm: h } = c.metrics, f = c.face;
+  const W = Math.max(...drawn.map((x) => x.metrics.widthMm)), D = Math.max(...drawn.map((x) => x.metrics.depthMm));
+  const kinds = f?.controls.map((k) => k.kind) ?? [], count = [...new Set(kinds)].map((k) => plural(kinds.filter((x) => x === k).length, k));
   return (
-    <svg className={s.pic} viewBox={`-1 -1 ${W + 2} ${D + K + GAP + 2}`} role="img" aria-label={[`Case ${mm(w)} by ${mm(d)} millimetres, ${mm(h)} high`, ...count].join(", ")}>
-      <rect className={s.case} x={(W - w) / 2} y={D - d} width={w} height={d} rx="6" />
-      <rect className={s.card} x={(W - CARD.w) / 2} y={D - CARD.d} width={CARD.w} height={CARD.d} rx="3.2" />
-      <text className={s.cardText} x={W / 2} y={D - CARD.d / 2 + 2.5} textAnchor="middle">Bank card size</text>
-      {kit.map((r, i) => {
-        const tall = Math.max(...r.map((k) => k.h));
-        let x = (W - r.reduce((t, k) => t + k.w + GAP, -GAP)) / 2;
-        const mid = y + tall / 2;
-        y += tall + GAP;
-        return r.map((k, j) => { const cx = x + k.w / 2; x += k.w + GAP; return <ControlMark key={`${i}-${j}`} k={k} x={cx} y={mid} />; });
+    <svg className={s.pic} viewBox={`${-W / 2 - 6} ${-D / 2 - 4} ${W + 12} ${D + 14}`} role="img" aria-label={[`Case ${mm(w)} by ${mm(d)} millimetres, ${mm(h)} high`, ...count].join(", ")}>
+      <rect className={s.shade} x={-w / 2 + 1} y={-d / 2 + 3} width={w - 2} height={d} rx={f?.radius ?? 6} />
+      <rect className={s.case} x={-w / 2} y={-d / 2} width={w} height={d} rx={f?.radius ?? 6} style={f && { fill: f.body }} />
+      {f?.controls.map((k, i) => {
+        const box = { x: k.x - k.w / 2, y: k.y - k.h / 2, width: k.w, height: k.h };
+        if (k.kind === "screen") return <rect key={i} {...box} rx="1" className={s.screen} />;
+        if (k.kind === "key") return <g key={i}><rect {...box} rx="2.5" fill={f.accent} className={s.rim} /><rect className={s.top} x={k.x - k.w / 2 + 2.6} y={k.y - k.h / 2 + 1.8} width={k.w - 5.2} height={k.h - 5.2} rx="2" /></g>;
+        return <g key={i}><circle cx={k.x} cy={k.y} r={k.w / 2} fill={k.kind === "light" ? "#ffd21f" : f.accent} className={s.rim} />{k.kind === "knob" && <><circle className={s.top} cx={k.x} cy={k.y} r={k.w / 2 - 1.6} /><path className={s.mark} d={`M${k.x} ${k.y - k.w / 2 + 2.6}v4`} /></>}</g>;
       })}
     </svg>
   );
-}
-function ControlMark({ k, x, y }: { k: Control; x: number; y: number }) {
-  if (k.kind === "knob") return <g><circle className={s.solid} cx={x} cy={y} r={k.w / 2} /><circle className={s.thin} cx={x} cy={y} r={k.w / 2 - 2.5} /><path className={s.thin} d={`M${x} ${y - k.w / 2 + 1}v5`} /></g>;
-  if (k.kind === "button") return <circle className={s.solid} cx={x} cy={y} r={k.w / 2} />;
-  if (k.kind === "light") return <circle className={s.light} cx={x} cy={y} r={k.w / 2} />;
-  return <g><rect className={k.kind === "screen" ? s.screen : s.solid} x={x - k.w / 2} y={y - k.h / 2} width={k.w} height={k.h} rx={k.kind === "screen" ? 0.8 : 2.5} />{k.kind === "key" && <rect className={s.thin} x={x - k.w / 2 + 3} y={y - k.h / 2 + 2} width={k.w - 6} height={k.h - 6} rx="2" />}</g>;
 }
 
 function Rejected({ p }: { p: ProjectView }) {

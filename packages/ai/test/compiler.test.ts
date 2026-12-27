@@ -3,6 +3,11 @@ import { test } from "node:test";
 import { compile, crossCheck, extractOffline, isGrounded, parseAction, SarvamGateway, saysNumber, checkEnvelope } from "../src/index.ts";
 
 const count = (t: string, kind: string) => extractOffline(t).features.find((f) => f.kind === kind)?.count;
+test("a light made of three LEDs has three lights", () => {
+  assert.equal(count("A small light for my table, where three LEDs slowly fade in and out.", "light"), 3);
+  assert.equal(count("A desk lamp with two lights", "light"), 2);
+  assert.equal(count("one small light", "light"), 1);
+});
 test("counts are read across adjectives but not across clauses", () => {
   assert.equal(count("a small USB-powered desk controller with four customizable buttons, a rotary knob and an OLED display", "button"), 4);
   assert.equal(count("a desk controller with buttons", "button"), null);

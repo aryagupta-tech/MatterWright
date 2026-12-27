@@ -60,14 +60,12 @@
 .cands > .out { box-shadow: none; background: repeating-linear-gradient(135deg, transparent 0 7px, var(--well) 7px 8px); }
 .why { display: grid; gap: 4px; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--line-2); border-radius: var(--r); }
 .pic { width: 100%; height: 190px; }
-.pic * { vector-effect: non-scaling-stroke; }
-.case, .solid { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
-.solid { stroke-width: 1.25; }
-.card { fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 5 4; }
-.cardText { font-size: 7.5px; font-stretch: 86%; fill: var(--ink-2); }
-.thin { fill: none; stroke: var(--line-2); stroke-width: 1; }
-.screen { fill: #0f2333; stroke: var(--ink); stroke-width: 1; }
-.light { fill: var(--mark); stroke: var(--ink); stroke-width: 1; }
+.case { fill: var(--well); stroke: #0002; stroke-width: 0.4; }
+.shade { fill: #15151524; filter: blur(3px); }
+.rim { stroke: #0003; stroke-width: 0.4; }
+.top { fill: #ffffff2e; }
+.mark { stroke: #0f2333; stroke-width: 1.2; stroke-linecap: round; }
+.screen { fill: #0f2333; }
 .reasons { list-style: square; padding-left: 20px; }
 .alt { display: grid; gap: 10px; justify-items: start; padding: 18px 20px; background: var(--sheet); border: 1px solid var(--ink); border-radius: var(--r-l); max-width: 760px; }
 
