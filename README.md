@@ -68,11 +68,13 @@ It also starts without a key. English requests are then read with built-in rules
 | Document AI | Reads component datasheets for a person to confirm |
 | Embeddings | Finds parts by meaning when the words do not match |
 
-Text works in 23 languages and voice in 11. All calls go through [one gateway](packages/ai/src/gateway.ts) that validates each answer, caches by content, keeps a budget and records the cost.
+Text works in 23 languages and voice in 11. Use the globe beside the brief or in project chat to pick your input language. Type the first few letters of a language name to find it. Your browser remembers the choice.
+
+All calls go through [one gateway](packages/ai/src/gateway.ts) that validates each answer, caches by content, keeps a budget and records the cost.
 
 ## Tested
 
-Measured on 26 December 2026 with the real engines and live Sarvam models:
+Measured on 26 December 2026 with the real engines and live Sarvam models. The automated and browser tests were rerun on 27 December.
 
 | What | Result |
 | --- | --- |
@@ -81,7 +83,7 @@ Measured on 26 December 2026 with the real engines and live Sarvam models:
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Failure drills](bench/results/drills.json) | 12 of 12: killed engines, restarted server, thin walls, unconfirmed parts, faked tests, other people's projects |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 143 of 143, plus 9 of 9 in a real browser |
+| Automated tests | 143 of 143, plus 10 of 10 in a real browser |
 
 ## How it is built
 
