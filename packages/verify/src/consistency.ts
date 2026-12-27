@@ -1,4 +1,5 @@
 import type { CheckOutcome, Design } from "@matterwright/ir";
+import { checkKeySpacing, isKeyboard } from "./keyboard.ts";
 
 /** Reads the exported artifacts themselves and compares them with the IR. */
 export interface ArtifactTexts { netlist?: string; placementCsv?: string; bomCsv?: string; configHeader?: string; geometry?: unknown }
@@ -59,6 +60,8 @@ export function checkConsistency(d: Design, a: ArtifactTexts): CheckOutcome[] {
     place = d.components.filter((c) => !new RegExp(`(^|[\\n,"])${c.ref}["',]`).test(text)).map((c) => err(`${c.ref} is missing from the placement file.`, [c.ref]));
   }
   out.push(done("x.placement", "Placement file covers every part", "placement.csv", place, `All ${d.components.length} parts are in the placement file.`));
+
+  if (isKeyboard(d)) out.push(checkKeySpacing(d, a.placementCsv));
 
   let fw: Finding[] | null = null;
   if (a.configHeader !== undefined) {

@@ -20,7 +20,7 @@ class Config(unittest.TestCase):
             self.assertIn(w, e.exception.message)
 
     def test_accepts_every_test_design(self):
-        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent):
+        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent, designs.number_pad):
             with self.subTest(make.__name__):
                 self.assertEqual(generate(make()).assumptions, [])
 
@@ -103,6 +103,28 @@ class Config(unittest.TestCase):
 
     def test_keyboard_actions_need_the_keyboard(self):
         self.refused(changed(desk(), usb={"hid": False, "productName": "X"}), "turned off")
+
+    def test_matrix(self):
+        def bad(change, *words):
+            d = designs.number_pad()
+            change(d["firmware"])
+            self.refused(d, *words)
+        bad(lambda f: f["matrix"]["rows"].append("ROW1"), "listed twice")
+        bad(lambda f: f["matrix"]["rows"].append('ROW9"; #error'), "has no pin")
+        bad(lambda f: f["matrix"].update(diodes="sideways"), "diode direction")
+        bad(lambda f: f["matrix"].update(settleUs=0), "microseconds")
+        bad(lambda f: f["matrix"]["keys"].append({**f["matrix"]["keys"][0]}), "listed twice")
+        bad(lambda f: f["matrix"]["keys"][1].update(col=f["matrix"]["keys"][0]["col"], row=f["matrix"]["keys"][0]["row"]), "shares its row and column")
+        bad(lambda f: f["matrix"]["keys"][0].update(row=7), "does not exist")
+        bad(lambda f: f["layers"][0]["bindings"].append({"ref": "SW99", "action": key("A")}), "not a key")
+        bad(lambda f: f["bindings"][0].update(action={"type": "layer", "layer": 3, "mode": "hold"}), "ayer")
+        bad(lambda f: f["bindings"][0].update(action={"type": "modifier", "mod": "hyper"}))
+        bad(lambda f: f.pop("matrix"))
+
+    def test_a_design_without_a_matrix_mentions_none(self):
+        text = generate(desk()).header + generate(desk()).source
+        self.assertNotIn("KEY_COUNT", text)
+        self.assertNotIn("drive", text)
 
     def test_encoder_data(self):
         d = desk()

@@ -12,6 +12,9 @@ KEYS: dict[str, tuple[int, str]] = {
     "SEMICOLON": (0x33, ";"), "QUOTE": (0x34, "'"), "GRAVE": (0x35, "`"), "COMMA": (0x36, ","), "PERIOD": (0x37, "."), "SLASH": (0x38, "/"),
     "PRINTSCREEN": (0x46, "Print"), "INSERT": (0x49, "Insert"), "HOME": (0x4A, "Home"), "PAGEUP": (0x4B, "Page up"),
     "DELETE": (0x4C, "Delete"), "END": (0x4D, "End"), "PAGEDOWN": (0x4E, "Page down"),
+    "CAPSLOCK": (0x39, "Caps lock"), "NUMLOCK": (0x53, "Num lock"),
+    "KPDIVIDE": (0x54, "Keypad /"), "KPMULTIPLY": (0x55, "Keypad *"), "KPMINUS": (0x56, "Keypad -"), "KPPLUS": (0x57, "Keypad +"), "KPENTER": (0x58, "Keypad enter"),
+    **{f"KP{(i + 1) % 10}": (0x59 + i, f"Keypad {(i + 1) % 10}") for i in range(10)}, "KPDOT": (0x63, "Keypad ."),
     "RIGHT": (0x4F, "Right"), "LEFT": (0x50, "Left"), "DOWN": (0x51, "Down"), "UP": (0x52, "Up"),
 }
 ALIASES = {

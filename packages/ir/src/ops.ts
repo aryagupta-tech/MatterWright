@@ -14,6 +14,8 @@ export const MechanicalPatch = z.object({
 
 export const Operation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_button_count"), value: z.number().int().min(0).max(12) }),
+  /** Turns the device into one of the ready keyboard layouts, or changes the size of a keyboard. Key changes made before are replaced. */
+  z.object({ op: z.literal("set_keyboard_layout"), layout: z.enum(["numpad", "40", "44", "48", "60"]) }),
   z.object({ op: z.literal("set_encoder_count"), value: z.number().int().min(0).max(2) }),
   z.object({ op: z.literal("set_led_count"), value: z.number().int().min(0).max(6) }),
   z.object({ op: z.literal("set_display"), partId: z.string().nullable() }),
@@ -23,7 +25,7 @@ export const Operation = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_decal"), decal: Decal.nullable() }),
   z.object({ op: z.literal("set_layout"), style: z.enum(["wide", "compact"]) }),
   z.object({ op: z.literal("set_mechanical"), patch: MechanicalPatch }),
-  z.object({ op: z.literal("set_binding"), ref: z.string(), event: z.enum(["press", "cw", "ccw"]), action: Action }),
+  z.object({ op: z.literal("set_binding"), ref: z.string(), event: z.enum(["press", "cw", "ccw"]), action: Action, layer: z.number().int().min(1).max(3).optional().describe("Keyboards only: change the key on this layer instead of the base layer") }),
   z.object({ op: z.literal("set_label"), ref: z.string(), label: z.string().min(1).max(12) }),
   z.object({ op: z.literal("set_display_title"), title: z.string().min(1).max(16) }),
   z.object({ op: z.literal("set_led_mode"), ref: z.string(), mode: z.enum(["on", "breathe", "keypress", "toggle"]) }),

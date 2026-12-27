@@ -93,8 +93,11 @@ export function buildSketch(d: Design): THREE.Group {
   const level = (y: number) => () => y, out = (i: number) => ring(w, dep, r, i, !!look.ribs), plain = (i: number) => ring(w, dep, r, i, false);
   const lap = Math.max(edge - 0.1, 0);        // a hair over the skin, so no gap shows between them
   const flat = (i: number) => roundedRect(w - 2 * i, dep - 2 * i, Math.max(r - i, 0.3)), plate = flat(lap);
+  // A keyboard has one opening around all its keys, with the plate seen inside it.
+  const field = m.keyPlate;
+  if (field) plate.holes.push(new THREE.Path(roundedRect(field.w + 0.6, field.h + 0.6, 1.5).getPoints(8).map((v) => new THREE.Vector2(v.x + field.x + field.w / 2 - cx, v.y + cy - field.y - field.h / 2)).reverse()));
   for (const p of parts) {
-    if (!p.opening) continue;
+    if (!p.opening || (field && p.part.category === "switch")) continue;
     const { x, y, h: oh, shape } = p.opening, ow = caps.get(p.component.ref) ?? p.opening.w, c = m.openingClearanceMm;
     const hole = shape === "circle" ? new THREE.Path().absarc(x - cx, cy - y, ow / 2 + c, 0, Math.PI * 2, true) : new THREE.Path(roundedRect(ow + 2 * c, oh + 2 * c, 0.8).getPoints(4).map((v) => new THREE.Vector2(v.x + x - cx, v.y + cy - y)).reverse());
     plate.holes.push(hole);
@@ -135,6 +138,8 @@ export function buildSketch(d: Design): THREE.Group {
   const outline = roundedRect(d.board.widthMm, d.board.heightMm, d.board.cornerRadiusMm);
   for (const h of d.board.mountingHoles) outline.holes.push(new THREE.Path().absarc(h.x - cx, cy - h.y, h.drillMm / 2, 0, Math.PI * 2, true));
   add(pcb, slab(outline, t), green, 0, -t, 0);
+
+  if (field) add(node("key_plate", { ref: "key_plate", label: "Key plate", kind: "plate", explode: [0, 0.03, 0] }), new THREE.BoxGeometry(field.w - 0.4, field.thicknessMm, field.h - 0.4), base, field.x + field.w / 2 - cx, field.topZMm - field.thicknessMm / 2, field.y + field.h / 2 - cy);
 
   for (const p of parts) {
     const { ref } = p.component, x = p.body.x - cx, z = p.body.y - cy, { w: bw, h: bh, z: bz } = p.body, cat = p.part.category;

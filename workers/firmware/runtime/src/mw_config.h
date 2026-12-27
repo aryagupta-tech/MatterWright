@@ -7,16 +7,22 @@
 #define MW_RUNTIME_VERSION "1"
 
 #define MW_MAX_BUTTONS 14 // 12 keys plus the push switches of 2 knobs
+// Keys of a matrix are numbered after the buttons, so one index names either.
+#define MW_MAX_KEYS 60
+#define MW_MAX_ROWS 8
+#define MW_MAX_COLS 16
+#define MW_MAX_LAYERS 4 // the base layer and three above it
+#define MW_MAX_SOURCES (MW_MAX_BUTTONS + MW_MAX_KEYS)
 #define MW_MAX_ENCODERS 2
 #define MW_MAX_LEDS 6
 #define MW_MAX_SENSORS 2
 
-typedef enum { MW_ACT_NONE = 0, MW_ACT_KEY, MW_ACT_MEDIA, MW_ACT_LED_TOGGLE, MW_ACT_NEXT_PAGE } mw_action_type_t;
+typedef enum { MW_ACT_NONE = 0, MW_ACT_KEY, MW_ACT_MEDIA, MW_ACT_LED_TOGGLE, MW_ACT_NEXT_PAGE, MW_ACT_LAYER_HOLD, MW_ACT_LAYER_TOGGLE, MW_ACT_BELOW } mw_action_type_t;
 
 typedef struct {
     uint8_t type;      // mw_action_type_t
     uint8_t mods;      // HID modifier bits, for MW_ACT_KEY
-    uint16_t code;     // HID keyboard usage, HID consumer usage, or index into leds[]
+    uint16_t code;     // HID keyboard usage (0 for a modifier alone), HID consumer usage, index into leds[], or layer
     const char *text;  // shown on the display, e.g. "Ctrl+Z"
     const char *id;    // written to the log, e.g. "key:ctrl+z"
 } mw_action_t;
@@ -26,6 +32,13 @@ typedef struct {
     uint8_t gpio;      // switch to ground, uses the internal pull-up
     mw_action_t press;
 } mw_button_t;
+
+// A switch between a row and a column, with a diode that lets current pass one way.
+typedef struct {
+    char ref[8];
+    uint8_t row, col;
+    mw_action_t press[MW_MAX_LAYERS]; // MW_ACT_BELOW: same as on the layer below
+} mw_key_t;
 
 typedef struct {
     char ref[8];
@@ -72,6 +85,13 @@ typedef struct {
         uint8_t address, width, height;
         const char *title;       // Latin-1
     } display;
+
+    uint8_t key_count, row_count, col_count, layer_count;
+    uint8_t settle_us;           // from driving a line to reading the others
+    uint8_t drive[MW_MAX_ROWS > MW_MAX_COLS ? MW_MAX_ROWS : MW_MAX_COLS]; // pulled low one at a time: the cathode side
+    uint8_t sense[MW_MAX_ROWS > MW_MAX_COLS ? MW_MAX_ROWS : MW_MAX_COLS]; // read through pull-ups: the anode side
+    uint8_t drive_count, sense_count;
+    mw_key_t keys[MW_MAX_KEYS];  // row and col index drive[] and sense[]
 } mw_config_t;
 
 extern const mw_config_t mw_config;

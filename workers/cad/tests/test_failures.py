@@ -145,3 +145,68 @@ def test_a_check_that_cannot_finish_is_not_a_pass(damaged, verify, monkeypatch):
         raise RuntimeError("kernel gave up")
     monkeypatch.setattr(v, "CHECKS", [(a, b, boom if a == "mech.interference" else f, m, t) for a, b, f, m, t in v.CHECKS])
     assert verify(design, out)["mech.interference"]["result"] == "NOT_RUN"
+
+
+@pytest.fixture
+def keyboard(built, tmp_path):
+    design, src = built("number_pad", "soft")
+    out = tmp_path / "out"
+    shutil.copytree(src, out)
+    return json.loads(json.dumps(design)), out
+
+
+def plate(out: Path, change) -> None:
+    """Puts a changed key plate in the exported files, as STEP and as mesh."""
+    shape = change(cq.importers.importStep(str(out / "key-plate.step")).val())
+    shape.exportStep(str(out / "key-plate.step"))
+    t = np.array(json.loads((out / "geometry.json").read_text())["print"]["key-plate"]["boardToPrint"])
+    write_stl(out / "key-plate.stl", transformed(tessellate(shape, 0.04, 0.18), t), "key-plate")
+
+
+def test_a_sound_key_plate_passes(keyboard, verify):
+    design, out = keyboard
+    checks = verify(design, out)
+    assert {"mech.key_plate", "mech.key_support"} <= set(checks) and failed(checks) == set()
+
+
+def test_a_plate_moved_sideways(keyboard, verify):
+    design, out = keyboard
+    plate(out, lambda s: s.translate(cq.Vector(0.4, 0, 0)))
+    assert "mech.key_plate" in failed(verify(design, out))
+
+
+def test_a_plate_without_legs_hangs(keyboard, verify):
+    design, out = keyboard
+    k = design["mechanical"]["keyPlate"]
+    under = k["topZMm"] - k["thicknessMm"]
+    plate(out, lambda s: max(s.cut(cq.Solid.makeBox(600, 600, under, cq.Vector(-300, -300, 0))).Solids(), key=lambda x: x.Volume()))
+    checks = verify(design, out)
+    assert "mech.key_support" in failed(checks)
+
+
+def test_a_base_without_posts_leaves_the_keys_hanging(keyboard, verify):
+    design, out = keyboard
+    b, m = design["board"], design["mechanical"]
+    floor = -(b["thicknessMm"] + m["underBoardMm"])
+    # Everything between the floor and the board, except near the walls.
+    store(out, "base", max(load(out, "base").cut(cq.Solid.makeBox(b["widthMm"] - 12, b["heightMm"] - 12, m["underBoardMm"] + 1, cq.Vector(*inner_corner(load(out, "base"), b), floor + 0.01))).Solids(), key=lambda x: x.Volume()))
+    assert "mech.key_support" in failed(verify(design, out))
+
+
+def inner_corner(base: cq.Shape, board) -> tuple[float, float]:
+    c = base.BoundingBox().center
+    return c.x - board["widthMm"] / 2 + 6, c.y - board["heightMm"] / 2 + 6
+
+
+def test_a_plate_of_the_wrong_thickness(keyboard, verify):
+    design, out = keyboard
+    k = design["mechanical"]["keyPlate"]
+    box = cq.Solid.makeBox(600, 600, 0.5, cq.Vector(-300, -300, k["topZMm"] - 0.5))
+    plate(out, lambda s: max(s.cut(box).Solids(), key=lambda x: x.Volume()))
+    assert "mech.key_plate" in failed(verify(design, out))
+
+
+def test_keys_moved_after_the_plate_was_made(keyboard, verify):
+    design, out = keyboard
+    next(p for p in design["board"]["placements"] if p["ref"] == "SW10")["x"] += 0.5
+    assert "mech.key_plate" in failed(verify(design, out))

@@ -16,6 +16,17 @@
 
 #define WATCHDOG_MS 2000
 
+static uint8_t layer_holds[MW_MAX_LAYERS]; // keys that hold each layer down
+static bool layer_on[MW_MAX_LAYERS];       // switched on by a toggle
+static const mw_action_t *key_action[MW_MAX_KEYS]; // decided when the key went down
+
+// What a key does now: the highest active layer that has something to say about it.
+static const mw_action_t *resolve(const mw_key_t *key) {
+    for (uint l = mw_config.layer_count; l-- > 1;)
+        if ((layer_holds[l] || layer_on[l]) && key->press[l].type != MW_ACT_BELOW) return &key->press[l];
+    return &key->press[0];
+}
+
 static void act(const char *ref, const mw_action_t *a) {
     char text[32];
     switch (a->type) {
@@ -34,8 +45,33 @@ static void act(const char *ref, const mw_action_t *a) {
     }
 }
 
+static void handle_key(const mw_event_t *ev) {
+    uint n = ev->index - mw_config.button_count;
+    const mw_key_t *key = &mw_config.keys[n];
+    if (ev->type == MW_EV_RELEASE) {
+        // Letting go ends what the press started, whichever layer is active by now.
+        const mw_action_t *a = key_action[n];
+        mw_log("ev=release ref=%s", key->ref);
+        if (a && a->type == MW_ACT_LAYER_HOLD && layer_holds[a->code]) layer_holds[a->code]--;
+        key_action[n] = NULL;
+        mw_hid_release(ev->index);
+        return;
+    }
+    const mw_action_t *a = key_action[n] = resolve(key);
+    mw_log("ev=press ref=%s act=%s", key->ref, a->id);
+    mw_leds_keypress();
+    if (a->type == MW_ACT_LAYER_HOLD) layer_holds[a->code]++;
+    else if (a->type == MW_ACT_LAYER_TOGGLE) layer_on[a->code] = !layer_on[a->code];
+    mw_hid_hold(ev->index, a);
+    act(key->ref, a);
+}
+
 static void handle(const mw_event_t *ev) {
     mw_ui_touch();
+    if (ev->type <= MW_EV_RELEASE && ev->index >= mw_config.button_count) {
+        handle_key(ev);
+        return;
+    }
     if (ev->type == MW_EV_PRESS || ev->type == MW_EV_RELEASE) {
         const mw_button_t *b = &mw_config.buttons[ev->index];
         if (ev->type == MW_EV_RELEASE) {
@@ -61,6 +97,7 @@ static void log_setup(void) {
     mw_log("ev=boot runtime=%s config=%s board=%s hid=%d reset=%s", MW_RUNTIME_VERSION, mw_config.config_id, mw_config.board,
            mw_config.hid, watchdog_enable_caused_reboot() ? "watchdog" : "power");
     for (uint i = 0; i < mw_config.button_count; i++) mw_log("ev=input type=button ref=%s gpio=%u", mw_config.buttons[i].ref, mw_config.buttons[i].gpio);
+    if (mw_config.key_count) mw_log("ev=input type=matrix keys=%u drive=%u sense=%u layers=%u", mw_config.key_count, mw_config.drive_count, mw_config.sense_count, mw_config.layer_count);
     for (uint i = 0; i < mw_config.encoder_count; i++) {
         const mw_encoder_t *e = &mw_config.encoders[i];
         mw_log("ev=input type=encoder ref=%s a=%u b=%u edges=%u", e->ref, e->gpio_a, e->gpio_b, e->edges_per_detent);

@@ -34,7 +34,7 @@ export default function About() {
         <Trouble error={cap.error} retry={() => void cap.mutate()} />
         <div className={s.two}>
           <section aria-labelledby="w"><h2 id="w">What it can make</h2>
-            <p>Small devices powered by USB: desk controllers, macro pads, room climate displays and desk lights.</p>
+            <p>Small devices powered by USB: desk controllers, macro pads, keyboards of up to 60 keys, room climate displays and desk lights.</p>
             {limits && <p className="muted">Up to {limits}.</p>}
           </section>
           {c?.prohibited && <section aria-labelledby="n"><h2 id="n">What it will not make</h2>

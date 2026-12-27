@@ -46,3 +46,9 @@ test("direct edits accept bounded control anchors and plain bitmaps only", () =>
   assert.ok(print(["001", "011"]));
   for (const rows of [[""], ["0"], ["111", "1"], ["<script>"], ["1".repeat(161)], Array(49).fill("1")]) assert.ok(!print(rows));
 });
+test("a design saved before keyboards existed keeps its hash and all its build keys", () => {
+  // Both values were computed with the code of commit bdc5454, before key matrices were added.
+  const up = Object.fromEntries(GRAPH.map((n) => [n.kind, ["x"]]));
+  assert.equal(hashOf(design), "c35482639a5ad0789bb63248301e063002b31b5606f3ccdf223736300c68b194");
+  assert.equal(hashOf(GRAPH.map((n) => inputKey(n, design, up, "v"))), "3cafc72acbe14cf4ac2f792a8dbe2770c9823fe55e7bc86d666712dab1048fdf");
+});

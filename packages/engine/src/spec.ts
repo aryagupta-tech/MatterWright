@@ -5,15 +5,21 @@ import { z } from "zod";
 export const DeviceSpec = z.object({
   title: z.string().min(1).max(30),
   summary: z.string(),
-  deviceClass: z.enum(["desk-controller", "sensor-display", "led-accessory", "environment-monitor"]),
-  buttons: z.array(z.object({ label: z.string().max(12), action: Action })).max(12),
+  deviceClass: z.enum(["desk-controller", "sensor-display", "led-accessory", "environment-monitor", "keyboard"]),
+  /** At most 12, or a full grid of rows x cols keys when `keyboard` is present. */
+  buttons: z.array(z.object({ label: z.string().max(12), action: Action })).max(60),
+  keyboard: z.object({
+    rows: z.number().int().min(2).max(8), cols: z.number().int().min(2).max(16),
+    /** Layers above the base layer. `key` is the position in `buttons`. */
+    layers: z.array(z.object({ name: z.string().min(1).max(12), keys: z.array(z.object({ key: z.number().int().min(0), action: Action })) })).max(3),
+  }).optional(),
   encoders: z.number().int().min(0).max(2),
   display: z.boolean(),
   leds: z.number().int().min(0).max(6),
   envSensor: z.boolean(),
   limits: z.object({ unitCostUsd: z.number().positive().optional(), widthMm: z.number().positive().optional(), depthMm: z.number().positive().optional(), heightMm: z.number().positive().optional() }),
   weights: z.object({ cost: z.number(), size: z.number(), simplicity: z.number(), availability: z.number() }),
-  look: z.object({ style: Mechanical.shape.style.optional(), color: Mechanical.shape.color.optional() }),
+  look: z.object({ style: Mechanical.shape.style.optional(), color: Mechanical.shape.color.optional(), process: Mechanical.shape.process.shape.id.optional() }),
   quantity: z.number().int().min(1).max(1000),
   requirements: z.array(Requirement),
 });

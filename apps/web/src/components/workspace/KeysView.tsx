@@ -8,13 +8,14 @@ import { Icon } from "../icons";
 import { Segmented, StatusMark } from "../ui";
 import { useWorkspace } from "./context";
 import { DraftBar } from "./Inspector";
+import { KeyRole, LayerTabs, layerAction } from "./KeyLayers";
 import { ProposalPanel } from "./Proposal";
 import s from "./KeysView.module.css";
 
 type Event = "press" | "cw" | "ccw";
 const EVENT: Record<Event, string> = { press: "When pressed", cw: "Turned right", ccw: "Turned left" };
-const KEYS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ..."0123456789", ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`), "ENTER", "ESC", "TAB", "SPACE", "UP", "DOWN", "LEFT", "RIGHT"];
-const CODE: Record<string, string> = { Enter: "ENTER", Escape: "ESC", Tab: "TAB", Space: "SPACE", ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT" };
+const KEYS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ..."0123456789", ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`), "ENTER", "ESC", "TAB", "SPACE", "UP", "DOWN", "LEFT", "RIGHT", "BACKSPACE", "DELETE", "HOME", "END", "PAGEUP", "PAGEDOWN", "INSERT", "PRINTSCREEN", "CAPS_LOCK", "NUM_LOCK", ..."-=[]\\;'`,./"];
+const CODE: Record<string, string> = { Enter: "ENTER", Escape: "ESC", Tab: "TAB", Space: "SPACE", ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT", Backspace: "BACKSPACE", Delete: "DELETE" };
 const fromCode = (code: string) => CODE[code] ?? (/^Key[A-Z]$/.test(code) ? code[3]! : /^Digit\d$/.test(code) ? code[5]! : /^F\d{1,2}$/.test(code) ? code : null);
 type Mod = keyof typeof MOD_LABEL;
 
@@ -25,6 +26,10 @@ export function KeysView() {
   const ref = picked && controls.some((c) => c.ref === picked) ? picked : controls[0]?.ref ?? null;
   const label = (r: string) => (w.draft.find((o) => o.op === "set_label" && o.ref === r) as { label: string } | undefined)?.label ?? d.components.find((c) => c.ref === r)?.label ?? r;
   const action = (r: string, e: Event): Action => (w.draft.find((o) => o.op === "set_binding" && o.ref === r && o.event === e) as Extract<Operation, { op: "set_binding" }> | undefined)?.action ?? d.firmware.bindings.find((b) => b.ref === r && b.event === e)?.action ?? { type: "none" };
+  // Knobs do the same on every layer, so a layer has only keys to change.
+  const [layer, setLayer] = useState(0), layers = d.firmware.layers ?? [], above = layer > 0 && !!ref?.startsWith("SW");
+  // A modifier, a layer key and a key left as it is have nothing more to choose.
+  const typed = (e: Event) => !ref || !["modifier", "layer", undefined].includes((above ? layerAction(d, w.draft, layer, ref)?.action : action(ref, e))?.type);
   const title = (w.draft.find((o) => o.op === "set_display_title") as { title: string } | undefined)?.title ?? d.firmware.display?.title ?? "";
   const events: Event[] = ref?.startsWith("ENC") ? ["ccw", "cw", "press"] : ["press"];
 
@@ -32,7 +37,8 @@ export function KeysView() {
   return (
     <div className={s.keys}>
       <div className={s.device}>
-        <DevicePlan design={d} selected={ref} onSelect={setPicked} caption={(r) => (r.startsWith("DS") ? title || "Screen" : label(r))} />
+        {layers.length > 0 && <LayerTabs layers={layers} value={layer} onChange={setLayer} />}
+        <DevicePlan design={d} selected={ref} onSelect={setPicked} caption={(r) => (r.startsWith("DS") ? title || "Screen" : (layer > 0 && r.startsWith("SW") && layerAction(d, w.draft, layer, r)?.short) || label(r))} />
         {w.mode === "engineer" && <Firmware />}
       </div>
       <div className={s.editor}>
@@ -42,7 +48,8 @@ export function KeysView() {
           {ref && !ref.startsWith("DS") && <>
             <h2 className={w.mode === "creator" ? "sr" : undefined}>{label(ref)}</h2>
             <label className="field"><span>Name</span><LabelInput key={ref} value={label(ref)} disabled={!w.editable} onChange={(v) => w.edit({ op: "set_label", ref, label: v })} /></label>
-            {events.map((e) => <ActionEditor key={ref + e} title={EVENT[e]} value={action(ref, e)} lights={d.firmware.leds.map((l) => l.ref)} pages={!!d.firmware.display} disabled={!w.editable} onChange={(a) => w.edit({ op: "set_binding", ref, event: e, action: a })} />)}
+            {d.firmware.matrix && ref.startsWith("SW") && <KeyRole value={above ? layerAction(d, w.draft, layer, ref)?.action ?? null : action(ref, "press")} layers={layers} base={!above} disabled={!w.editable} onChange={(a) => w.edit({ op: "set_binding", ref, event: "press", action: a, ...(above ? { layer } : {}) })} />}
+            {events.filter((e) => typed(e)).map((e) => <ActionEditor key={ref + e + layer} title={EVENT[e]} value={above ? layerAction(d, w.draft, layer, ref)?.action ?? { type: "none" } : action(ref, e)} lights={d.firmware.leds.map((l) => l.ref)} pages={!!d.firmware.display} disabled={!w.editable} onChange={(a) => w.edit({ op: "set_binding", ref, event: e, action: a, ...(above ? { layer } : {}) })} />)}
           </>}
         </div>
         <DraftBar />

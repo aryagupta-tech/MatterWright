@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { minCaseWall, CASE_STYLES, rupees, affectedNodes, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { minCaseWall, CASE_STYLES, rupees, affectedNodes, keyboardLayout, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
 import { PROCESSES } from "./profiles.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
@@ -32,9 +32,18 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
   };
   switch (op.op) {
     case "set_button_count":
+      if (s.keyboard) throw new Infeasible(["The number of keys follows from the keyboard layout. Choose another layout instead"]);
       s.buttons = Array.from({ length: op.value }, (_, i) => s.buttons[i] ?? { label: `Key ${i + 1}`, action: { type: "key" as const, mods: ["ctrl", "shift"] as ("ctrl" | "shift")[], key: FALLBACK_KEYS[i]! } });
       setMetric("button_count", op.value);
       break;
+    case "set_keyboard_layout": {
+      const l = keyboardLayout(op.layout)!;
+      s.buttons = structuredClone(l.keys);
+      s.keyboard = { rows: l.rows, cols: l.cols, layers: structuredClone(l.layers) };
+      s.deviceClass = "keyboard";
+      setMetric("button_count", l.keys.length);
+      break;
+    }
     case "set_encoder_count":
       s.encoders = op.value;
       inp.encoderBindings = Array.from({ length: op.value }, (_, i) => inp.encoderBindings[i] ?? DEFAULT_ENCODER);
@@ -62,7 +71,12 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
     case "set_binding": {
       const m = /^(SW|ENC)(\d+)$/.exec(op.ref);
       const i = m ? Number(m[2]) - 1 : -1;
-      if (m?.[1] === "SW" && s.buttons[i] && op.event === "press") s.buttons[i] = { ...s.buttons[i]!, action: op.action };
+      if (op.action.type === "layer" && op.action.layer > (s.keyboard?.layers.length ?? 0)) throw new Infeasible([s.keyboard ? `This keyboard has no layer ${op.action.layer}` : "Only a keyboard has layers"]);
+      if (op.layer !== undefined) {
+        const layer = s.keyboard?.layers[op.layer - 1];
+        if (!layer || m?.[1] !== "SW" || !s.buttons[i] || op.event !== "press") throw new Infeasible([`There is no key named ${op.ref} on layer ${op.layer}`]);
+        layer.keys = [...layer.keys.filter((k) => k.key !== i), { key: i, action: op.action }].sort((a, b) => a.key - b.key);
+      } else if (m?.[1] === "SW" && s.buttons[i] && op.event === "press") s.buttons[i] = { ...s.buttons[i]!, action: op.action };
       else if (m?.[1] === "ENC" && inp.encoderBindings[i]) inp.encoderBindings[i] = { ...inp.encoderBindings[i]!, [op.event]: op.action };
       else throw new Infeasible([`There is no control named ${op.ref} with that event`]);
       if (op.action.type === "led_toggle" && Number(op.action.ref.replace("LED", "")) > s.leds) throw new Infeasible([`There is no light named ${op.action.ref}`]);
@@ -190,6 +204,10 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
     const x = a.firmware.bindings.find((q) => q.ref === y.ref && q.event === y.event);
     if (x) put(`firmware.${y.ref}.${y.event}`, `${lb.get(y.ref) ?? y.ref} ${y.event === "press" ? "press" : y.event === "cw" ? "clockwise" : "counter-clockwise"}`, describeAction(x.action), describeAction(y.action));
   }
+  for (const [n, y] of (b.firmware.layers ?? []).entries()) for (const k of y.bindings) {
+    const x = a.firmware.layers?.[n]?.bindings.find((q) => q.ref === k.ref);
+    if (x) put(`firmware.layer${n + 1}.${k.ref}`, `${lb.get(k.ref) ?? k.ref} on layer ${y.name}`, describeAction(x.action), describeAction(k.action));
+  }
   put("firmware.display.title", "Display title", a.firmware.display?.title ?? "none", b.firmware.display?.title ?? "none");
   for (const r of b.requirements) { const o = a.requirements.find((x) => x.id === r.id); if (o) put(`requirements.${r.id}`, `Requirement ${r.id}`, o.statement, r.statement); }
   put("manufacturing.quantity", "Quantity", a.manufacturing.quantity, b.manufacturing.quantity);
@@ -230,6 +248,8 @@ export function describeAction(a: Design["firmware"]["bindings"][number]["action
     case "media": return { volume_up: "Volume up", volume_down: "Volume down", mute: "Mute", play_pause: "Play or pause", next: "Next track", previous: "Previous track", stop: "Stop" }[a.usage];
     case "led_toggle": return `Toggle ${a.ref}`;
     case "next_page": return "Next display page";
+    case "modifier": return { ctrl: "Ctrl", shift: "Shift", alt: "Alt", gui: "Cmd/Win" }[a.mod];
+    case "layer": return a.mode === "hold" ? `Layer ${a.layer} while held` : `Layer ${a.layer} on or off`;
     case "none": return "Nothing";
   }
 }

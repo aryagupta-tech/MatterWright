@@ -1,0 +1,8 @@
+.pad { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--sheet); display: grid; justify-items: center; gap: 6px; }
+.grid { display: grid; width: 100%; gap: 4px; grid-auto-rows: minmax(38px, auto); }
+.grid button { min-width: 0; overflow: hidden; padding: 0 1px; border: 1px solid var(--ink); border-radius: var(--r-s); background: var(--film); font-size: clamp(0.625rem, 1.1vw, 0.875rem); font-weight: 600; font-stretch: 84%; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.grid button:hover { background: var(--well); }
+.grid button[data-latch] { border-style: dashed; }
+.grid button[aria-pressed="true"] { background: var(--mark); color: var(--on-mark); border-style: solid; }
+.hint { color: var(--ink-2); font-size: var(--t-sm); }
+@media (max-width: 860px) { .pad { padding: 8px 6px; } .grid { gap: 3px; } }

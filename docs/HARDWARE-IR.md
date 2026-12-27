@@ -23,6 +23,19 @@ Units are millimetres, volts, milliamps, US dollars and degrees. People see amou
 
 Reading a document also checks that references resolve: every component's part exists, every net pin exists, no pin sits on two nets. Engineering faults, such as a net with one end, are left for the checks to report.
 
+### Keyboards
+
+Four optional parts, present only on a keyboard, so older documents keep their hashes and build keys:
+
+| Field | Holds |
+| --- | --- |
+| `board.keyGrid` | Unit of 19.05 mm, origin, and the place and width (1 to 6.25 units) of every key |
+| `firmware.matrix` | Rows, columns, the diode of each key, which way the diodes point (`col2row` or `row2col`), settling time |
+| `firmware.layers` | Up to three layers above `bindings`. A layer lists only the keys it changes |
+| `mechanical.keyPlate` | Outline, thickness, height and supports of the plate the switches clip into |
+
+A key action can also be `modifier` (Ctrl, Shift, Alt, Cmd/Win on its own) or `layer` (while held, or on and off). `set_binding` takes an optional `layer`. The format allows wide keys, but the ready layouts in [`keyboards.ts`](../packages/ir/src/keyboards.ts) use none, see [SUPPORT.md](SUPPORT.md#keyboards).
+
 Results are never stored in the design. Evidence, files and approvals point at its hash, so nothing a check produces can change what it checked.
 
 ## Versions
@@ -37,7 +50,7 @@ Results are never stored in the design. Evidence, files and approvals point at i
 
 The only way to change a design. Defined in [`packages/ir/src/ops.ts`](../packages/ir/src/ops.ts), published as JSON Schema in `GET /api/v1/capabilities`.
 
-`set_button_count`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `swap_part`, `set_layout`, `set_panel`, `set_decal`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
+`set_button_count`, `set_keyboard_layout`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `swap_part`, `set_layout`, `set_panel`, `set_decal`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
 
 ### Editing the lid and board
 

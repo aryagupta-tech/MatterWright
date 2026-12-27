@@ -90,6 +90,13 @@ def large(**mech: Any) -> dict[str, Any]:
                 holes=[(4, 4), (156, 4), (4, 96), (156, 96), (80, 4), (45, 30)], **mech)
 
 
-DESIGNS = {"desk": desk, "keypad": keypad, "monitor": monitor, "tacts": tacts, "tiny": tiny, "large": large}
+def number_pad(**mech: Any) -> dict[str, Any]:
+    """The shared keyboard fixture, as the engine laid it out: a key matrix with a separate key plate."""
+    d = json.loads((Path(__file__).resolve().parents[2] / "common/fixtures/number-pad.design.json").read_text())
+    d["mechanical"].update(mech)
+    return d
+
+
+DESIGNS = {"number_pad": number_pad, "desk": desk, "keypad": keypad, "monitor": monitor, "tacts": tacts, "tiny": tiny, "large": large}
 STYLES = {"soft": dict(style="soft", cornerRadiusMm=8, tiltDeg=0), "crisp": dict(style="crisp", cornerRadiusMm=3, tiltDeg=0), "wedge": dict(style="wedge", cornerRadiusMm=6, tiltDeg=6),
           "tray": dict(style="tray", cornerRadiusMm=6, tiltDeg=0), "ribbed": dict(style="ribbed", cornerRadiusMm=6, tiltDeg=0)}

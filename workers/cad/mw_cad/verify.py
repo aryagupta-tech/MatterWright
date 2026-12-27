@@ -611,8 +611,12 @@ def run(job: Job) -> None:
     job.progress(5, "Reading the exported files")
     c = Context(job)
     report = "geometry-checks.json"
-    for i, (check_id, title, fn, method, message) in enumerate(CHECKS):
-        job.progress(10 + 11 * i, message)
+    checks = list(CHECKS)
+    if c.mech.get("keyPlate") or c.design["firmware"].get("matrix"):
+        from .verify_keys import CHECKS as KEY_CHECKS
+        checks += KEY_CHECKS
+    for i, (check_id, title, fn, method, message) in enumerate(checks):
+        job.progress(10 + 88 * i // len(checks), message)
         try:
             text, ms, fs, extra = fn(c)
             result = "FAIL" if any(f["severity"] == "error" for f in fs) else "PASS"

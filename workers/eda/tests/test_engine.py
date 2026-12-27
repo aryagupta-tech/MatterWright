@@ -217,6 +217,18 @@ class SimulationMustFail(unittest.TestCase):
         d["nets"] = [n for n in d["nets"] if n["name"] != "LED1_A"]
         self.assertEqual(job("sim.electrical", d).checks["sim.led_current"]["result"], "FAIL")
 
+    def test_key_matrix(self):
+        def result(change=lambda d: None):
+            d = designs.number_pad()
+            change(d)
+            return job("sim.electrical", d).checks["sim.matrix_scan"]["result"]
+        diode, switch = "diode-1n4148w", "cherry-mx2a-red"
+        self.assertEqual(result(), "PASS")
+        self.assertEqual(result(lambda d: d["parts"][diode]["electrical"].update(diodeForwardMaxV=1.1)), "FAIL")
+        self.assertEqual(result(lambda d: d["parts"][switch]["electrical"].update(contactResistanceMaxOhm=5000)), "FAIL")
+        self.assertEqual(result(lambda d: d["parts"][diode]["electrical"].pop("diodeForwardMaxV")), "NOT_RUN")
+        self.assertNotIn("sim.matrix_scan", job("sim.electrical", designs.monitor()).checks)
+
     def test_missing_forward_voltage_is_not_a_pass(self):
         d = designs.lamp()
         del d["parts"]["led-3mm"]["electrical"]["forwardVoltageV"]

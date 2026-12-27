@@ -4,8 +4,9 @@
 
 | Area | Supported |
 | --- | --- |
-| Kinds | Desk controllers, sensor displays, environment monitors, light accessories |
+| Kinds | Desk controllers, keyboards and number pads, sensor displays, environment monitors, light accessories |
 | Controls | Up to 12 buttons or mechanical keys, 2 knobs, 6 lights, 1 small OLED, 1 temperature and humidity sensor |
+| Keyboards | 20-key number pad, 40, 44, 48 or 60 keys, with up to 2 knobs. Details below |
 | Power | USB 5 V, 3.3 V logic |
 | Controller | Raspberry Pi Pico or Seeed XIAO RP2040, as a module on the board |
 | Board | Two layers, routed automatically |
@@ -14,6 +15,26 @@
 | Languages | Text in 23, voice in 11 |
 
 Anything else is named as such, with the nearest thing that can be made.
+
+## Keyboards
+
+| Layout | Grid | Extra layers | Case width | Case can be printed |
+| --- | --- | --- | --- | --- |
+| Number pad, 20 keys | 5 rows of 4 | none | 85 mm | at home or by a service |
+| 40 keys | 4 rows of 10 | numbers, function | 199 mm | at home or by a service |
+| 44 keys | 4 rows of 11 | numbers, function | 218 mm | at home (220 mm bed) or by a service |
+| 48 keys | 4 rows of 12 | numbers, function | 237 mm | in nylon by a service |
+| 60 keys | 5 rows of 12 | symbols, function | 237 mm | in nylon by a service |
+
+- **Largest size: 60 keys.** On a home printer the largest is 44 keys. A wider case is refused with the reason, or made for a nylon process with a 300 mm bed. It is never split into parts.
+- **Every key is one unit wide, in straight columns 19.05 mm apart.** Keys of 2 units and more need stabilisers. The catalog has none yet: the sources opened so far gave a drawing of the stabiliser but no price for a few pieces, and no wide keycap with a dimensioned drawing. So the space bar is two or three ordinary keys, and a 60% keyboard here has 60 equal keys, not the usual 61 of mixed widths.
+- **Each key has its own diode.** Any combination of keys is read correctly. A report to the computer carries six keys and all modifiers; when a seventh is pressed, the oldest six stay.
+- **Up to three layers above the main one** in the design format. The ready layouts use two.
+- **Controller:** the Raspberry Pi Pico fits every layout. The XIAO RP2040 has pins for the number pad without a knob only. A number pad is wide enough for one knob, the other layouts for two.
+- **Switches:** Cherry MX2A clipped into a printed plate that stands on the board and is held from below at most 12.3 mm from any key. No screen, lights or climate sensor on a keyboard yet.
+- **Not tested on a real device:** how the switches hold in a printed plate, how the keys feel and sound, and whether long prints stay flat.
+
+The switch plate fixes the key positions. Free placement and lid printing are unavailable for keyboards. A layout change replaces key assignments.
 
 ## Toolchain
 

@@ -52,6 +52,8 @@ export const PartMechanical = z.object({
   panelOpening: z
     .object({ shape: z.enum(["rect", "circle"]), x: z.number(), y: z.number(), w: z.number(), h: z.number(), purpose: z.enum(["keycap", "shaft", "screen", "light", "vent"]) })
     .optional(),
+  /** Hole in a separate switch plate that the part clips into, the plate it is made for, and the height of that plate's top face. */
+  plateCutout: Rect.extend({ plateMm: z.number(), topZ: z.number() }).optional(),
   /** Height above the PCB surface at which the top shell's outer face should sit for this part. */
   panelZ: z.number().optional(),
   /** Cable connector that must reach a board edge. dir = unrotated direction it faces. */
@@ -84,6 +86,12 @@ export const PartElectrical = z.object({
   toleranceRatio: z.number().optional(),
   powerRatingW: z.number().optional(),
   gpioDriveMaxMa: z.number().optional(),
+  diodeForwardMaxV: z.number().optional().describe("Largest forward drop of a signal diode at diodeForwardAtMa"),
+  diodeForwardAtMa: z.number().optional(),
+  diodeReverseMaxV: z.number().optional(),
+  diodeForwardMaxMa: z.number().optional(),
+  diodeCapacitanceMaxPf: z.number().optional(),
+  contactResistanceMaxOhm: z.number().optional().describe("Of a closed switch"),
 });
 export type PartElectrical = z.infer<typeof PartElectrical>;
 
@@ -100,7 +108,7 @@ export const PriceObservation = z.object({
 export type PriceObservation = z.infer<typeof PriceObservation>;
 
 export const PartCategory = z.enum([
-  "mcu-module", "switch", "encoder", "display", "sensor", "led", "resistor", "capacitor", "connector", "buzzer", "fastener", "keycap", "knob", "insert",
+  "mcu-module", "switch", "encoder", "display", "sensor", "led", "resistor", "capacitor", "connector", "buzzer", "fastener", "keycap", "knob", "insert", "diode",
 ]);
 export type PartCategory = z.infer<typeof PartCategory>;
 
@@ -134,10 +142,11 @@ export type Part = z.infer<typeof Part>;
 export function criticalPaths(part: Part): string[] {
   const paths: string[] = [];
   if (part.onBoard) paths.push("pins", "mechanical.body", "kicad.footprint");
-  for (const key of ["supplyMinV", "supplyMaxV", "currentMaxMa", "forwardVoltageV", "resistanceOhm", "capacitanceF", "vihMinRatio", "vihMinV", "i2cAddresses"] as const) {
+  for (const key of ["supplyMinV", "supplyMaxV", "currentMaxMa", "forwardVoltageV", "resistanceOhm", "capacitanceF", "vihMinRatio", "vihMinV", "i2cAddresses", "diodeForwardMaxV", "diodeReverseMaxV", "diodeForwardMaxMa"] as const) {
     if (part.electrical[key] !== undefined) paths.push(`electrical.${key}`);
   }
   if (part.mechanical?.panelOpening) paths.push("mechanical.panelOpening");
+  if (part.mechanical?.plateCutout) paths.push("mechanical.plateCutout");
   if (part.mechanical?.edgeConnector) paths.push("mechanical.edgeConnector");
   return paths;
 }

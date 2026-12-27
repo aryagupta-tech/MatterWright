@@ -8,6 +8,7 @@ import { actionLabel, KEY_NAME, MEDIA_LABEL, MOD_LABEL } from "../../lib/words";
 import { Icon } from "../icons";
 import { Empty, Slider, Spinner } from "../ui";
 import { useWorkspace } from "./context";
+import { KeyboardPad } from "./KeyboardPad";
 import { ProductScene, useAssembly } from "./ProductView";
 import s from "./TryView.module.css";
 
@@ -102,7 +103,7 @@ export function TryView() {
     const b = revision.nodes.find((n) => n.kind === "fw.build");
     return <div className="page"><Empty title={revision.status === "building" ? "The firmware is still being made" : "There is no firmware to run yet"} action={<button type="button" className="btn" onClick={() => w.go("product")}>Back to the product</button>}>{b?.error?.message ?? "You can press its keys here as soon as the firmware has been compiled."}</Empty></div>;
   }
-  const controls = design.components.filter((c) => /^(SW|ENC)\d/.test(c.ref));
+  const controls = design.components.filter((c) => /^(SW|ENC)\d/.test(c.ref)), grid = !!fw.matrix;
   const keys = controls.some((c) => c.ref.startsWith("SW")), knob = controls.some((c) => c.ref.startsWith("ENC"));
   const how = [
     keys && (touch ? "Tap the keys." : "Click the keys."),
@@ -117,13 +118,14 @@ export function TryView() {
     onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); press(ref, true); } }, onKeyUp: (e: React.KeyboardEvent) => { if (e.key === " " || e.key === "Enter") press(ref, false); }, onBlur: () => { if (pressed.has(ref)) press(ref, false); },
   });
   return (
-    <div className={s.try}>
+    <div className={`${s.try} ${grid ? s.wide : ""}`}>
       <div className={s.stage}>
         <ProductScene design={design} glbUrl={glb} sizes={false} live={live} onPress={press} onTurn={turn} label={`${design.product.name}, running in an emulator. ${controls.length ? "Use the buttons beside it to work its controls." : ""}`} />
         <p className={s.label}>{sampleMode ? "Sample behaviour, no firmware is running" : "Emulated, not physical testing"}</p>
         {state === "starting" && <p className={s.boot} role="status"><Spinner /> Starting the firmware</p>}
         <p className={s.how}>{how}</p>
       </div>
+      {grid && <KeyboardPad design={design} pressed={pressed} onPress={press} />}
       <aside className={s.side} aria-label="Device in the emulator">
         {state === "failed" && <div className="notice notice-fail" role="alert"><div className="grow"><p><strong>The firmware stopped.</strong></p><p>{why}</p></div></div>}
         {!hasDisplay && fw.sensors.length > 0 && <section><h3>What it sends over USB</h3><p role="status">{reading ? <strong>{(Number(reading[1]) / 100).toFixed(1)} °C, {(Number(reading[2]) / 100).toFixed(0)} %</strong> : <span className="muted">Waiting for the first reading</span>}</p></section>}
@@ -135,7 +137,7 @@ export function TryView() {
           </ol>
         </section>}
         {controls.length > 0 && <section><div className="row between"><h3>Controls</h3><button type="button" className="link small" onClick={() => w.go("keys")}>Change what they do</button></div>
-          <ul className={s.controls}>{controls.map((c) => c.ref.startsWith("ENC") ? (
+          <ul className={s.controls}>{controls.filter((c) => !grid || c.ref.startsWith("ENC")).map((c) => c.ref.startsWith("ENC") ? (
             <li key={c.ref} className={s.knob}><button type="button" aria-label={`Turn ${c.label ?? "knob"} left: ${does(c.ref, "ccw")}`} onClick={() => turn(c.ref, -1)}><Icon name="minus" /></button><button type="button" className={s.press} aria-pressed={pressed.has(c.ref)} {...hold(c.ref)}><span>{c.label ?? "Knob"}</span><small>{does(c.ref, "press")}</small></button><button type="button" aria-label={`Turn ${c.label ?? "knob"} right: ${does(c.ref, "cw")}`} onClick={() => turn(c.ref, 1)}><Icon name="plus" /></button></li>
           ) : <li key={c.ref}><button type="button" className={s.press} aria-pressed={pressed.has(c.ref)} {...hold(c.ref)}><span>{c.label ?? c.ref}</span><small>{does(c.ref, "press")}</small></button></li>)}</ul>
         </section>}

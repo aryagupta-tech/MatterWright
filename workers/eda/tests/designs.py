@@ -145,4 +145,9 @@ def monitor() -> dict[str, Any]:
     return finish(d)
 
 
-ALL = {"desk": desk, "macropad1": lambda: macropad(1), "macropad9": lambda: macropad(9), "lamp": lamp, "monitor": monitor}
+def number_pad() -> dict[str, Any]:
+    """The shared fixture with a key matrix, as the engine laid it out."""
+    return json.loads((FIXTURE.parent / "number-pad.design.json").read_text())
+
+
+ALL = {"number_pad": number_pad, "desk": desk, "macropad1": lambda: macropad(1), "macropad9": lambda: macropad(9), "lamp": lamp, "monitor": monitor}

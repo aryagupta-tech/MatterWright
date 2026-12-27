@@ -40,10 +40,17 @@ Prices were read on the supplier page on 2026-12-26. "from 100" means the suppli
 | `ws2812-compatible-sk6812mini` | SK6812MINI | VERIFIED | OPSCO specification Rev. 01 | 0.495 USD from 10, Adafruit |
 | `res-4k7` | RC0805FR-074K7L | VERIFIED | Yageo RC_L datasheet | 0.0029 USD from 100, LCSC |
 | `res-330r` | RC0805FR-07330RL | VERIFIED | Yageo RC_L datasheet | 0.0047 USD from 100, LCSC |
+| `diode-1n4148w` | 1N4148W-7-F | VERIFIED | Diodes Incorporated ds30086 Rev. 32-2 | 0.029 USD from 20, LCSC |
 | `cap-100n` | CC0805KRX7R9BB104 | VERIFIED | Yageo X7R datasheet | 0.0123 USD from 50, LCSC (no stock) |
 | `keycap-mx-1u-relegendable` | 5039 | VERIFIED | Adafruit product page | 0.495 USD from 10, Adafruit |
 | `knob-aluminium-20mm-blue` | 5529 | VERIFIED | Adafruit product page | 2.95 USD, Adafruit |
 | `screw-pa2-3x8` | PA2.3X8 | VERIFIED | Shuntian specification sheet | 0.0019 USD from 100, LCSC |
+
+The diode, the plate cutout of `cherry-mx2a-red` and its contact resistance were read on 2026-12-27.
+
+## Looked for and left out
+
+- **Stabilisers and wide keycaps.** The Cherry MX catalog draws the G99-0742 stabiliser for 2-unit keys, but the search on 2026-12-27 found no price for a few pieces and no wide keycap with a dimensioned drawing. It was not exhaustive. So no layout uses a key of 2 units or more.
 
 ## What is not verified
 

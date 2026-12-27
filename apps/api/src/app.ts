@@ -1,5 +1,5 @@
 import { MODELS, PROHIBITED, SarvamGateway, TEXT_LANGUAGES, VOICE_LANGUAGES, AiError, isVoiceLanguage, readDatasheet } from "@matterwright/ai";
-import { ENGINE_PROTOCOL, IR_VERSION, Operation, type DatasheetReading, type DatasheetView, type Me, type Part, type ProjectEvent } from "@matterwright/ir";
+import { ENGINE_PROTOCOL, HOME_PRINT_COLS, IR_VERSION, KEYBOARD_LAYOUTS, Operation, type DatasheetReading, type DatasheetView, type Me, type Part, type ProjectEvent } from "@matterwright/ir";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -101,8 +101,8 @@ export function createApp(d: Deps): Hono<Env> {
   api.post("/auth/logout", async (c) => { const t = getCookie(c, "mw_session"); if (t) await db.query("delete from sessions where token_hash = $1", [hashToken(t)]); deleteCookie(c, "mw_session", { path: "/" }); return c.body(null, 204); });
   api.get("/capabilities", async (c) => c.json({
     apiVersion: "v1", irVersion: IR_VERSION, engineProtocol: ENGINE_PROTOCOL,
-    deviceClasses: ["desk-controller", "sensor-display", "environment-monitor", "led-accessory"],
-    blocks: { buttons: { max: 12 }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 } },
+    deviceClasses: ["desk-controller", "sensor-display", "environment-monitor", "led-accessory", "keyboard"],
+    blocks: { buttons: { max: 12 }, keyboards: { max: 1, keys: KEYBOARD_LAYOUTS.map((l) => l.keys.length), homePrintMaxKeys: Math.max(...KEYBOARD_LAYOUTS.filter((l) => l.cols <= HOME_PRINT_COLS).map((l) => l.keys.length)) }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 } },
     electrical: { supply: "USB 5 V", logic: "3.3 V", layers: 2 },
     prohibited: Object.entries(PROHIBITED).map(([id, p]) => ({ id, label: p.label, why: p.why, alternative: p.alternative })),
     languages: { voiceAndText: VOICE_LANGUAGES, textOnly: TEXT_LANGUAGES },

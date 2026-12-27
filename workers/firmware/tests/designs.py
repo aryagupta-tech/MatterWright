@@ -135,3 +135,18 @@ def changed(design: Design, **sections: Any) -> Design:
     d = copy.deepcopy(design)
     d["firmware"].update(copy.deepcopy(sections))
     return d
+
+
+def number_pad() -> Design:
+    """The shared fixture with a key matrix: 20 keys, a knob, a Shift key and one layer."""
+    return json.loads(FIXTURE.with_name("number-pad.json" if FIXTURE.name == "desk.json" else "number-pad.design.json").read_text())
+
+
+def reversed_diode(design: Design, ref: str) -> Design:
+    """The same design with one diode turned round on the board."""
+    d = copy.deepcopy(design)
+    for net in d["nets"]:
+        for p in net["pins"]:
+            if p["ref"] == ref:
+                p["pin"] = "2" if p["pin"] == "1" else "1"
+    return d

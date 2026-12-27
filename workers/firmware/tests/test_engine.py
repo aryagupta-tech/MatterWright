@@ -75,6 +75,13 @@ class Good(unittest.TestCase):
     def test_silent(self):
         self.both("silent", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN"})
 
+    def test_number_pad(self):
+        b, v = self.both("number_pad", {"fw.sensor": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.display": "NOT_RUN", "fw.matrix": "PASS"})
+        n = {m["name"]: m["value"] for m in v.checks["fw.matrix"]["measurements"]}
+        self.assertGreaterEqual(n["Corner combinations held"], 20)
+        self.assertGreaterEqual(n["Keys held together"], 6)
+        self.assertEqual(n["Presses on layers"], 19)  # every key but the one that holds the layer
+
     def test_hostile_text_is_only_text(self):
         d = desk()
         d["firmware"]["usb"]["productName"] = '"; #error \\ */ ??/ %n é'
@@ -145,6 +152,24 @@ class Bad(unittest.TestCase):
 
     def test_no_debounce(self):
         self.judge(desk(), changed(desk(), debounceMs=1), "fw.buttons", only=True)
+
+    def test_matrix_faults_on_the_board(self):
+        pad = designs.number_pad()
+        self.judge(designs.reversed_diode(pad, "D6"), pad, "fw.matrix")
+        self.judge(pad, self.swapped(pad, "ROW1", "ROW2"), "fw.buttons", "fw.matrix")
+        moved = copy.deepcopy(pad)
+        next(k for k in moved["firmware"]["layers"][0]["bindings"] if k["ref"] == "SW6")["action"] = media("stop")
+        self.judge(pad, moved, "fw.matrix")
+
+    def test_mistakes_in_the_matrix_scan(self):
+        pad = designs.number_pad()
+        for name, change in (
+            ("rows stay low after they were read", ("input.c", "        gpio_set_dir_in_masked(line);\n", "")),
+            ("only five keys in a report", ("usb.c", "return older < 6;", "return older < 5;")),
+            ("a layer key does nothing", ("input.c", "        sample(mw_config.button_count + k, !(seen[key->row] >> mw_config.sense[key->col] & 1u));", "        if (k != 15) sample(mw_config.button_count + k, !(seen[key->row] >> mw_config.sense[key->col] & 1u));")),
+        ):
+            with self.subTest(name):
+                self.judge(pad, pad, "fw.matrix", runtime=broken_runtime(*change))
 
     def test_mistakes_in_the_runtime(self):
         room = designs.silent()

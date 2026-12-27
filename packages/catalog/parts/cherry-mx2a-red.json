@@ -25,7 +25,9 @@
       "functions": []
     }
   ],
-  "electrical": {},
+  "electrical": {
+    "contactResistanceMaxOhm": 200
+  },
   "mechanical": {
     "body": {
       "x": -2.54,
@@ -48,7 +50,15 @@
       "h": 18,
       "purpose": "keycap"
     },
-    "panelZ": 5
+    "panelZ": 5,
+    "plateCutout": {
+      "x": -2.54,
+      "y": 5.08,
+      "w": 14,
+      "h": 14,
+      "plateMm": 1.5,
+      "topZ": 5
+    }
   },
   "kicad": {
     "symbol": "Switch:SW_Push",
@@ -180,6 +190,18 @@
       "evidence": "kicad-symbols",
       "locator": "Switch:SW_Push",
       "status": "verified"
+    },
+    "electrical.contactResistanceMaxOhm": {
+      "evidence": "mx2a-datasheet",
+      "locator": "Contact resistance 200 Ω",
+      "status": "verified",
+      "note": "The datasheet gives one value and does not call it a maximum"
+    },
+    "mechanical.plateCutout": {
+      "evidence": "mx-catalog",
+      "locator": "Page 62, Keyswitch assembly: cutout 14 ± 0.05 mm square, plate 1.5 ± 0.1 mm; collar underside 5 mm above the board",
+      "status": "verified",
+      "note": "For a separate switch plate. From the older MX catalog. The MX2A datasheet states no plate cutout"
     }
   },
   "notes": [

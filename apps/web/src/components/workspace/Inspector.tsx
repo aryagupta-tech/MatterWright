@@ -1,5 +1,5 @@
 "use client";
-import { minCaseWall, type Design, type Operation } from "@matterwright/ir";
+import { KEYBOARD_LAYOUTS, HOME_PRINT_COLS, minCaseWall, type Design, type Operation } from "@matterwright/ir";
 import useSWR from "swr";
 import { call } from "../../lib/api";
 import { listedPrice, day, mm, plural } from "../../lib/format";
@@ -47,6 +47,8 @@ const find = <K extends Operation["op"]>(draft: Operation[], op: K) => draft.fin
 function Controls() {
   const w = useWorkspace(), d = w.design, m = w.shown.mechanical, off = !w.editable;
   const displays = useSWR(["displays"], () => call((a) => a.parts("")).then((ps) => ps.filter((p) => p.category === "display" && p.status !== "DEPRECATED")), { revalidateOnFocus: false });
+  const grid = d.board.keyGrid;
+  const layoutId = find(w.draft, "set_keyboard_layout")?.layout ?? KEYBOARD_LAYOUTS.find((l) => l.keys.length === grid?.keys.length)?.id;
   const buttons = find(w.draft, "set_button_count")?.value ?? count(d, "switch");
   const knobs = find(w.draft, "set_encoder_count")?.value ?? count(d, "encoder");
   const lights = find(w.draft, "set_led_count")?.value ?? count(d, "led");
@@ -60,7 +62,7 @@ function Controls() {
   const maxRadius = Math.min(20, Math.floor(Math.min(sketchSize(d).w, sketchSize(d).d) / 3));
   const process = find(w.draft, "set_mechanical")?.patch.processId ?? m.process.id;
   // What the controls do is edited on its own screen. A beginner has no tab for it, so the way there comes first.
-  const setup = count(d, "switch") > 0 ? "Choose what the buttons do" : count(d, "encoder") > 0 ? "Choose what the knob does" : nowDisplay ? "Choose what the screen says" : null;
+  const setup = grid ? "Edit keys and layers" : count(d, "switch") > 0 ? "Choose what the buttons do" : count(d, "encoder") > 0 ? "Choose what the knob does" : nowDisplay ? "Choose what the screen says" : null;
   return (
     <div className={s.controls}>
       {setup && <button type="button" className="btn" onClick={() => w.go("keys")}>{setup}</button>}
@@ -76,17 +78,25 @@ function Controls() {
         <Slider label="Corner roundness" value={m.cornerRadiusMm} min={0.5} max={maxRadius} step={0.5} unit="mm" disabled={off} onChange={(cornerRadiusMm) => w.editCase({ cornerRadiusMm })} />
       </section>
       <section>
-        <Stepper label="Buttons" value={buttons} min={0} max={12} disabled={off} onChange={(value) => w.edit({ op: "set_button_count", value })} />
-        <Stepper label="Knobs" value={knobs} min={0} max={2} disabled={off} onChange={(value) => w.edit({ op: "set_encoder_count", value })} />
-        <Stepper label="Lights" value={lights} min={0} max={6} disabled={off} onChange={(value) => w.edit({ op: "set_led_count", value })} />
+        {grid ? <label className={s.line}><span>Keys</span>
+          <select aria-label="Keyboard layout" className="input" value={layoutId} disabled={off} onChange={(e) => {
+            const l = KEYBOARD_LAYOUTS.find((layout) => layout.id === e.target.value);
+            if (l) w.edit({ op: "set_keyboard_layout", layout: l.id });
+          }}>
+            {KEYBOARD_LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.keys.length} · {l.rows} × {l.cols}{l.cols > HOME_PRINT_COLS ? " · nylon" : ""}</option>)}
+          </select>
+        </label> : <Stepper label="Buttons" value={buttons} min={0} max={12} disabled={off} onChange={(value) => w.edit({ op: "set_button_count", value })} />}
+        <Stepper label="Knobs" value={knobs} min={0} max={grid && layoutId === "numpad" ? 1 : 2} disabled={off} onChange={(value) => w.edit({ op: "set_encoder_count", value })} />
+        {!grid && <Stepper label="Lights" value={lights} min={0} max={6} disabled={off} onChange={(value) => w.edit({ op: "set_led_count", value })} />}
       </section>
+      {grid && find(w.draft, "set_keyboard_layout") && <p className="hint">Changing layouts resets key assignments. For 48 or 60 keys, choose a nylon process in More settings.</p>}
       <details className="fold" open={w.mode === "engineer"}>
         <summary>More settings</summary>
         <div className={s.more}>
-        <label className={s.line}><span>Screen</span>
+        {!grid && <><label className={s.line}><span>Screen</span>
           <select className="input" value={display ?? ""} disabled={off} onChange={(e) => w.edit({ op: "set_display", partId: e.target.value || null })}><option value="">No screen</option>{options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </label>
-        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label>
+        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label></>}
         <div className={s.line}><span>Layout</span><Segmented label="Layout" value={layout} disabled={off} onChange={(style) => w.edit({ op: "set_layout", style })} options={[{ value: "wide", label: "Wide" }, { value: "compact", label: "Compact" }]} /></div>
         <Slider label="Wall thickness" value={Math.max(m.wallMm, thinnest)} min={thinnest} max={5} step={0.1} unit="mm" disabled={off} onChange={(wallMm) => w.editCase({ wallMm })} />
         <Slider label="Tilt toward you" value={m.tiltDeg} min={0} max={15} step={0.5} format={(v) => `${v}°`} disabled={off} onChange={(tiltDeg) => w.editCase({ tiltDeg })} />

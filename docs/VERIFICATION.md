@@ -26,6 +26,17 @@ The gate is a pure function ([`packages/verify/src/gate.ts`](../packages/verify/
 | Firmware | Boots, right pins, button presses, knob, display pixels, sensor readings, lights | The compiled binary on an emulated RP2040 with a USB host | Real timing, power, or silicon faults |
 | Consistency | Schematic, placement, firmware settings and enclosure all agree with the IR | Our checker | |
 
+A keyboard has six more mandatory checks. Other devices do not list them.
+
+| Check | What it does | Tool | Cannot tell you |
+| --- | --- | --- | --- |
+| `elec.matrix` | Follows the nets: each key between one row and one column through its own diode, all diodes the way the firmware scans, no two keys at one crossing | Our checker | |
+| `sim.matrix_scan` | Worst voltage of a released and of a pressed key at the moment it is read, with data sheet limits at their bad end | ngspice | The real capacitance of the tracks, which is estimated |
+| `fw.matrix` | Holds every corner combination that would make a fourth key appear, six keys with all modifiers, and every key on every layer. Runs again with the diodes removed and reversed, and must see the fault | The compiled binary, with switches and diodes modelled from the nets | How long real lines take to settle |
+| `mech.key_plate` | Every switch passes its cutout and rests on a plate of the right thickness; the plate is printable and touches nothing else | OpenCascade and trimesh, on the exported files | How firmly the clips hold in printed plastic |
+| `mech.key_support` | Every key within 15 mm of a point where plate, board and base stand on each other, and the bend under a hard keystroke | Exported meshes and a beam formula | Feel and sound |
+| `x.key_spacing` | Keys sit 19.05 mm apart in the exported placement file | Our checker | |
+
 Compiling is recorded, but it is not counted as working. A 3D model is not counted as fitting.
 
 ## Physical tests

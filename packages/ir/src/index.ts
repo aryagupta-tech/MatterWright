@@ -9,3 +9,4 @@ export * from "./api.ts";
 export * from "./shape.ts";
 export * from "./panel.ts";
 export * from "./money.ts";
+export * from "./keyboards.ts";

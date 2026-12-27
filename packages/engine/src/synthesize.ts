@@ -1,5 +1,6 @@
-import { panelBoard, panelProblem, Design, IR_VERSION, type Action, type Block, type Component, type Mechanical, type Net, type Part } from "@matterwright/ir";
+import { planCase, panelBoard, panelProblem, Design, IR_VERSION, type Action, type Block, type Component, type Mechanical, type Net, type Part } from "@matterwright/ir";
 import { costModel } from "./cost.ts";
+import { KEYS, extractKeyboard, layoutKeyboard } from "./keyboard.ts";
 import { layout, type LayoutItem } from "./layout.ts";
 import { allocatePins } from "./pins.ts";
 import { DEFAULT_COLOR, GENERIC_2L, PROCESSES } from "./profiles.ts";
@@ -15,7 +16,7 @@ export interface DesignInputs {
   choices: Choices;
   candidateId: string;
   panel?: Design["board"]["panel"];
-  mechanical: Omit<Mechanical, "process" | "fastener"> & { processId: Mechanical["process"]["id"] };
+  mechanical: Omit<Mechanical, "process" | "fastener" | "keyPlate"> & { processId: Mechanical["process"]["id"] };
   encoderBindings: { label: string; cw: Action; ccw: Action; press: Action }[];
   ledModes: ("on" | "breathe" | "keypress" | "toggle")[];
   displayTitle: string;
@@ -82,8 +83,36 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
   const signals: { role: string; near: string }[] = [];
   const accessories: Design["accessories"] = [];
 
-  // Buttons: one GPIO each, internal pull-up, switch to ground.
-  if (spec.buttons.length) {
+  const keyboard = spec.keyboard, diodes: LayoutItem[] = [];
+  if (!keyboard && spec.buttons.length > 12) throw new Infeasible([`${spec.buttons.length} buttons need a key matrix, and only the keyboard layouts have one. Without it the limit is 12`]);
+  if (keyboard) {
+    // Keyboard: rows and columns share the pins, a diode per key keeps combinations apart.
+    const { rows, cols } = keyboard, n = rows * cols;
+    if (spec.buttons.length !== n) throw new Infeasible([`A keyboard of ${rows} rows and ${cols} columns needs ${n} keys, not ${spec.buttons.length}`]);
+    if (n > KEYS.maxKeys) throw new Infeasible([`Keyboards are supported up to ${KEYS.maxKeys} keys`]);
+    if (spec.display || spec.leds || spec.envSensor) throw new Infeasible(["A keyboard cannot have a display, lights or a climate sensor yet"]);
+    const part = get(choices.switchPart, "keys"), diode = byTag("diode", "key-matrix");
+    if (!part.mechanical?.plateCutout) throw new Infeasible([`${part.name} does not clip into a plate, which a keyboard needs`]);
+    const [a, z] = contactPins(part), cathode = pinNamed(diode, has("K")), anode = pinNamed(diode, has("A"));
+    spec.buttons.forEach((b, i) => {
+      const ref = `SW${i + 1}`, d = `D${i + 1}`, row = `ROW${Math.floor(i / cols) + 1}`, col = `COL${(i % cols) + 1}`;
+      components.push({ ref, partId: part.id, block: "buttons", value: part.mpn, label: b.label }, { ref: d, partId: diode.id, block: "matrix", value: diode.value ?? diode.mpn });
+      for (const p of a) join(col, "signal", ref, p);
+      for (const p of z) join(`${ref}_D`, "signal", ref, p);
+      join(`${ref}_D`, "signal", d, anode);
+      join(row, "signal", d, cathode);
+      items.buttons.push({ ref, part });
+      diodes.push({ ref: d, part: diode });
+    });
+    for (let c = 0; c < cols; c++) signals.push({ role: `COL${c + 1}`, near: `SW${c + 1}` });
+    for (let r = 0; r < rows; r++) signals.push({ role: `ROW${r + 1}`, near: `D${r * cols + 1}` });
+    blocks.push(
+      { id: "buttons", kind: "button", module: "mw/key-matrix@1", label: "Keys", refs: items.buttons.map((k) => k.ref), satisfies: satisfied("button_count") },
+      { id: "matrix", kind: "key-matrix", module: "mw/key-matrix@1", label: "Key matrix", refs: diodes.map((d) => d.ref), satisfies: [] },
+    );
+    accessories.push({ partId: byTag("keycap", "mx-1u").id, quantity: n });
+  } else if (spec.buttons.length) {
+    // Buttons: one GPIO each, internal pull-up, switch to ground.
     const part = get(choices.switchPart, "buttons");
     const refs = spec.buttons.map((_, i) => `SW${i + 1}`);
     spec.buttons.forEach((b, i) => {
@@ -174,8 +203,11 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     blocks.push({ id: "lights", kind: "led", module: "mw/led-gpio@1", label: "Lights", refs, satisfies: satisfied("led_count") });
   }
 
-  const arranged = layout({ mcu: { ref: "U1", part: mcu }, ...items, style: choices.layout });
-  const automatic: Design["board"] = { widthMm: arranged.widthMm, heightMm: arranged.heightMm, thicknessMm: 1.6, cornerRadiusMm: 3, layers: 2, ruleProfile: GENERIC_2L, mountingHoles: arranged.holes, placements: arranged.placements, layoutStyle: choices.layout };
+  if (keyboard && (inp.panel || inp.mechanical.decal)) throw new Infeasible(["Keyboards use a fixed switch plate. Free placement and lid prints are unavailable."]);
+  const keyed = keyboard ? layoutKeyboard({ minWallMm: PROCESSES[inp.mechanical.processId].minWallMm, mcu: { ref: "U1", part: mcu }, keys: items.buttons, diodes, encoders: items.encoders, rows: keyboard.rows, cols: keyboard.cols, style: choices.layout }) : null;
+  if (keyed && "problem" in keyed) throw new Infeasible([keyed.problem]);
+  const arranged = keyed ?? layout({ mcu: { ref: "U1", part: mcu }, ...items, style: choices.layout });
+  const automatic: Design["board"] = { widthMm: arranged.widthMm, heightMm: arranged.heightMm, thicknessMm: 1.6, cornerRadiusMm: 3, layers: 2, ruleProfile: GENERIC_2L, mountingHoles: arranged.holes, placements: arranged.placements, layoutStyle: choices.layout, ...(keyed ? { keyGrid: keyed.keyGrid } : {}) };
   const board = inp.panel ? panelBoard(automatic, inp.panel) : automatic;
   if (inp.panel || inp.mechanical.decal) {
     const byRef = new Map(components.map((c) => [c.ref, catalog.get(c.partId)!]));
@@ -202,9 +234,10 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     ...mech,
     process: PROCESSES[processId],
     fastener: { partId: screw.id, screwDiameterMm: num("threadDiameterMm", 2.5), pilotDiameterMm: num("pilotDiameterMm", 2.05), headDiameterMm: num("headDiameterMm", 5), headHeightMm: num("headHeightMm", 2), lengthMm: num("lengthMm", 8) },
+    ...(keyed ? { keyPlate: keyed.keyPlate } : {}),
   };
 
-  const anyInput = spec.buttons.some((b) => b.action.type === "key" || b.action.type === "media") || spec.encoders > 0;
+  const anyInput = spec.buttons.some((b) => b.action.type === "key" || b.action.type === "media" || b.action.type === "modifier") || spec.encoders > 0;
   const firmware: Design["firmware"] = {
     platform: "rp2040",
     sdkBoard: mcu.firmware?.board === "seeed_xiao_rp2040" ? "seeed_xiao_rp2040" : "pico",
@@ -219,15 +252,25 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     sensors: sensor ? [{ ref: "U2", driver: "sht4x", address: sensor.electrical.i2cAddresses?.[0] ?? 0x44, periodMs: 2000 }] : [],
     leds: Array.from({ length: spec.leds }, (_, i) => ({ ref: `LED${i + 1}`, mode: inp.ledModes[i] ?? (spec.buttons.length ? "keypress" : "breathe") })),
     debounceMs: 8,
+    ...(keyboard ? {
+      matrix: {
+        diodes: "col2row" as const, settleUs: KEYS.settleUs,
+        rows: Array.from({ length: keyboard.rows }, (_, i) => `ROW${i + 1}`), cols: Array.from({ length: keyboard.cols }, (_, i) => `COL${i + 1}`),
+        keys: spec.buttons.map((_, i) => ({ ref: `SW${i + 1}`, row: Math.floor(i / keyboard.cols), col: i % keyboard.cols, diode: `D${i + 1}` })),
+      },
+      layers: keyboard.layers.map((l) => ({ name: l.name, bindings: l.keys.map((k) => ({ ref: `SW${k.key + 1}`, action: k.action })) })),
+    } : {}),
   };
 
   // Buttons and GPIO-driven lights take no supply current from the rail, so it may have no consumers. A net needs two ends.
   const railUsed = nets.get("+3V3")!.pins.length > 1;
   if (!railUsed) nets.delete("+3V3");
+  // A key matrix needs no ground, so a module with a single ground pin has nothing to connect it to.
+  if (nets.get("GND")!.pins.length === 1) nets.delete("GND");
   const sortedNets = [...nets.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
   const cost = costModel({ components, accessories, parts, board, mechanical }, spec.quantity);
   if (problems.length) throw new Infeasible(problems);
-  return Design.parse({
+  const design = Design.parse({
     irVersion: IR_VERSION,
     product: { name: spec.title, summary: spec.summary, deviceClass: spec.deviceClass },
     intent: inp.intent,
@@ -245,7 +288,15 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     manufacturing: { quantity: spec.quantity, costModel: cost.model },
     accessories,
   });
+  if (keyed) {
+    const e = planCase(design), room = mechanical.process.maxPartMm, long = Math.max(e.widthMm, e.depthMm), short = Math.min(e.widthMm, e.depthMm);
+    if (long > Math.max(room[0], room[1]) || short > Math.min(room[0], room[1])) throw new Infeasible([tooWide(long, room, mechanical.process.id)]);
+  }
+  return design;
 }
+
+const tooWide = (mm: number, room: readonly number[], process: string): string =>
+  `The case would be ${Math.ceil(mm)} mm wide and has to be printed in one piece, but ${process.startsWith("fdm") ? "a common home printer" : "this print process"} takes ${Math.max(room[0]!, room[1]!)} mm. Choose fewer columns${process.startsWith("fdm") ? ", or nylon from a printing service" : ""}`;
 
 /** Two contacts of a switch. Pins sharing a number appear once; pins sharing a name are one contact. */
 function contactPins(part: Part): [string[], string[]] {
@@ -271,12 +322,14 @@ export function extract(d: Design): DesignInputs {
   const first = (block: string) => d.components.find((c) => c.block === block);
   const action = (ref: string, event: "press" | "cw" | "ccw"): Action => d.firmware.bindings.find((b) => b.ref === ref && b.event === event)?.action ?? { type: "none" };
   const encs = d.components.filter((c) => c.block === "encoders");
-  const { process, fastener: _f, ...mech } = d.mechanical;
+  const { process, fastener: _f, keyPlate: _k, ...mech } = d.mechanical;
+  const keyboard = extractKeyboard(d);
   return {
     spec: {
       title: d.product.name, summary: d.product.summary, deviceClass: d.product.deviceClass,
       buttons: d.components.filter((c) => c.block === "buttons").map((c) => ({ label: c.label ?? c.ref, action: action(c.ref, "press") })),
       encoders: encs.length, display: !!d.firmware.display, leds: d.firmware.leds.length, envSensor: d.firmware.sensors.length > 0, quantity: d.manufacturing.quantity,
+      ...(keyboard ? { keyboard } : {}),
     },
     requirements: d.requirements,
     intent: d.intent,

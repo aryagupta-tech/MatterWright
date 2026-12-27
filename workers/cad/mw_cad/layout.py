@@ -352,7 +352,7 @@ def _plane(items: list[Item], ports: list[Port], m: dict[str, Any], notes: list[
     mode = None
     if keys:
         flat = max((k.panel_z for k in keys if k.panel_z is not None), default=5.0)
-        if max(low.z, want, flat) <= cover_max + 1e-9:
+        if max(low.z, want, flat) <= cover_max + 1e-9 and not m.get("keyPlate"):     # a keyboard has its own plate under the face
             return _snap(max(low.z, want, flat)), "cover", bounds
         mode = "well"       # caps sit in an opening; hide the switch housing when nothing else decides
         want = max(want, min(k.body_z for k in keys))
@@ -545,7 +545,7 @@ def plan(design: dict[str, Any]) -> Plan:
     plane, mode, bounds = _plane(items, ports, m, notes, assumptions)
     under = _snap(plane - w)
     if mode == "well":
-        notes.append("Keycaps sit in a shared opening because another part or the cable plug needs a higher top face")
+        notes.append("Keycaps sit in one opening. The switches clip into a separate plate below it" if m.get("keyPlate") else "Keycaps sit in a shared opening because another part or the cable plug needs a higher top face")
     caps: dict[str, dict[str, float]] = {}
     cuts = _cuts(items, plane, under, mode, m, notes, caps)
     if any(i.role == "keyswitch" and "w" not in i.accessory for i in items):

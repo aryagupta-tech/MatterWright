@@ -1,6 +1,7 @@
 import type { Action, CheckOutcome, Design } from "@matterwright/ir";
-import { type Device, type HidEvent, type LogEvent, crc8, createDevice } from "../../../packages/emulator/src/index.ts";
+import { type Device, type HidEvent, type LogEvent, type MatrixKey, crc8, createDevice } from "../../../packages/emulator/src/index.ts";
 import { describe, expectedUsages } from "./expect.ts";
+import { checkMatrix } from "./matrix.ts";
 import { findText, toPng } from "./screen.ts";
 import { type Wire, type Wiring, readWiring } from "./wiring.ts";
 
@@ -12,6 +13,7 @@ const TITLES = {
   "fw.boot": "Firmware starts and keeps running",
   "fw.pin_map": "Pins match the schematic",
   "fw.buttons": "Buttons send what they are bound to",
+  "fw.matrix": "Many keys at once, layers and diodes",
   "fw.encoder": "Knob sends one report per detent",
   "fw.display": "Display shows the right text",
   "fw.sensor": "Climate readings are right",
@@ -39,6 +41,9 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   const screens = new Map<string, Uint8Array>();
   const byKind = (...kinds: Wire["kind"][]) => wiring.wires.filter((w) => kinds.includes(w.kind));
   const switches = byKind("button", "encoder_switch");
+  /** Everything that can be pressed: switches with a pin of their own, and keys on the matrix. */
+  const pressable: { ref: string }[] = [...switches, ...wiring.keys];
+  const hasMatrix = wiring.keys.length > 0 || !!fw.matrix;
   const knobs = [...new Set(byKind("encoder_a", "encoder_b").map((w) => w.ref))];
   const lights = byKind("led");
   const bound = (ref: string, event: "press" | "cw" | "ccw"): Action | undefined => fw.bindings.find((b) => b.ref === ref && b.event === event)?.action;
@@ -53,11 +58,11 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   }
 
   /** A device wired the way the nets say, not the way the firmware section says. */
-  const powerOn = () => {
+  const powerOn = (matrix: MatrixKey[] = wiring.keys) => {
     const logs: LogEvent[] = [], hid: HidEvent[] = [], states: string[] = [];
     let serial = "";
     const pins = [...new Map(wiring.wires.map((w) => [w.role, { role: w.role, gpio: w.gpio, net: w.net }])).values()];
-    const device = createDevice({ uf2, firmware: { ...fw, pins, i2c: fw.i2c ?? { instance: 0, hz: 100000 } }, edgesPerDetent: edges });
+    const device = createDevice({ uf2, firmware: { ...fw, pins, i2c: fw.i2c ?? { instance: 0, hz: 100000 } }, edgesPerDetent: edges, matrix });
     device.on("log", (e) => { logs.push(e); });
     device.on("hid", (e) => { hid.push(e); });
     device.on("state", (e) => { states.push(`${e.state}: ${e.reason}`); });
@@ -83,7 +88,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   try {
     main = powerOn();
   } catch (e) {
-    return unreadable(e instanceof Error ? e.message : String(e));
+    return unreadable(e instanceof Error ? e.message : String(e), hasMatrix);
   }
   const { device } = main;
   device.setSensorFrame(frame);
@@ -104,7 +109,11 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     progress(20, "comparing pins with the nets");
     outcomes.set("fw.pin_map", pinMap());
     progress(30, "pressing every button");
-    if (switches.length) outcomes.set("fw.buttons", buttons());
+    if (pressable.length) outcomes.set("fw.buttons", buttons());
+    if (hasMatrix) {
+      progress(38, "pressing many keys at once");
+      outcomes.set("fw.matrix", matrix());
+    }
     progress(45, "turning the knobs");
     if (knobs.length) outcomes.set("fw.encoder", encoders());
     progress(55, "watching the lights");
@@ -130,7 +139,10 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   // === fw.pin_map ========================================================
   function pinMap(): Outcome {
     const findings: Finding[] = wiring.problems.map((p) => ({ ...p, severity: "error" as const }));
-    const states = device.pins(), wired = new Map(wiring.wires.map((w) => [w.gpio, w]));
+    const wired = new Map(wiring.wires.map((w) => [w.gpio, w]));
+    // A scan pulls one matrix line low for a few microseconds. Look between two scans.
+    let states = device.pins();
+    for (let i = 0; i < 100 && states.some((s) => s.output && wired.get(s.gpio)?.kind === "matrix"); i++) { device.step(0.02); states = device.pins(); }
     for (const w of wiring.wires) {
       const s = states[w.gpio]!, at = `GPIO ${w.gpio} (${w.role})`;
       const fail = (message: string) => findings.push({ message, severity: "error", refs: [w.ref] });
@@ -150,7 +162,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     let reacted = 0;
     for (const s of states) {
       const w = wired.get(s.gpio);
-      if (w && (w.kind === "led" || w.kind === "i2c_sda" || w.kind === "i2c_scl" || w.kind === "encoder_a" || w.kind === "encoder_b")) continue;
+      if (w && (w.kind === "led" || w.kind === "i2c_sda" || w.kind === "i2c_scl" || w.kind === "encoder_a" || w.kind === "encoder_b" || w.kind === "matrix")) continue; // matrix lines carry many keys, see fw.buttons and fw.matrix
       const from = main.logs.length;
       device.setPin(s.gpio, 0);
       device.step(fw.debounceMs + 25);
@@ -166,7 +178,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     const bad = findings.length > 0;
     return {
       checkId: "fw.pin_map", title: TITLES["fw.pin_map"], result: bad ? "FAIL" : "PASS", findings,
-      explanation: bad ? "The pins the running firmware uses do not match the nets of the design." : `All ${plural(wiring.wires.length, "connected pin")} are configured for what the nets connect to them, ${plural(reacted, "switch", "switches")} answered on the right pin, and no unconnected pin is used.`,
+      explanation: bad ? "The pins the running firmware uses do not match the nets of the design." : `All ${plural(wiring.wires.length, "connected pin")} are configured for what the nets connect to them, ${reacted || !hasMatrix ? `${plural(reacted, "switch", "switches")} answered on the right pin, ` : ""}and no unconnected pin is used.`,
       measurements: [{ name: "Pins connected", value: wiring.wires.length, unit: "count" }, { name: "Pins that disagree", value: findings.length, unit: "count", op: "==", threshold: 0 }],
     };
   }
@@ -176,7 +188,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     const findings: Finding[] = [];
     const bounce = Math.min(5, fw.debounceMs), settle = fw.debounceMs + bounce + 30;
     let presses = 0;
-    const check = (w: Wire, how: string, act: () => void, times: number) => {
+    const check = (w: { ref: string }, how: string, act: () => void, times: number) => {
       const action = bound(w.ref, "press"), want = expectedUsages(action);
       const h = main.hid.length, l = main.logs.length;
       act();
@@ -188,28 +200,48 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
       }
       presses += times;
     };
-    for (const w of switches) {
+    for (const w of pressable) {
       check(w, "a clean press", () => { device.press(w.ref); device.step(settle); device.release(w.ref); device.step(settle); }, 1);
       check(w, "a press with contact bounce", () => { device.press(w.ref, { bounceMs: bounce }); device.step(settle); device.release(w.ref, { bounceMs: bounce }); device.step(settle); }, 1);
       check(w, "a held press", () => { device.press(w.ref); device.step(600); device.release(w.ref); device.step(settle); }, 1);
       if (fw.debounceMs >= 3) check(w, "a pulse shorter than the debounce time", () => { device.press(w.ref); device.step(fw.debounceMs - 2); device.release(w.ref); device.step(settle); }, 0);
+      const action = bound(w.ref, "press");
+      if (action?.type === "layer" && action.mode === "toggle") { device.press(w.ref); device.step(settle); device.release(w.ref); device.step(settle); } // an odd number of presses left the layer on
     }
     // Two keys at once: both must reach the computer, and both must be released.
-    const keys = switches.filter((w) => bound(w.ref, "press")?.type === "key").slice(0, 2);
+    const keys = pressable.filter((w) => bound(w.ref, "press")?.type === "key").slice(0, 2);
     if (keys.length === 2 && fw.usb.hid) {
-      const [a, b] = keys as [Wire, Wire], h = main.hid.length;
+      const [a, b] = keys as [{ ref: string }, { ref: string }], h = main.hid.length;
       device.press(a.ref); device.step(settle); device.press(b.ref); device.step(settle);
       const both = main.hid.at(-1), want = [...new Set([...expectedUsages(bound(a.ref, "press"))!, ...expectedUsages(bound(b.ref, "press"))!])].sort();
       device.release(a.ref); device.step(settle); device.release(b.ref); device.step(settle);
       if (!both || !same(usagesOf(both), want) || main.hid.length - h !== 4 || main.hid.at(-1)!.keys.length) findings.push({ message: `Holding ${a.ref} and ${b.ref} together did not reach the computer as both keys`, severity: "error", refs: [a.ref, b.ref] });
     }
-    const unbound = switches.filter((w) => !bound(w.ref, "press")).map((w) => w.ref);
+    const unbound = pressable.filter((w) => !bound(w.ref, "press")).map((w) => w.ref);
     for (const ref of unbound) findings.push({ message: `${ref} has no action bound to it`, severity: "info", refs: [ref] });
     const bad = findings.some((f) => f.severity === "error");
     return {
       checkId: "fw.buttons", title: TITLES["fw.buttons"], result: bad ? "FAIL" : "PASS", findings, limitations: fw.usb.hid ? [USB_LIMIT] : [],
-      explanation: bad ? "At least one button did not do exactly what it is bound to." : `${presses} presses on ${plural(switches.length, "switch", "switches")} each gave exactly one press and one release with the bound action, also with ${bounce} ms of contact bounce. Pulses shorter than the debounce time were ignored.`,
+      explanation: bad ? "At least one button did not do exactly what it is bound to." : `${presses} presses on ${plural(pressable.length, "switch", "switches")} each gave exactly one press and one release with the bound action, also with ${bounce} ms of contact bounce. Pulses shorter than the debounce time were ignored.`,
       measurements: [{ name: "Presses tried", value: presses, unit: "count" }, { name: "Bounce applied", value: bounce, unit: "ms" }],
+    };
+  }
+
+  // === fw.matrix =========================================================
+  function matrix(): Outcome {
+    const r = checkMatrix(design, wiring.keys, main, powerOn);
+    if (!wiring.keys.length) r.errors.push({ message: "The firmware scans a key matrix, but the nets have none", refs: [wiring.controller] });
+    const layers = fw.layers?.length ?? 0, bad = r.errors.length > 0;
+    return {
+      checkId: "fw.matrix", title: TITLES["fw.matrix"], result: bad ? "FAIL" : "PASS",
+      findings: r.errors.slice(0, 40).map((e) => ({ ...e, severity: "error" as const })),
+      explanation: bad ? "Holding several keys, or using a layer, did not give exactly the keys that were pressed."
+        : `${plural(r.combinations, "combination")} of three keys that would make a fourth key appear without diodes were read as exactly three keys. ${r.rollover ? `${r.rollover} keys${wiring.keys.some((k) => bound(k.ref, "press")?.type === "modifier") ? " and every modifier" : ""} held together all reached the computer.` : ""}${layers ? ` Every key sent the right thing on ${plural(layers, "further layer")}.` : ""} With the diodes taken out of the model the extra key did appear, and with the diodes reversed no key answered, so the test can tell the difference.`,
+      measurements: [
+        { name: "Corner combinations held", value: r.combinations, unit: "count" }, { name: "Keys held together", value: r.rollover, unit: "count", op: ">=", threshold: Math.min(6, r.groups ? 6 : 0) },
+        { name: "Presses on layers", value: r.layerPresses, unit: "count" },
+      ],
+      limitations: ["The matrix is modelled as ideal switches, diodes and pull-ups that settle at once. How long real lines take to settle is calculated by the electrical simulation, not here.", ...(fw.usb.hid ? [USB_LIMIT] : [])],
     };
   }
 
@@ -456,7 +488,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
         if (!parsed.applications.includes("1:6")) fail("The report descriptor has no keyboard collection");
         if (!parsed.applications.includes("12:1")) fail("The report descriptor has no consumer control collection");
         const covers = (page: number, usage: number) => parsed.inputs.some((f) => f.page === page && !f.constant && (f.usages.includes(usage) || (f.usageMin <= usage && usage <= f.usageMax)));
-        for (const b of fw.bindings) for (const key of expectedUsages(b.action) ?? []) {
+        for (const b of [...fw.bindings, ...(fw.layers ?? []).flatMap((l) => l.bindings)]) for (const key of expectedUsages(b.action) ?? []) {
           const [page, usage] = key.split(":").map(Number) as [number, number];
           if (!covers(page, usage)) fail(`The report descriptor has no room for ${describe(b.action)}`);
         }
@@ -476,7 +508,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     "fw.buttons": "The design has no buttons.", "fw.encoder": "The design has no knob.", "fw.display": "The design has no display.",
     "fw.sensor": "The design has no climate sensor.", "fw.leds": "The design has no lights.",
   };
-  const checks = (Object.keys(TITLES) as CheckId[]).map((id): CheckOutcome => {
+  const checks = (Object.keys(TITLES) as CheckId[]).filter((id) => id !== "fw.matrix" || hasMatrix).map((id): CheckOutcome => {
     const o = outcomes.get(id) ?? { checkId: id, title: TITLES[id], result: "NOT_RUN" as const, explanation: alive ? absent[id]! : "The firmware did not start, so this was not tested." };
     const ran = o.result !== "NOT_RUN";
     return { method: "firmware-emulation", assumptions: [], findings: [], ...o, measurements: o.measurements ?? [], limitations: ran ? [...LIMITS, ...(o.limitations ?? [])] : [], evidenceFiles: ran ? [TRACE, ...(o.evidenceFiles ?? [])] : [] };
@@ -498,8 +530,8 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
 }
 
 /** The file is not firmware at all, so nothing can be tried. */
-function unreadable(reason: string): Report {
-  const checks = (Object.keys(TITLES) as CheckId[]).map((id): CheckOutcome => {
+function unreadable(reason: string, matrix: boolean): Report {
+  const checks = (Object.keys(TITLES) as CheckId[]).filter((id) => id !== "fw.matrix" || matrix).map((id): CheckOutcome => {
     const boot = id === "fw.boot";
     return {
       checkId: id, title: TITLES[id], method: "firmware-emulation", result: boot ? "FAIL" : "NOT_RUN",

@@ -2,6 +2,7 @@ import { releaseBlockers } from "@matterwright/catalog";
 import type { CandidateView, Design, Part } from "@matterwright/ir";
 import { purchase } from "./cost.ts";
 import { faceOf } from "./face.ts";
+import { canLieDown } from "./keyboard.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { gpioCount } from "./pins.ts";
 import type { Choices, DeviceSpec } from "./spec.ts";
@@ -16,7 +17,7 @@ export function inputsFor(spec: DeviceSpec, intent: Design["intent"], choices: C
   const { requirements, weights: _w, limits: _l, look, ...rest } = spec;
   return {
     spec: rest, requirements, intent, choices, candidateId,
-    mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}) },
+    mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}), ...(look.process ? { processId: look.process } : {}) },
     encoderBindings: Array.from({ length: spec.encoders }, () => DEFAULT_ENCODER),
     ledModes: [],
     displayTitle: shortTitle(spec.title),
@@ -34,6 +35,8 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
   for (const mcu of options(catalog, "mcu-module", true)) for (const switchPart of options(catalog, "switch", spec.buttons.length > 0))
     for (const encoderPart of options(catalog, "encoder", spec.encoders > 0)) for (const displayPart of options(catalog, "display", spec.display))
       for (const sensorPart of options(catalog, "sensor", spec.envSensor)) for (const ledPart of ledOptions) for (const layout of ["compact", "wide"] as const) {
+        // A keyboard needs switches that clip into a plate. A short controller board has only one place to go.
+        if (spec.keyboard && (!catalog.get(switchPart!)?.mechanical?.plateCutout || (layout === "wide" && !canLieDown(catalog.get(mcu!)!)))) continue;
         const choices: Choices = { mcu: mcu!, switchPart, encoderPart, displayPart, sensorPart, ledPart, layout };
         const used = [mcu, switchPart, encoderPart, displayPart, sensorPart, ledPart].filter((x): x is string => !!x).map((id) => catalog.get(id)!);
         const problems = used.flatMap((p) => { const b = releaseBlockers(p); return b.length ? [`${p.name} is not verified in the catalog yet: ${b[0]}`] : []; });
@@ -72,6 +75,7 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
   add(minBy(pool, (c) => m.get(find(built, c))!.unitCostUsd), "Lowest estimated cost", "Budget");
   add(minBy(pool, (c) => m.get(find(built, c))!.widthMm * m.get(find(built, c))!.depthMm), "Smallest footprint on the desk", "Compact");
   if (spec.buttons.length) add(pool.find((c) => c.choices.switchPart?.startsWith("cherry-mx")), "Full-travel mechanical keys", "Tactile");
+  if (spec.keyboard) add(pool.find((c) => c.choices.layout === "wide"), "Cable leaves at the rear", "Rear cable");
   add(pool.find((c) => gpioCount(catalog.get(c.choices.mcu)!) > 20), "Most room to add controls later", "Expandable");
   const chosen = picks.slice(0, 4);
   if (ok.length && chosen.length < 4 && near[0]) add(near[0], "Does not meet your limits", "Ruled out");
@@ -129,6 +133,7 @@ function tradeoffs(c: { choices: Choices; design: Design; scores: CandidateView[
   if (c.choices.switchPart?.startsWith("cherry-mx")) good.push("Standard keyboard switches with replaceable keycaps");
   else if (spec.buttons.length) { good.push("Low, simple push buttons"); bad.push("Shorter key travel, no standard keycaps"); }
   if (spare <= 1) bad.push(`Only ${spare} spare controller pin${spare === 1 ? "" : "s"}, so little room to add controls`); else if (spare > 10) good.push(`${spare} spare controller pins for later additions`);
+  if (spec.keyboard && canLieDown(mcu) && c.choices.layout === "compact") bad.push("The cable leaves at the left side");
   if (/usb-?c/i.test(mcu.description + mcu.tags.join(" "))) good.push("USB-C connector"); else if (/micro/i.test(mcu.description + mcu.tags.join(" "))) bad.push("Micro-USB connector");
   void all;
   return { good, bad };

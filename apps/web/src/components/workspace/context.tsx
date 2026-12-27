@@ -15,7 +15,7 @@ type Patch = Extract<Operation, { op: "set_mechanical" }>["patch"];
 /** Edits to the same thing replace each other, so a slider leaves one operation behind, not fifty. */
 const slot = (o: Operation) => {
   switch (o.op) {
-    case "set_binding": return `${o.op}:${o.ref}:${o.event}`;
+    case "set_binding": return `${o.op}:${o.ref}:${o.event}${o.layer ? `:${o.layer}` : ""}`;
     case "set_label": case "set_led_mode": return `${o.op}:${o.ref}`;
     case "set_requirement_value": return `${o.op}:${o.requirementId}`;
     case "swap_part": return `${o.op}:${o.fromPartId}`;
