@@ -145,6 +145,29 @@ function blank(text: string, language: string, stage: ProjectView["stage"]): Pro
   const r = { ...blank("Make a smart switch that turns my 230 V water heater on and off", "en-IN", "rejected"), id: "sample-rejected", name: "Water heater switch", updatedAt: ago(1500), stageDetail: "This would switch mains electricity, which can injure someone if any part of it is wrong. MatterWright only makes low voltage devices powered by USB." };
   r.spec = { title: "Water heater switch", summary: "", requirements: [], assumptions: [], conflicts: [], unsupported: [{ message: "Switching 230 V mains power", alternative: "A USB desk display that shows room temperature, next to a certified smart plug that does the switching." }], envelope: { verdict: "unsupported", reasons: ["Mains voltage is never supported."], decidedBy: ["sample"] } };
   projects.set(r.id, r);
+
+  // The other states a design can be in, so each screen can be looked at without engines.
+  const more = (pid: string, name: string, shape: (r: RevisionView) => void) => {
+    const x = { ...blank(SAMPLE_INTENT.english, "en-IN", "ready"), id: pid, name, spec: spec(d), updatedAt: ago(400) };
+    const rev = addRevision(x, sampleDesign(), "First design from your brief", "MatterWright", true, [], ago(410));
+    shape(rev);
+    x.revisions = [summary(rev)];
+    projects.set(x.id, x);
+  };
+  more("sample-ready", "Desk controller, checked", (v) => {
+    v.evidence = v.evidence.filter((e) => e.result === "PASS");
+    v.level = "DESIGN_CHECKED"; v.status = "passed";
+    v.gate = { level: "DESIGN_CHECKED", next: "PROTOTYPE_APPROVED", blockers: [{ code: "approval", message: "A qualified reviewer has not approved this version." }] };
+    const files: [string, NodeKind][] = [["engineering-package.zip", "package"], ["enclosure-top.stl", "cad.enclosure"], ["enclosure-base.stl", "cad.enclosure"], ["button-caps.stl", "cad.enclosure"], ["assembly.step", "cad.enclosure"], ["fabrication.zip", "eda.fab"], ["bom.csv", "eda.fab"], ["firmware.uf2", "fw.build"], ["schematic.pdf", "eda.schematic"]];
+    v.artifacts.push(...files.map(([name, node]) => { const aid = id("art"); texts.set(`mock:${aid}`, "synthetic sample file\n"); return { id: aid, name, kind: name.split(".").at(-1)!, mediaType: "application/octet-stream", node, sha256: fakeHash(name), size: 22, url: `mock:${aid}` } satisfies ArtifactView; }));
+  });
+  more("sample-failed", "Desk controller, too wide", (v) => {
+    v.evidence = v.evidence.map((e) => (e.checkId === "req.R5" ? { ...e, result: "FAIL" as const, explanation: "The case is 118.0 mm wide.", measurements: [{ name: "width_mm", value: 118, unit: "mm", op: "<=" as const, threshold: 110 }], suggestion: "Use fewer keys in one row, or switch to the compact layout." } : e));
+    v.gate = gateFor(v.evidence); v.status = "failed";
+  });
+  const partly = (v: RevisionView, at: NodeView["status"]) => v.nodes.forEach((n, i) => { if (i < 5) return; n.status = i === 5 ? at : at === "running" ? "waiting" : "blocked"; n.durationMs = null; });
+  more("sample-building", "Desk controller, building", (v) => { partly(v, "running"); v.status = "building"; v.evidence = []; v.artifacts = []; v.gate = { level: "DRAFT", next: "DESIGN_CHECKED", blockers: [{ code: "BUILDING", message: "Checks are still running." }] }; });
+  more("sample-stopped", "Desk controller, stopped", (v) => { partly(v, "failed"); v.nodes[5]!.error = { code: "sample", message: "The sample engine ran out of time." } as NodeView["error"]; v.evidence = v.evidence.slice(0, 3); v.status = "incomplete"; });
 }
 
 function proposalFor(p: ProjectView, ops: Operation[], source: ProposalView["source"]): ProposalView {

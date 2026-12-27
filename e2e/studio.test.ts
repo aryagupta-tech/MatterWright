@@ -79,7 +79,8 @@ test("every view opens in both modes", { timeout: 120_000 }, async () => {
     await page.goto(project);
     await page.locator("nav[aria-label='Views of this project']").getByText(mode, { exact: true }).click();
     const tabs = page.locator("nav[aria-label='Views of this project'] li button");
-    assert.equal(await tabs.count(), mode === "Engineer" ? 9 : 8);
+    assert.equal(await tabs.count(), mode === "Engineer" ? 9 : 4);
+    if (mode === "Creator") assert.deepEqual(await tabs.allTextContents(), ["Product", "Try it", "Cost", "Download"]);
     for (const name of await tabs.allTextContents()) {
       await tabs.getByText(name, { exact: true }).click();
       await page.locator(`main section[aria-label="${name}"]`).waitFor();
@@ -87,6 +88,43 @@ test("every view opens in both modes", { timeout: 120_000 }, async () => {
       assert.equal(await page.locator("text=/something went wrong/i").count(), 0, `${mode} ${name}`);
     }
   }
+});
+
+test("a beginner reaches the hidden views by link and by button", { timeout: 60_000 }, async () => {
+  const views = page.locator("nav[aria-label='Views of this project']");
+  await page.goto(project);
+  await views.getByText("Creator", { exact: true }).click();
+  for (const [view, name] of [["keys", "Keys"], ["electronics", "Electronics"], ["checks", "Checks"], ["history", "History"], ["data", "Data"]] as const) {
+    await page.goto(`${project}?view=${view}`);
+    await page.locator(`main section[aria-label="${name}"]`).waitFor();
+    assert.equal(await views.locator("[aria-current=page]").textContent(), name);
+  }
+  await page.goto(project);
+  const ready = page.locator("section[aria-label='Design ready']");
+  await ready.getByRole("button", { name: "See the checks" }).click();
+  await page.locator("main section[aria-label='Checks']").waitFor();
+  await views.getByText("Product", { exact: true }).click();
+  await page.getByRole("button", { name: "Choose what the buttons do" }).click();
+  await page.locator("main section[aria-label='Keys']").waitFor();
+  await views.getByText("Product", { exact: true }).click();
+  await ready.getByRole("button", { name: "Download", exact: true }).click();
+  const all = page.getByRole("link", { name: "Download everything" });
+  await all.waitFor();
+  assert.match(await all.getAttribute("download") ?? "", /\.zip$/);
+});
+
+test("several looks are chosen together and shown before one build", { timeout: 60_000 }, async () => {
+  await page.goto(project);
+  const styles = page.getByRole("radiogroup", { name: "Case style" }).getByRole("radio");
+  await styles.nth(1).click();
+  assert.equal(await styles.nth(1).getAttribute("aria-checked"), "true");
+  await page.getByRole("radio", { name: "Leaf and sand" }).click();
+  await page.getByRole("button", { name: "See the effect of 2 changes" }).click();
+  const proposal = page.locator("section[aria-label='Proposed change']");
+  await proposal.waitFor({ timeout: 30_000 });
+  assert.match(await page.locator("header").first().innerText(), /Version 1/);
+  await proposal.getByRole("button", { name: "Discard" }).click();
+  await page.locator("section[aria-label='Design ready']").waitFor();
 });
 
 test("a change is previewed before anything happens, then applied", { timeout: 240_000 }, async () => {

@@ -1,12 +1,13 @@
 "use client";
-import { INR_PER_USD, day, mm, rupees } from "../../lib/format";
+import { INR_PER_USD, day, plural, rupees } from "../../lib/format";
 import { useWorkspace } from "./context";
 import s from "./CostView.module.css";
 
 const CATEGORY: Record<string, string> = { components: "Parts", pcb: "Circuit board", assembly: "Assembly", enclosure: "Case", finishing: "Finishing", testing: "Testing", nre: "One-time setup", packaging: "Packaging" };
 
 export function CostView() {
-  const { design: d, mode, go, editable, edit, preview } = useWorkspace();
+  const { design: d, mode, go, editable, edit, preview, setMakeTab } = useWorkspace();
+  const engineer = mode === "engineer";
   const model = d.manufacturing.costModel;
   const limit = d.requirements.find((r) => r.metric?.name === "unit_cost_usd" && r.metric.op !== ">=")?.metric?.value;
   const max = Math.max(...model.lines.map((l) => l.unitUsd), 0.01);
@@ -21,34 +22,35 @@ export function CostView() {
     <div className={s.cost}>
       <header>
         <h2>{rupees(model.unitUsd)}</h2>
-        <p>Estimated cost of parts and making for one, when making {d.manufacturing.quantity}. This is not a quote.</p>
+        <p>Estimate for one device, parts and making{d.manufacturing.quantity > 1 ? `, when you make ${d.manufacturing.quantity}` : ""}. This is not a quote.</p>
         <div className={s.scale} role="img" aria-label={limit !== undefined ? `${rupees(model.unitUsd)} of a ${rupees(limit)} limit` : rupees(model.unitUsd)}>
           <div className={s.fill} style={{ width: `${x(model.unitUsd)}%` }}>{groups.map((g) => <i key={g.k} style={{ flexGrow: g.total }} title={`${CATEGORY[g.k]} ${rupees(g.total)}`}><span>{g.total / model.unitUsd > 0.11 ? CATEGORY[g.k] : ""}</span></i>)}</div>
           {limit !== undefined && <div className={s.limit} style={{ left: `${x(limit)}%` }}><span className="dim">Your limit, {rupees(limit)}</span></div>}
         </div>
         {left !== null && <p className={left < 0 ? s.over : "muted"}>{left >= 0 ? `${rupees(left)} under your limit.` : `${rupees(-left)} over your limit.`}</p>}
+        <p className="muted small">Shipping, tax, import duty and your own time are not included.</p>
       </header>
+      <div className="row wrap">
+        {editable && [1, 10, 100].filter((q) => q !== d.manufacturing.quantity).map((q) => <button key={q} type="button" className="btn" onClick={() => { edit({ op: "set_quantity", value: q }); go("product"); void preview([{ op: "set_quantity", value: q }]); }}>What if I make {q}?</button>)}
+        <button type="button" className="btn" onClick={() => { setMakeTab("order"); go("make"); }}>Have it made</button>
+      </div>
+      <details className="fold" open={engineer}><summary>What each thing costs</summary>
       <table className={s.table}>
         <thead><tr><th scope="col">Item</th><th scope="col" className={s.barCell}><span className="sr">Share</span></th><th scope="col" className={s.num}>For one</th></tr></thead>
-        {groups.map((g) => (
+        {groups.map((g) => g.lines.length === 1 && !engineer ? <tbody key={g.k}><tr><td>{g.lines[0]!.label}</td><td className={s.barCell}><i style={{ width: `${(g.total / max) * 100}%` }} /></td><td className={s.num}>{rupees(g.total)}</td></tr></tbody> : (
           <tbody key={g.k}>
             <tr className={s.group}><th scope="rowgroup" colSpan={2}>{CATEGORY[g.k] ?? g.k}</th><td className={s.num}>{rupees(g.total)}</td></tr>
-            {g.lines.map((l) => <tr key={l.id}><td>{l.label}{mode === "engineer" && <span className={s.formula}>{l.formula}</span>}</td><td className={s.barCell}><i style={{ width: `${(l.unitUsd / max) * 100}%` }} /></td><td className={s.num}>{rupees(l.unitUsd)}</td></tr>)}
+            {g.lines.map((l) => <tr key={l.id}><td>{l.label}{engineer && <span className={s.formula}>{l.formula}</span>}</td><td className={s.barCell}><i style={{ width: `${(l.unitUsd / max) * 100}%` }} /></td><td className={s.num}>{rupees(l.unitUsd)}</td></tr>)}
           </tbody>
         ))}
-      </table>
-      <section>
-        <h3>Parts list</h3>
+      </table></details>
+      <details className="fold" open={engineer}><summary>Parts to buy, {plural(need.size, "kind")}</summary>
         <div className="scroll-x"><table className={s.table}>
           <thead><tr><th scope="col">Part</th><th scope="col">Made by</th><th scope="col">Part number</th><th scope="col" className={s.num}>Needed</th><th scope="col">Price seen</th></tr></thead>
           <tbody>{[...need].map(([id, n]) => { const p = d.parts[id]; const q = p?.pricing[0]; return <tr key={id}><td>{p?.name ?? id}</td><td>{p?.manufacturer}</td><td>{p?.mpn}</td><td className={s.num}>{n}</td><td>{q ? <><a href={q.url} target="_blank" rel="noreferrer noopener">{q.supplier}</a>, {day(q.observedAt)}{q.basis === "estimate" ? ", estimate" : ""}</> : <span className="muted">No price recorded</span>}</td></tr>; })}</tbody>
         </table></div>
-      </section>
-      <p className="muted small">{dates.length ? `Shop prices were read between ${day(dates[0]!)} and ${day(dates.at(-1)!)} and can change. ` : ""}Prices listed in dollars or euros are converted at a planning rate of ₹{INR_PER_USD} to the dollar, not a live rate. Shipping, tax, import duty and your own time are not included. The case is {mm(d.mechanical.wallMm)} mm thick; thinner walls use less material.</p>
-      <div className="row wrap">
-        {editable && [1, 10, 100].filter((q) => q !== d.manufacturing.quantity).map((q) => <button key={q} type="button" className="btn" onClick={() => { edit({ op: "set_quantity", value: q }); go("product"); void preview([{ op: "set_quantity", value: q }]); }}>What if I make {q}?</button>)}
-        <button type="button" className="btn btn-quiet" onClick={() => go("make")}>Get a quote</button>
-      </div>
+        <p className="muted small" style={{ marginTop: 12 }}>{dates.length ? `Shop prices were read between ${day(dates[0]!)} and ${day(dates.at(-1)!)} and can change. ` : ""}Prices listed in dollars or euros are converted at a planning rate of ₹{INR_PER_USD} to the dollar, not a live rate.</p>
+      </details>
     </div>
   );
 }

@@ -21,7 +21,7 @@ type Mod = keyof typeof MOD_LABEL;
 export function KeysView() {
   const w = useWorkspace(), d = w.design;
   const controls = useMemo(() => d.components.filter((c) => /^(SW|ENC|DS)\d/.test(c.ref) && d.board.placements.some((p) => p.ref === c.ref)), [d]);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(w.selected);
   const ref = picked && controls.some((c) => c.ref === picked) ? picked : controls[0]?.ref ?? null;
   const label = (r: string) => (w.draft.find((o) => o.op === "set_label" && o.ref === r) as { label: string } | undefined)?.label ?? d.components.find((c) => c.ref === r)?.label ?? r;
   const action = (r: string, e: Event): Action => (w.draft.find((o) => o.op === "set_binding" && o.ref === r && o.event === e) as Extract<Operation, { op: "set_binding" }> | undefined)?.action ?? d.firmware.bindings.find((b) => b.ref === r && b.event === e)?.action ?? { type: "none" };
@@ -33,7 +33,7 @@ export function KeysView() {
     <div className={s.keys}>
       <div className={s.device}>
         <DevicePlan design={d} selected={ref} onSelect={setPicked} caption={(r) => (r.startsWith("DS") ? title || "Screen" : label(r))} />
-        <Firmware />
+        {w.mode === "engineer" && <Firmware />}
       </div>
       <div className={s.editor}>
         <div className={s.fields}>

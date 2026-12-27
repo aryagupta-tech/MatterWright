@@ -28,7 +28,7 @@ export function ProductView() {
   const glb = useAssembly();
   const url = w.shapeEdited || broken ? null : glb;
   const size = caseSize(w.shown, w.shapeEdited ? [] : w.revision.evidence);
-  const building = w.revision.status === "building";
+  const building = w.revision.status === "building", engineer = w.mode === "engineer";
 
   // Parts under the lid cannot be seen from outside, so choosing one opens the case up.
   const inside = useMemo(() => new Set(placedParts(w.design).filter((p) => !p.opening).map((p) => p.component.ref).concat("pcb")), [w.design]);
@@ -37,18 +37,18 @@ export function ProductView() {
   const visible = placedParts(w.design).filter((p) => p.part.category !== "resistor" && p.part.category !== "capacitor");
   return (
     <div className={s.stage}>
-      <ProductScene design={w.shown} glbUrl={url} explode={explode} xray={xray} sizes={sizes} angle={angle[0]} angleKey={angle[1]} selected={w.selected} onSelect={w.select} onLoadError={() => setBroken(true)}
+      <ProductScene design={w.shown} glbUrl={url} explode={explode} xray={engineer ? xray : !!w.selected && inside.has(w.selected)} sizes={sizes} angle={angle[0]} angleKey={angle[1]} selected={w.selected} onSelect={w.select} onLoadError={() => setBroken(true)}
         label={`3D view of ${w.design.product.name}, ${mm(size.w)} by ${mm(size.d)} by ${mm(size.h)} millimetres`} />
 
       {!url && <p className={s.sketch}>{w.shapeEdited ? "Sketch of your change" : building ? "Sketch while the case is being modelled" : broken ? "Sketch. The finished 3D file could not be opened" : "Sketch. This version has no finished 3D file"}</p>}
 
-      <div className={s.angles} role="group" aria-label="Point of view">
+      <div className={`${s.angles} ${engineer ? "" : s.roomy}`} role="group" aria-label="Point of view">
         {(["corner", "top", "front"] as const).map((a) => <button key={a} type="button" onClick={() => setAngle([a, angle[1] + 1])} aria-pressed={angle[0] === a}>{{ corner: "Corner", top: "Top", front: "Front" }[a]}</button>)}
       </div>
 
       <div className={`dock ${s.tools}`}>
         <div className={s.explode}><Slider label="Take apart" value={explode} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={setExplode} /></div>
-        <button type="button" className={s.toggle} aria-pressed={xray} onClick={() => setXray(!xray)}><Icon name="eye" /> See through</button>
+        {engineer && <button type="button" className={s.toggle} aria-pressed={xray} onClick={() => setXray(!xray)}><Icon name="eye" /> See through</button>}
         <button type="button" className={s.toggle} aria-pressed={sizes} onClick={() => setSizes(!sizes)}><Icon name="dim" /> Sizes</button>
         <label className={s.find}><span className="sr">Pick a part</span>
           <select className="input" value={w.selected ?? ""} onChange={(e) => w.select(e.target.value || null)}>
@@ -59,13 +59,11 @@ export function ProductView() {
         </label>
       </div>
 
-      <dl className={s.block} aria-label="Title block">
-        <div className={s.wide}><dt>Name</dt><dd>{w.design.product.name}</dd></div>
-        <div><dt>Version</dt><dd>{w.revision.number}</dd></div>
+      {engineer && <dl className={s.block} aria-label="Title block">
         <div className={s.wide}><dt>Size{size.measured ? "" : ", planned"}</dt><dd>{mm(size.w)} × {mm(size.d)} × {mm(size.h)} mm</dd></div>
         <div><dt>Cost, est.</dt><dd>{rupees(w.shown.manufacturing.costModel.unitUsd)}</dd></div>
         <button type="button" onClick={() => w.go("checks")}><span>Status</span><strong>{building ? "Building" : LEVEL[w.revision.level].label}</strong></button>
-      </dl>
+      </dl>}
     </div>
   );
 }
