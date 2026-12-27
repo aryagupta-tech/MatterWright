@@ -101,8 +101,7 @@ export function Start() {
         {rec.error && <Notice action={<button type="button" className="link" onClick={rec.clearError}>Dismiss</button>}><p>{rec.error}</p></Notice>}
         <Trouble error={make.error} retry={() => void make.run()} />
         <p className={`${s.foot} muted small`}>
-          {offline ? "AI is offline, so voice and translation are off and briefs are read in English with built-in rules." : "Private to this browser for 30 days."}{" "}
-          <Link href="/about">Supported devices</Link>
+          {offline ? "AI is offline, so voice and translation are off and briefs are read in English with built-in rules." : "Private to this browser for 30 days."}
         </p>
       </section>
       <Showpiece slug={EXAMPLES[piece]!.slug} name={EXAMPLES[piece]!.name} />
@@ -135,7 +134,7 @@ export function Start() {
           <div className="row between"><h2 id="rec">Your recent projects</h2><Link href="/library">See all</Link></div>
           <ul>
             {recent.data.slice(0, 4).map((p) => (
-              <li key={p.id}><Link href={`/p/${p.id}`}><strong>{p.name}</strong><span className="muted">{p.summary}</span><span>{p.level ? LEVEL[p.level].label : STAGE[p.stage]}</span><span className="muted dim">{when(p.updatedAt)}</span><Icon name="send" /></Link></li>
+              <li key={p.id}><Link href={`/p/${p.id}`}><strong>{p.name}</strong><span>{p.level ? LEVEL[p.level].label : STAGE[p.stage]}</span><span className="muted dim">{when(p.updatedAt)}</span></Link></li>
             ))}
           </ul>
         </section>

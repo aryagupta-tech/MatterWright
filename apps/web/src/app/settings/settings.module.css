@@ -1,6 +1,7 @@
 .settings { display: grid; gap: 40px; max-width: 960px; }
 .settings section { display: grid; grid-template-columns: 200px 1fr; gap: 12px 40px; border-top: 1px solid var(--ink); padding-top: 18px; align-items: start; }
 .settings section > h2 { font-size: var(--t-lg); font-stretch: 100%; letter-spacing: 0; }
+.settings summary { cursor: pointer; width: fit-content; }
 .meter { display: grid; gap: 8px; }
 .meter strong { font-size: var(--t-xl); font-stretch: 108%; }
 .meter > div { height: 14px; border: 1px solid var(--ink); background: var(--sheet); }
@@ -11,7 +12,7 @@
 .table :is(th, td):last-child { padding-right: 0; }
 .keys { border-top: 1px solid var(--line); }
 .keys li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.add { display: grid; gap: 14px; justify-items: start; margin-top: 8px; }
+.add { display: grid; gap: 14px; justify-items: start; margin-top: 16px; }
 .add > label { width: 100%; max-width: 380px; }
 .add fieldset { display: grid; gap: 7px; }
 .add legend { font-weight: 500; padding: 0 0 6px; }
