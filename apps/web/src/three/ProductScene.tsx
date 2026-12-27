@@ -89,7 +89,7 @@ function useSavedScreen(design: Design, glbUrl: string | null) {
   return picture;
 }
 
-function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Model; props: SceneProps; ink: string; tone: string; deep: number; tags: Tags; onStill: (still: boolean) => void }) {
+function Product({ model, sketch, props, ink, tone, deep, tags, onStill }: { model: Model; sketch: boolean; props: SceneProps; ink: string; tone: string; deep: number; tags: Tags; onStill: (still: boolean) => void }) {
   const { design, explode = 0, xray = false, selected, live } = props;
   const { invalidate, gl } = useThree();
   const [hover, setHover] = useState<string | null>(null);
@@ -108,7 +108,7 @@ function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Mode
     look.tooth.value = { matte: 1, satin: 0.45, textured: 2.2 }[design.mechanical.finish];
     for (const m of model.shell) {
       const key = /^(body|base|accent)/.exec(m.name)![1] as "body" | "base" | "accent";
-      m.color.set(design.mechanical.color[key]); m.roughness = key === "accent" ? rough * 0.82 : rough;
+      m.color.set(design.mechanical.color[key]); m.roughness = key === "accent" ? rough * 0.62 : rough;
     }
     invalidate();
   }, [model, look, design.mechanical.color, design.mechanical.finish, invalidate]);
@@ -155,9 +155,9 @@ function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Mode
   const screenTexture = useMemo(() => {
     if (!picture) return null;
     const t = new THREE.Texture(picture);
-    t.flipY = props.glbUrl === null; t.needsUpdate = true;
+    t.flipY = sketch; t.needsUpdate = true;
     return t;
-  }, [picture, props.glbUrl]);
+  }, [picture, sketch]);
   useEffect(() => {
     const undo: (() => void)[] = [];
     for (const [name, n] of model.nodes) if (name.endsWith("_screen")) n.object.traverse((o) => {
@@ -373,20 +373,22 @@ function Scene(props: SceneProps) {
   return (
     <div className={`${s.scene} ${props.bare ? s.bare : ""}`} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
       <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
-        <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#d9d5ce", ink.dark ? 0.25 : 0.5]} />
+        <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#dddcd9", ink.dark ? 0.2 : 0.3]} />
+        {/* Fill from the front left, near enough that the sides are not one flat tone. */}
+        <pointLight position={[-1.7, 0.9, 1.9]} decay={2} color="#f6f8ff" intensity={ink.dark ? 1.6 : 2.6} />
         {/* A lamp close by, not the sun: the light falls off gently across the device. */}
-        <spotLight position={KEY} angle={0.62} penumbra={1} decay={2} color="#fffaf3" intensity={ink.dark ? 38 : 42} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-normalBias={0.008} shadow-radius={5} shadow-camera-near={1} shadow-camera-far={12} />
+        <spotLight position={KEY} angle={0.62} penumbra={1} decay={2} color="#fffdfa" intensity={ink.dark ? 40 : 44} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-normalBias={0.008} shadow-radius={5} shadow-camera-near={1} shadow-camera-far={12} />
         <Suspense fallback={null}>
           <Environment resolution={256} frames={1}>
-            <color attach="background" args={[ink.dark ? "#1a2935" : "#a3a19d"]} />
+            <color attach="background" args={[ink.dark ? "#1a2935" : "#a9a8a6"]} />
             {/* A large soft box behind and to the left, a weaker one to the right, a low strip in front, and light coming back off the desk. */}
-            <Lightformer form="rect" map={box} color="#fffaf4" intensity={ink.dark ? 4 : 4.5} position={[-4, 4.5, -4]} scale={[8, 7, 1]} target={[0, 0, 0]} />
+            <Lightformer form="rect" map={box} color="#fffdf9" intensity={ink.dark ? 4 : 4.5} position={[-4, 4.5, -4]} scale={[8, 7, 1]} target={[0, 0, 0]} />
             <Lightformer form="rect" map={box} color="#eef4ff" intensity={2} position={[6, 3, 1]} scale={[6, 6, 1]} target={[0, 0, 0]} />
             <Lightformer form="rect" map={box} intensity={ink.dark ? 1.6 : 2.6} position={[-2, 2.6, 7]} scale={[9, 5, 1]} target={[0, 0, 0]} />
-            <Lightformer form="rect" color={ink.dark ? "#2b4256" : "#d8d3cb"} intensity={ink.dark ? 0.5 : 0.8} position={[0, -4, 0]} scale={[14, 14, 1]} target={[0, 0, 0]} />
+            <Lightformer form="rect" color={ink.dark ? "#2b4256" : "#dcdad6"} intensity={ink.dark ? 0.5 : 0.8} position={[0, -4, 0]} scale={[14, 14, 1]} target={[0, 0, 0]} />
           </Environment>
         </Suspense>
-        <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.68} tags={tags} onStill={setStill} />
+        <Product key={root.root.uuid} model={root} sketch={sketch} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.68} tags={tags} onStill={setStill} />
         {/* While the device is apart its shadow moves with the lowest part. */}
         {(!still || explode > 0) && <ContactShadows position={[0, -explode * 0.62 - 0.004, 0]} scale={5} far={1.4} blur={2.4} opacity={ink.dark ? 0.75 : 0.45} color={ink.shadow} resolution={512} />}
         {showSizes && <Sizes box={root.box} color={ink.line} tags={tags} />}

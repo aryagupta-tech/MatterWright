@@ -181,13 +181,13 @@ export function panel(picture: THREE.Texture | null): THREE.MeshStandardMaterial
   const sheen = (f: string) => f.replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.indirectSpecular *= 0.3;");
   m.customProgramCacheKey = () => `look-panel-${!!picture}`;
   if (!picture) { m.onBeforeCompile = (s) => { s.fragmentShader = sheen(s.fragmentShader); }; return m; }
-  picture.magFilter = picture.minFilter = THREE.LinearFilter; picture.generateMipmaps = false; picture.colorSpace = THREE.SRGBColorSpace;
+  picture.magFilter = THREE.LinearFilter; picture.minFilter = THREE.LinearMipmapLinearFilter; picture.generateMipmaps = true; picture.anisotropy = 4; picture.colorSpace = THREE.SRGBColorSpace;
   m.emissive.set("#dcebff"); m.emissiveIntensity = 1.05; m.emissiveMap = picture;
   m.onBeforeCompile = (s) => {
     s.fragmentShader = sheen(s.fragmentShader).replace("#include <emissivemap_fragment>", `
 vec2 res = vec2(textureSize(emissiveMap, 0)), at = vEmissiveMapUv * res, wide = max(fwidth(at), vec2(1e-4));
 vec2 cell = floor(at - 0.5) + 0.5, part = clamp((at - cell - 0.5) / wide + 0.5, 0.0, 1.0);
-vec3 lit = texture2D(emissiveMap, (cell + part) / res).rgb;
+vec3 lit = textureGrad(emissiveMap, (cell + part) / res, dFdx(vEmissiveMapUv), dFdy(vEmissiveMapUv)).rgb;
 vec2 dot2 = vEmissiveMapUv * vec2(128.0, 64.0), dw = fwidth(dot2), edge = abs(fract(dot2) - 0.5);
 vec2 gap = 1.0 - smoothstep(0.42 - dw * 0.5, 0.42 + dw * 0.5 + 0.02, edge);
 lit *= mix(1.0, gap.x * gap.y, 0.8 * (1.0 - smoothstep(0.12, 0.45, max(dw.x, dw.y))));
