@@ -9,7 +9,7 @@ import { call } from "../lib/api";
 import { DevicePlan } from "../components/DevicePlan";
 import { mm } from "../lib/format";
 import { disposeModel, indexModel, ownerOf, refOfNode, type Model } from "./model";
-import { deskShadow, dress, dressAll, KEY, measure, newLook, panel, softbox } from "./look";
+import { dress, dressAll, KEY, measure, newLook, panel, softbox, softShadow } from "./look";
 import { buildSketch } from "./sketch";
 import s from "./scene.module.css";
 
@@ -98,17 +98,17 @@ function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Mode
 
   // Grain and contact shading. The closed model is measured once, before anything moves.
   const look = useMemo(newLook, [model]);
-  const [shadow, setShadow] = useState<ReturnType<typeof deskShadow> | null>(null);
+  const [shadow, setShadow] = useState<ReturnType<typeof softShadow> | null>(null);
   const desk = useRef<THREE.MeshBasicMaterial>(null);
-  useEffect(() => { dressAll(model.root, look); const free = measure(gl, model.root, model.box, look), s = deskShadow(gl, look, model.box.max.y + 0.15); setShadow(s); invalidate(); return () => { setShadow(null); s.free(); free(); }; }, [model, look, gl, invalidate]);
+  useEffect(() => { dressAll(model.root, look); const free = measure(gl, model.root, model.box, look), tall = model.box.max.y + 0.15, s = softShadow(gl, look, tall, "desk"), self = softShadow(gl, look, tall, "device"); setShadow(s); invalidate(); return () => { setShadow(null); s.free(); self.free(); free(); }; }, [model, look, gl, invalidate]);
 
   // Colour and finish change on the spot, without waiting for any rebuild.
   useEffect(() => {
-    const rough = { matte: 0.66, satin: 0.4, textured: 0.82 }[design.mechanical.finish];
+    const rough = { matte: 0.58, satin: 0.36, textured: 0.78 }[design.mechanical.finish];
     look.tooth.value = { matte: 1, satin: 0.45, textured: 2.2 }[design.mechanical.finish];
     for (const m of model.shell) {
       const key = /^(body|base|accent)/.exec(m.name)![1] as "body" | "base" | "accent";
-      m.color.set(design.mechanical.color[key]); m.roughness = rough;
+      m.color.set(design.mechanical.color[key]); m.roughness = key === "accent" ? rough * 0.82 : rough;
     }
     invalidate();
   }, [model, look, design.mechanical.color, design.mechanical.finish, invalidate]);
@@ -226,7 +226,7 @@ function Product({ model, props, ink, tone, deep, tags, onStill }: { model: Mode
 
   return (
     <>
-    {shadow && <mesh rotation-x={-Math.PI / 2} scale-y={-1} position-y={-0.003} renderOrder={-1} raycast={() => null}><planeGeometry args={[shadow.size, shadow.size]} /><meshBasicMaterial ref={desk} map={shadow.map} color={tone} transparent depthWrite={false} toneMapped={false} side={THREE.DoubleSide} opacity={deep} /></mesh>}
+    {shadow && <mesh rotation-x={-Math.PI / 2} scale-y={-1} position-y={-0.003} renderOrder={-1} raycast={() => null}><planeGeometry args={[shadow.size, shadow.size]} /><meshBasicMaterial ref={desk} map={shadow.map} color={tone} transparent depthWrite={false} toneMapped={false} opacity={deep} /></mesh>}
     <primitive
       object={model.root}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); const r = pick(e); const ok = r && (!interactive || /^(SW|ENC)\d/.test(r)) && !r.startsWith("enclosure"); setHover(ok ? r : null); }}
@@ -374,9 +374,8 @@ function Scene(props: SceneProps) {
     <div className={`${s.scene} ${props.bare ? s.bare : ""}`} role="img" aria-label={props.label} data-sketch={sketch || undefined}>
       <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 24, near: 0.05, far: 60, position: [3, 4, 5] }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }} shadows="percentage" onPointerMissed={() => { if (!props.bare) props.onSelect?.(null); }}>
         <hemisphereLight args={["#ffffff", ink.dark ? "#26425a" : "#d9d5ce", ink.dark ? 0.25 : 0.5]} />
-        <directionalLight position={KEY} color="#fffaf3" intensity={ink.dark ? 1.6 : 1.7} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.012} shadow-radius={6}>
-          <orthographicCamera attach="shadow-camera" args={[-2, 2, 2, -2, 0.1, 16]} />
-        </directionalLight>
+        {/* A lamp close by, not the sun: the light falls off gently across the device. */}
+        <spotLight position={KEY} angle={0.62} penumbra={1} decay={2} color="#fffaf3" intensity={ink.dark ? 38 : 42} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-normalBias={0.008} shadow-radius={5} shadow-camera-near={1} shadow-camera-far={12} />
         <Suspense fallback={null}>
           <Environment resolution={256} frames={1}>
             <color attach="background" args={[ink.dark ? "#1a2935" : "#a3a19d"]} />
@@ -387,7 +386,7 @@ function Scene(props: SceneProps) {
             <Lightformer form="rect" color={ink.dark ? "#2b4256" : "#d8d3cb"} intensity={ink.dark ? 0.5 : 0.8} position={[0, -4, 0]} scale={[14, 14, 1]} target={[0, 0, 0]} />
           </Environment>
         </Suspense>
-        <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.78} tags={tags} onStill={setStill} />
+        <Product key={root.root.uuid} model={root} props={props} ink={ink.line} tone={ink.shadow} deep={ink.dark ? 0.95 : 0.68} tags={tags} onStill={setStill} />
         {/* While the device is apart its shadow moves with the lowest part. */}
         {(!still || explode > 0) && <ContactShadows position={[0, -explode * 0.62 - 0.004, 0]} scale={5} far={1.4} blur={2.4} opacity={ink.dark ? 0.75 : 0.45} color={ink.shadow} resolution={512} />}
         {showSizes && <Sizes box={root.box} color={ink.line} tags={tags} />}

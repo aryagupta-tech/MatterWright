@@ -145,7 +145,7 @@ export function extractOffline(text: string): Extraction {
 }
 
 const COLORS: Record<string, { body: string; base: string; accent: string }> = {
-  white: { body: "#f1f0ec", base: "#d9d8d2", accent: "#e4572e" }, black: { body: "#26272a", base: "#17181a", accent: "#e4572e" }, grey: { body: "#8f9296", base: "#3a3c40", accent: "#f2c14e" }, cream: { body: "#e9e5da", base: "#2a2b2e", accent: "#e4572e" },
+  white: { body: "#f1f0ec", base: "#d9d8d2", accent: "#c4573c" }, black: { body: "#26272a", base: "#17181a", accent: "#c4573c" }, grey: { body: "#8f9296", base: "#3a3c40", accent: "#f2c14e" }, cream: { body: "#e9e5da", base: "#2a2b2e", accent: "#c4573c" },
   red: { body: "#b93a32", base: "#2a2b2e", accent: "#f1f0ec" }, orange: { body: "#e07a3f", base: "#2a2b2e", accent: "#f1f0ec" }, yellow: { body: "#e3b341", base: "#2a2b2e", accent: "#26272a" }, green: { body: "#4f7a5b", base: "#26302a", accent: "#e9e5da" }, blue: { body: "#3d5f8f", base: "#20242c", accent: "#f2c14e" }, pink: { body: "#dba3a6", base: "#3a2f33", accent: "#f1f0ec" },
 };
 

@@ -20,7 +20,7 @@ V = cq.Vector
 # Fixed neutral palette. `body`, `base` and `accent` are the names the studio recolours; the
 # design's own colours are deliberately not read here, so a recolour never needs a rebuild.
 PALETTE: dict[str, tuple[str, float, float]] = {        # colour, metallic, roughness
-    "body": ("#e9e5da", 0.0, 0.62), "base": ("#2a2b2e", 0.0, 0.7), "accent": ("#e4572e", 0.0, 0.48),
+    "body": ("#e2dfd8", 0.0, 0.62), "base": ("#393b3e", 0.0, 0.7), "accent": ("#c4573c", 0.0, 0.48),
     "keycap": ("#3b3c40", 0.0, 0.58), "pcb": ("#123c2e", 0.0, 0.42), "fr4": ("#b9a878", 0.0, 0.8), "gold": ("#d9b45b", 1.0, 0.3),
     "steel": ("#c9ccd0", 1.0, 0.34), "tin": ("#aeb2b5", 1.0, 0.5), "plastic_black": ("#17181a", 0.0, 0.5), "plastic_white": ("#eceae4", 0.0, 0.5),
     "chip": ("#202124", 0.0, 0.4), "glass": ("#07080a", 0.0, 0.06), "screen": ("#020304", 0.0, 0.15), "module": ("#14532d", 0.0, 0.45),

@@ -19,4 +19,4 @@ export const PROCESSES: Record<Mechanical["process"]["id"], Mechanical["process"
   "mjf-pa12": { id: "mjf-pa12", minWallMm: 1.2, minFeatureMm: 0.6, maxPartMm: [360, 270, 360], source: planning },
 };
 
-export const DEFAULT_COLOR: Mechanical["color"] = { body: "#e9e5da", base: "#2a2b2e", accent: "#e4572e" };
+export const DEFAULT_COLOR: Mechanical["color"] = { body: "#e2dfd8", base: "#393b3e", accent: "#c4573c" };
