@@ -45,3 +45,21 @@ MatterWright made the case, the circuit board and the firmware. You can type on 
 Describe yours in 23 languages: https://matterwright.aryabuilds.online
 
 @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+## 7. Keyboard in Hindi (video: matterwright-keyboard.mp4, 36 seconds, captioned, no sound)
+
+One real run of the live site on 28 December. The build is shown at 20x speed and labelled.
+
+I typed one line in Hindi: a small 44-key keyboard with a knob.
+
+Two and a half minutes later I was typing on it in my browser, on its own firmware. The circuit board and case were ready too.
+
+Try yours: https://matterwright.aryabuilds.online
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+Reply to it:
+
+How it works: Sarvam 105B turns the sentence into requirements. Then engineering tools take over: Freerouting routes the board, CadQuery models the case, Arm GCC builds the firmware, and separate checks test the result.
+
+Code: https://github.com/aryagupta-tech/MatterWright
