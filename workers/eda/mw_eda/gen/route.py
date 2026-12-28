@@ -43,9 +43,11 @@ def route(bb: BoardBuilder, folder: Path, budget: float) -> dict[str, Any]:
     # The router rounds diagonal tracks and can land a few micrometres inside the rule, so it is given a stricter one.
     text = re.sub(r"\(clearance (\d+(?:\.\d+)?)", lambda m: f"(clearance {float(m[1]) + ROUNDING_UM:g}" if abs(float(m[1]) - clearance * 1000) < 0.5 else m[0], text)
     dsn.write_text(text, encoding="utf-8")
+    # Where a wide supply track does not fit, the router narrows it. Left to itself it goes down to 0.15 mm, whatever the board's own limit is.
+    neck = max(bb.rules["design"]["trackMm"], bb.rules["minTrackMm"]) * 1000
     env = dict(os.environ, HOME=str(folder), XDG_CONFIG_HOME=str(folder / "fr"), XDG_STATE_HOME=str(folder / "fr"))
     cmd = ["freerouting-cli", "-de", str(dsn), "-do", str(ses), "--router.max_threads=1", "--router.autorouter.max_passes=100",
-           "--router.optimizer.improvement_threshold=0.001", "--usage_and_diagnostic_data.disable_analytics=true"]
+           "--router.optimizer.improvement_threshold=0.001", f"--router.neck_width_um={neck:g}", "--usage_and_diagnostic_data.disable_analytics=true"]
     timed_out = False
     try:
         p = subprocess.run(cmd, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=budget, text=True, errors="replace")

@@ -42,7 +42,7 @@ const mechanicalShape = (d: Design) => {
 export const GRAPH: GraphNode[] = [
   { kind: "eda.schematic", engine: "eda", title: "Draw schematic", owner: "generation", sections: ["components", "nets"], project: (d) => ({ c: d.components, n: d.nets, p: partElectrical(d), t: d.product.name }), needs: [], timeoutS: 120, rev: 1 },
   { kind: "verify.erc", engine: "eda", title: "Electrical rule check", owner: "verification", sections: [], needs: ["eda.schematic"], timeoutS: 120, rev: 1 },
-  { kind: "eda.pcb", engine: "eda", title: "Place and route board", owner: "generation", sections: ["components", "nets", "board"], project: (d) => ({ n: d.nets, b: boardGeometry(d), p: partElectrical(d) }), needs: ["eda.schematic"], timeoutS: 420, rev: 1 },
+  { kind: "eda.pcb", engine: "eda", title: "Place and route board", owner: "generation", sections: ["components", "nets", "board"], project: (d) => ({ n: d.nets, b: boardGeometry(d), p: partElectrical(d) }), needs: ["eda.schematic"], timeoutS: 420, rev: 2 },
   { kind: "verify.drc", engine: "eda", title: "PCB design rule check", owner: "verification", sections: ["board"], project: (d) => d.board.ruleProfile, needs: ["eda.pcb", "eda.schematic"], timeoutS: 180, rev: 1 },
   { kind: "verify.netlist", engine: "eda", title: "Copper-to-IR connectivity", owner: "verification", sections: ["nets", "components"], project: (d) => ({ n: d.nets, c: d.components }), needs: ["eda.pcb"], timeoutS: 120, rev: 1 },
   { kind: "eda.fab", engine: "eda", title: "Export fabrication files", owner: "generation", sections: [], needs: ["eda.pcb"], timeoutS: 180, rev: 1 },

@@ -22,7 +22,7 @@ Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackath
 5. **Change.** Ask by chat, voice or direct controls. You see what a change does to cost, size and files before you accept it, and only what depends on it is rebuilt.
 6. **Take it away.** Download a KiCad project, Gerbers, STEP, STL, UF2 firmware, source code and the evidence for every check.
 
-On the live site a desk controller takes one to two minutes to build and check. A 44-key keyboard takes three to four.
+On the live site a desk controller takes one to two minutes to build and check. A 44-key keyboard takes two to three.
 
 ![A 44-key keyboard running its compiled firmware in the browser](docs/media/keyboard-try.png)
 

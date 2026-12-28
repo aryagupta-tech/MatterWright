@@ -155,4 +155,9 @@ def room_display() -> dict[str, Any]:
     return json.loads((FIXTURE.parent / "room-display.design.json").read_text())
 
 
-ALL = {"number_pad": number_pad, "room_display": room_display, "desk": desk, "macropad1": lambda: macropad(1), "macropad9": lambda: macropad(9), "lamp": lamp, "monitor": monitor}
+def room_monitor() -> dict[str, Any]:
+    """The router has to narrow a supply track here; by itself it went below the board's own limit."""
+    return json.loads((FIXTURE.parent / "room-monitor.design.json").read_text())
+
+
+ALL = {"number_pad": number_pad, "room_display": room_display, "room_monitor": room_monitor, "desk": desk, "macropad1": lambda: macropad(1), "macropad9": lambda: macropad(9), "lamp": lamp, "monitor": monitor}
