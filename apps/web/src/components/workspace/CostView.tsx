@@ -26,6 +26,9 @@ export function CostView() {
   // Slices too thin for a word are shown as one.
   const named = groups.filter((g) => g.total / model.unitUsd > 0.11), rest = groups.filter((g) => !named.includes(g));
   const bars = [...named.map((g) => ({ k: g.k, name: CATEGORY[g.k] ?? g.k, total: g.total })), ...(rest.length ? [{ k: "rest", name: rest.length === 1 ? CATEGORY[rest[0]!.k] ?? "Other" : "Other", total: rest.reduce((t, g) => t + g.total, 0) }] : [])];
+  // A part nobody has a price for is priced at zero, so the page has to say it is missing.
+  const unpriced = model.lines.filter((l) => l.id.startsWith("part:") && l.unitUsd === 0);
+  const amount = (l: (typeof model.lines)[number]) => unpriced.includes(l) ? "No price" : rupees(l.unitUsd);
   const left = limit !== undefined ? limit - model.unitUsd : null;
   const top = Math.max(model.unitUsd, limit ?? 0) * 1.05 || 1, x = (v: number) => (v / top) * 100;
   const dates = Object.values(d.parts).flatMap((p) => p.pricing.filter((q) => q.basis === "listed").map((q) => q.observedAt)).sort();
@@ -37,6 +40,7 @@ export function CostView() {
       <header>
         <h2>{rupees(model.unitUsd)}</h2>
         <p>Estimate for one device, parts and making{d.manufacturing.quantity > 1 ? `, when you make ${d.manufacturing.quantity}` : ""}. Not a quote. Shipping, tax, import duty and your own time are extra.</p>
+        {unpriced.length > 0 && <p>Not in this price: {unpriced.map((l) => l.label.replace(/ × 1$/, "")).join(", ")}. We found no shop price for {unpriced.length === 1 ? "it" : "them"}.</p>}
         <div className={s.scale} role="img" aria-label={limit !== undefined ? `${rupees(model.unitUsd)} of a ${rupees(limit)} limit` : rupees(model.unitUsd)}>
           <div className={s.fill} style={{ width: `${x(model.unitUsd)}%` }}>{bars.map((g) => <i key={g.k} style={{ flexGrow: g.total }} title={`${g.name} ${rupees(g.total)}`}><span>{g.total / model.unitUsd > 0.07 ? g.name : ""}</span></i>)}</div>
           {limit !== undefined && <div className={s.limit} style={{ left: `${x(limit)}%` }}><span className="dim">Your limit, {rupees(limit)}</span></div>}
@@ -55,7 +59,7 @@ export function CostView() {
         {groups.map((g) => g.lines.length === 1 && !engineer ? <tbody key={g.k}><tr><td>{g.lines[0]!.label}</td><td className={s.barCell}><i style={{ width: `${(g.total / max) * 100}%` }} /></td><td className={s.num}>{rupees(g.total)}</td></tr></tbody> : (
           <tbody key={g.k}>
             <tr className={s.group}><th scope="rowgroup" colSpan={2}>{CATEGORY[g.k] ?? g.k}</th><td className={s.num}>{rupees(g.total)}</td></tr>
-            {g.lines.map((l) => <tr key={l.id}><td>{l.label}{engineer && <span className={s.formula}>{l.formula}</span>}</td><td className={s.barCell}><i style={{ width: `${(l.unitUsd / max) * 100}%` }} /></td><td className={s.num}>{rupees(l.unitUsd)}</td></tr>)}
+            {g.lines.map((l) => <tr key={l.id}><td>{l.label}{engineer && <span className={s.formula}>{l.formula}</span>}</td><td className={s.barCell}><i style={{ width: `${(l.unitUsd / max) * 100}%` }} /></td><td className={s.num}>{amount(l)}</td></tr>)}
           </tbody>
         ))}
       </table></details>

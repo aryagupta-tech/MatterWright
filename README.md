@@ -83,7 +83,7 @@ Measured on 26 December 2026 with the real engines and live Sarvam models. The a
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Offline drills on 27 December](bench/results/offline-audit.json) | 12 of 12 covering interrupted builds, failed checks, repairs, approval rules and isolation |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 208 of 208, plus 18 of 18 in a real browser |
+| Automated tests | 239 of 239, plus 18 of 18 in a real browser |
 
 Read the [build review](docs/BUILD-REVIEW.md) for the scope of the tests and the remaining gaps.
 
