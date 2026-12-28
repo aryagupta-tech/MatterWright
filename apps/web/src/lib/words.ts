@@ -80,7 +80,7 @@ function measuredBy(r: Requirement): string {
     case "width_mm": case "depth_mm": case "height_mm": return "Measuring the finished 3D model";
     case "supply_voltage_v": case "current_ma": return "Calculating it from the part data";
     case "mechanical_keys": return "Looking up the switch type";
-    case "temperature_sensor_count": case "humidity_sensor_count": return "Checking that the sensor is in the finished design";
+    case "temperature_sensor_count": case "humidity_sensor_count": case "light_sensor_count": return "Checking that the sensor is in the finished design";
     case "usb_hid": return "Reading the firmware settings";
     default: return "Counting them in the finished design";
   }
@@ -91,7 +91,7 @@ export function howChecked(r: Requirement): string {
 }
 
 const MEASURE: Record<string, string> = {
-  button_count: "Buttons", encoder_count: "Knobs", display_count: "Screens", led_count: "Lights", temperature_sensor_count: "Temperature sensors", humidity_sensor_count: "Humidity sensors",
+  button_count: "Buttons", encoder_count: "Knobs", display_count: "Screens", led_count: "Lights", temperature_sensor_count: "Temperature sensors", humidity_sensor_count: "Humidity sensors", light_sensor_count: "Light sensors", buzzer_count: "Buzzers",
   unit_cost_usd: "Cost for one", width_mm: "Width", depth_mm: "Depth", height_mm: "Height", supply_voltage_v: "Supply", current_ma: "Current", usb_hid: "Works as a USB keyboard", mechanical_keys: "Mechanical keys",
 };
 export const measureName = (name: string) => MEASURE[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replace(/_/g, " ");
@@ -138,4 +138,4 @@ export const PROCESS = {
   "sls-pa12": { label: "Laser sintered nylon", note: "Strong, fine grainy surface" },
   "mjf-pa12": { label: "Fused nylon (MJF)", note: "Strong, even grey surface" },
 } as const;
-export const BLOCK_THING: Record<string, string> = { controller: "The small computer that runs everything", button: "A key you press", encoder: "A knob you turn and press", display: "The screen", led: "A light", "env-sensor": "Senses temperature and humidity", "i2c-bus": "Connects the screen and sensors", "key-matrix": "Lets a few controller pins read every key" };
+export const BLOCK_THING: Record<string, string> = { controller: "The small computer that runs everything", button: "A key you press", encoder: "A knob you turn and press", display: "The screen", led: "A light", "env-sensor": "Senses temperature and humidity", "light-sensor": "Senses how bright the room is", buzzer: "Beeps when you press something", "i2c-bus": "Connects the screen and sensors", "key-matrix": "Lets a few controller pins read every key" };

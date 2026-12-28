@@ -24,7 +24,7 @@ const TOOLS: [string, string][] = [
 export default function About() {
   const cap = useSWR("capabilities", () => call((a) => a.capabilities()), { revalidateOnFocus: false });
   const c = cap.data, b = c?.blocks ?? {};
-  const parts = ([["buttons", "keys"], ["encoders", "knobs"], ["leds", "lights"], ["displays", "small screen"], ["climateSensors", "temperature and humidity sensor"]] as const).flatMap(([k, w]) => (b[k]?.max ? [`${b[k].max} ${w}`] : []));
+  const parts = ([["buttons", "keys"], ["encoders", "knobs"], ["leds", "lights"], ["displays", "small screen"], ["climateSensors", "temperature and humidity sensor"], ["lightSensors", "light sensor"], ["buzzers", "buzzer"]] as const).flatMap(([k, w]) => (b[k]?.max ? [`${b[k].max} ${w}`] : []));
   const limits = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
   return (
     <Shell>

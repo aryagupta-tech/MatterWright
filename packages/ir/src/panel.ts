@@ -62,7 +62,7 @@ export function panelProblem(board: Board, parts: Map<string, Part>, decal?: Dec
     }
     if (print && (mech.panelOpening || parts.get(p.ref)?.category === "sensor")) {
       const opening = place(mech.panelOpening ?? mech.body);
-      const min = p.ref.startsWith("SW") ? 12 : p.ref.startsWith("ENC") ? 18 : p.ref === "U2" ? 17 : 0;
+      const min = p.ref.startsWith("SW") ? 12 : p.ref.startsWith("ENC") ? 18 : mech.panelOpening?.purpose === "vent" || p.ref === "U2" ? 17 : 0;
       if (touch(print, { ...opening, w: Math.max(min, opening.w), h: Math.max(min, opening.h) }, 2)) return `Move the print clear of ${p.ref}.`;
     }
   }

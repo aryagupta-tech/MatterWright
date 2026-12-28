@@ -24,12 +24,13 @@ export function sampleDevice(fw: Firmware): EmulatedDevice {
     if (a?.type === "key") emit("hid", { t: t(), type: "keyboard", keys: [...a.mods, a.key] });
     if (a?.type === "media") { emit("hid", { t: t(), type: "consumer", keys: [a.usage] }); if (a.usage === "volume_up") volume = Math.min(100, volume + 4); if (a.usage === "volume_down") volume = Math.max(0, volume - 4); }
     if (a?.type === "next_page") page ^= 1;
+    if (event === "press" && fw.buzzer) emit("buzzer", { hz: fw.buzzer.toneHz });
     if (fw.display) paint();
   };
   return {
     start: () => { setTimeout(() => { emit("usb", { t: t() }); if (fw.display) paint(); }, 200); }, stop: () => undefined, reset: () => undefined, speed: 1,
     press: (r) => act(r, "press"), release: () => undefined, turn: (r, n) => { for (let i = 0; i < Math.abs(n); i++) act(r, n > 0 ? "cw" : "ccw"); return 0; },
-    setClimate: () => undefined, framebuffer: () => fb,
+    setClimate: () => undefined, setLight: () => undefined, framebuffer: () => fb,
     on: (k: string, f: (e: never) => void) => { (on[k] ??= new Set()).add(f); return () => { on[k]?.delete(f); }; },
   } as EmulatedDevice;
 }

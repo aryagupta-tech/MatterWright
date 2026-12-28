@@ -185,6 +185,8 @@ export function buildSketch(d: Design): THREE.Group {
       add(g, new THREE.BoxGeometry(7, 2.7, 8), metal, p.placement.rotation % 180 ? p.body.x - bw / 2 - cx + 2.5 : x, 4.2, p.placement.rotation % 180 ? z : p.body.y - bh / 2 - cy + 3);
       add(g, new THREE.BoxGeometry(bw * 0.92, 2.2, 2), brass, x, 1.1, z - bh / 2 + 1.6);
       add(g, new THREE.BoxGeometry(bw * 0.92, 2.2, 2), brass, x, 1.1, z + bh / 2 - 1.6);
+    } else if (cat === "buzzer") {
+      add(g, new THREE.CylinderGeometry(bw / 2, bw / 2, bz, 40), dark, x, bz / 2, z);
     } else {
       const long = bw >= bh;
       const geo = cat === "resistor" ? new THREE.CapsuleGeometry(Math.min(bw, bh) / 2, Math.max(bw, bh) - Math.min(bw, bh), 6, 16) : new THREE.BoxGeometry(bw, bz, bh);

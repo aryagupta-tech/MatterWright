@@ -5,16 +5,22 @@
 | Area | Supported |
 | --- | --- |
 | Kinds | Desk controllers, keyboards and number pads, sensor displays, environment monitors, light accessories |
-| Controls | Up to 12 buttons or mechanical keys, 2 knobs, 6 lights, 1 small OLED, 1 temperature and humidity sensor |
+| Controls | Up to 12 buttons or mechanical keys, 2 knobs, 6 lights, 1 small OLED, 1 temperature and humidity sensor, 1 light sensor, 1 buzzer |
 | Keyboards | 20-key number pad, 40, 44, 48 or 60 keys, with up to 2 knobs. Details below |
 | Power | USB 5 V, 3.3 V logic |
 | Controller | Raspberry Pi Pico, Seeed XIAO RP2040, Waveshare RP2040-Zero, Adafruit KB2040 or SparkFun Pro Micro RP2040, as a module on the board. Ask for one by name, for USB-C, or for the cheapest or smallest |
 | Board | Two layers, routed automatically |
 | Enclosure | Printed two-part case: soft, crisp, wedge, two-tone tray or ribbed. Optional single-colour lid decal as SVG. Adjustable board size, control placement and corner radius. Materials include PLA, PETG, SLS or MJF nylon |
-| Firmware | USB keyboard and media keys, display pages, climate sensor, light effects; full C source included |
+| Firmware | USB keyboard and media keys, display pages, climate sensor, room brightness, a short beep at start and at every press, light effects; full C source included |
 | Languages | Text in 23, voice in 11 |
 
 Anything else is named as such, with the nearest thing that can be made.
+
+## Light sensor and buzzer
+
+- **Light sensor:** an Adafruit BH1750 module under a 6 mm window in the lid. It shows the light that comes through the window, so it tells brighter from darker. It is not a calibrated meter.
+- **Buzzer:** a TDK PS1240P02BT that beeps at 4 kHz, once at start and once at every press. No melodies, and no alarm that depends on a reading.
+- **Not tested on a real device:** how loud the buzzer is and how much light reaches the sensor inside the case.
 
 ## Keyboards
 
@@ -31,7 +37,7 @@ Anything else is named as such, with the nearest thing that can be made.
 - **Each key has its own diode.** Any combination of keys is read correctly. A report to the computer carries six keys and all modifiers; when a seventh is pressed, the oldest six stay.
 - **Up to three layers above the main one** in the design format. The ready layouts use two.
 - **Controller:** the Raspberry Pi Pico fits every layout with up to two knobs. The Adafruit KB2040 and SparkFun Pro Micro RP2040 fit every layout with one knob. The Waveshare RP2040-Zero has pins for the number pad with a knob, and for 40 or 44 keys without one. The XIAO RP2040 fits the number pad without a knob. A number pad is wide enough for one knob, the other layouts for two.
-- **Switches:** Cherry MX2A clipped into a printed plate that stands on the board and is held from below at most 12.3 mm from any key. No screen, lights or climate sensor on a keyboard yet.
+- **Switches:** Cherry MX2A clipped into a printed plate that stands on the board and is held from below at most 12.3 mm from any key. No screen, lights, sensor or buzzer on a keyboard yet.
 - **Not tested on a real device:** how the switches hold in a printed plate, how the keys feel and sound, and whether long prints stay flat.
 
 The switch plate fixes the key positions. Free placement and lid printing are unavailable for keyboards. A layout change replaces key assignments.

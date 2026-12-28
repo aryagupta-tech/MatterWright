@@ -17,7 +17,7 @@ Units are millimetres, volts, milliamps, US dollars and degrees. People see amou
 | `nets` | Which pin connects to which | schematic, board, simulation |
 | `board` | Outline, holes, placements, fabrication rules | board, enclosure |
 | `mechanical` | Wall, corners, tilt, colour, process, fastener | enclosure |
-| `firmware` | Pins, bindings, display, sensors, lights | firmware |
+| `firmware` | Pins, bindings, display, sensors, lights, buzzer | firmware |
 | `manufacturing` | Quantity and cost lines | cost, quotes |
 | `accessories` | Keycaps, knobs, screws | enclosure, parts list |
 
@@ -50,7 +50,7 @@ Results are never stored in the design. Evidence, files and approvals point at i
 
 The only way to change a design. Defined in [`packages/ir/src/ops.ts`](../packages/ir/src/ops.ts), published as JSON Schema in `GET /api/v1/capabilities`.
 
-`set_button_count`, `set_keyboard_layout`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `swap_part`, `set_layout`, `set_panel`, `set_decal`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
+`set_button_count`, `set_keyboard_layout`, `set_encoder_count`, `set_led_count`, `set_display`, `set_env_sensor`, `set_light_sensor`, `set_buzzer`, `swap_part`, `set_layout`, `set_panel`, `set_decal`, `set_mechanical`, `set_binding`, `set_label`, `set_display_title`, `set_led_mode`, `rename_product`, `set_quantity`, and `set_requirement_value`, which an API key and the repair loop may not use.
 
 ### Editing the lid and board
 

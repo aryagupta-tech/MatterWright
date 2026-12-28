@@ -43,6 +43,12 @@ test("screens and lights on a keyboard are named as left out", () => {
   const d = make(t, { unsupported: "continue" }).device!;
   assert.deepEqual([d.display, d.leds, d.buttons.length], [false, 0, 44]);
 });
+test("a buzzer or a light sensor on a keyboard is named as left out", () => {
+  const t = "a number pad that beeps, with a light sensor", c = make(t);
+  assert.equal(c.device, null); assert.deepEqual(c.view.unsupported.map((u) => u.message), ["a light sensor in a keyboard", "a buzzer in a keyboard"]);
+  const d = make(t, { unsupported: "continue" }).device!;
+  assert.deepEqual([d.lightSensor ?? false, d.buzzer ?? false, d.buttons.length], [false, false, 20]);
+});
 test("a stated size is read from digits or words, and a wrong count from the model cannot add keys", () => {
   assert.deepEqual(keyboardSize("a sixty percent keyboard", null), { kind: "layout", id: "60", assumed: "A 60% keyboard usually has 61 keys with some long ones. This one has 60 keys of one width." });
   assert.equal(keyboardSize("a compact keyboard, 50% cheaper than others", null).kind, "layout");

@@ -16,12 +16,13 @@ import s from "./TryView.module.css";
 export interface EmulatedDevice {
   start(): void; stop(): void; reset(): void;
   press(ref: string): void; release(ref: string): void; turn(ref: string, detents: number): number;
-  setClimate(tempC: number, rh: number): void;
+  setClimate(tempC: number, rh: number): void; setLight(lux: number): void;
   framebuffer(): Uint8Array;
   readonly speed: number;
   on(event: "hid", f: (e: { t: number; type: "keyboard" | "consumer"; keys: string[] }) => void): () => void;
   on(event: "display", f: (e: { framebuffer: Uint8Array; width: number; height: number; on: boolean }) => void): () => void;
   on(event: "led", f: (e: { ref: string; brightness: number }) => void): () => void;
+  on(event: "buzzer", f: (e: { hz: number }) => void): () => void;
   on(event: "log", f: (e: { t: number; line: string }) => void): () => void;
   on(event: "usb", f: (e: { t: number }) => void): () => void;
   on(event: "state", f: (e: { state: string; reason: string }) => void): () => void;
@@ -49,8 +50,10 @@ export function TryView() {
   const [turns, setTurns] = useState<Record<string, number>>({});
   const [lights, setLights] = useState<Record<string, number>>({});
   const [climate, setClimate] = useState({ t: 24, h: 55 });
-  const room = useRef(climate);
-  room.current = climate;
+  const [lux, setLux] = useState(300);
+  const [beeps, setBeeps] = useState(0);
+  const room = useRef({ ...climate, lux });
+  room.current = { ...climate, lux };
   const touch = useMedia("(pointer: coarse)");
   const [frame, setFrame] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -58,13 +61,13 @@ export function TryView() {
   const count = useRef(0);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const preview = useRef<HTMLCanvasElement>(null);
-  const fw = design.firmware, hasDisplay = !!fw.display, can = !!uf2 || sampleMode;
+  const fw = design.firmware, hasDisplay = !!fw.display, air = fw.sensors.some((x) => x.driver === "sht4x"), bright = fw.sensors.some((x) => x.driver === "bh1750"), can = !!uf2 || sampleMode;
 
   useEffect(() => {
     if (!can) return;
     let gone = false, d: EmulatedDevice | null = null;
     const undo: (() => void)[] = [];
-    setState("starting"); setUsb(false); setSent([]); setLog([]); setLights({}); setTurns({}); setPressed(new Set());
+    setState("starting"); setUsb(false); setSent([]); setLog([]); setLights({}); setTurns({}); setPressed(new Set()); setBeeps(0);
     if (fw.display) { const c = document.createElement("canvas"); c.width = fw.display.width * 4; c.height = fw.display.height * 4; canvas.current = c; }
     boot(uf2, fw).then((dev) => {
       if (gone) { dev.stop(); return; }
@@ -77,17 +80,19 @@ export function TryView() {
         }),
         dev.on("display", (e) => { draw(canvas.current, e.framebuffer, e.width, e.height); draw(preview.current, e.framebuffer, e.width, e.height); setFrame((n) => n + 1); }),
         dev.on("led", (e) => setLights((l) => ({ ...l, [e.ref]: e.brightness }))),
+        dev.on("buzzer", (e) => { if (e.hz > 0) setBeeps((n) => n + 1); }),
         dev.on("log", (e) => setLog((l) => [...l, `${(e.t / 1000).toFixed(3)}  ${e.line}`].slice(-200))),
         dev.on("usb", () => setUsb(true)),
         dev.on("state", (e) => { if (e.state !== "running") { setState("failed"); setWhy(e.reason); } }),
       );
       // The room the sliders show is the room the sensor feels from the first reading.
-      if (fw.sensors.length) dev.setClimate(room.current.t, room.current.h);
+      if (air) dev.setClimate(room.current.t, room.current.h);
+      if (bright) dev.setLight(room.current.lux);
       dev.start();
       setState("running");
     }).catch((e: unknown) => { if (!gone) { setState("failed"); setWhy(e instanceof Error ? e.message : String(e)); } });
     return () => { gone = true; undo.forEach((f) => f()); d?.stop(); device.current = null; };
-  }, [uf2, fw, can, attempt]);
+  }, [uf2, fw, can, attempt, air, bright]);
 
   // The emulator would otherwise keep a background tab busy.
   useEffect(() => { const f = () => { if (document.hidden) device.current?.stop(); else device.current?.start(); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
@@ -111,7 +116,9 @@ export function TryView() {
     !controls.length && (fw.sensors.length ? "Move the sliders to change the room." : "It runs by itself."),
   ].filter(Boolean).join(" ");
   // Without a screen the readings are only visible in what the device sends.
-  const reading = !hasDisplay && fw.sensors.length ? [...log].reverse().map((l) => /ev=climate .*t_c100=(-?\d+) rh_c100=(\d+)/.exec(l)).find(Boolean) : null;
+  const latest = (re: RegExp) => [...log].reverse().map((l) => re.exec(l)).find(Boolean);
+  const warm = !hasDisplay && air ? latest(/ev=climate .*t_c100=(-?\d+) rh_c100=(\d+)/) : null, lit = !hasDisplay && bright ? latest(/ev=light .*lux_x10=(\d+)/) : null;
+  const reading = [warm && `${(Number(warm[1]) / 100).toFixed(1)} °C, ${(Number(warm[2]) / 100).toFixed(0)} %`, lit && `${(Number(lit[1]) / 10).toFixed(0)} lux`].filter(Boolean).join(", ");
   const does = (ref: string, ev: "press" | "cw" | "ccw") => actionLabel(fw.bindings.find((b) => b.ref === ref && b.event === ev)?.action);
   const hold = (ref: string) => ({
     onPointerDown: (e: React.PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); press(ref, true); }, onPointerUp: () => press(ref, false), onPointerCancel: () => press(ref, false),
@@ -128,7 +135,7 @@ export function TryView() {
       {grid && <KeyboardPad design={design} pressed={pressed} onPress={press} />}
       <aside className={s.side} aria-label="Device in the emulator">
         {state === "failed" && <div className="notice notice-fail" role="alert"><div className="grow"><p><strong>The firmware stopped.</strong></p><p>{why}</p></div></div>}
-        {!hasDisplay && fw.sensors.length > 0 && <section><h3>What it sends over USB</h3><p role="status">{reading ? <strong>{(Number(reading[1]) / 100).toFixed(1)} °C, {(Number(reading[2]) / 100).toFixed(0)} %</strong> : <span className="muted">Waiting for the first reading</span>}</p></section>}
+        {!hasDisplay && fw.sensors.length > 0 && <section><h3>What it sends over USB</h3><p role="status">{reading ? <strong>{reading}</strong> : <span className="muted">Waiting for the first reading</span>}</p></section>}
         {controls.length > 0 && <section>
           <div className="row between"><h3>What the computer receives</h3>{sent.length > 0 && <button type="button" className="link small" onClick={() => setSent([])}>Clear</button>}</div>
           <ol className={s.sent} aria-live="polite">
@@ -142,7 +149,11 @@ export function TryView() {
           ) : <li key={c.ref}><button type="button" className={s.press} aria-pressed={pressed.has(c.ref)} {...hold(c.ref)}><span>{c.label ?? c.ref}</span><small>{does(c.ref, "press")}</small></button></li>)}</ul>
         </section>}
         {hasDisplay && <section><h3 className={w.mode === "creator" ? "sr" : undefined}>Its screen</h3><canvas ref={preview} className={s.oled} width={fw.display!.width * 4} height={fw.display!.height * 4} role="img" aria-label="The picture the firmware is drawing on the screen" /></section>}
-        {fw.sensors.length > 0 && <section><h3>Pretend the room is</h3><Slider label="Temperature" value={climate.t} min={-10} max={60} step={0.5} unit="°C" onChange={(t) => { setClimate({ ...climate, t }); device.current?.setClimate(t, climate.h); }} /><Slider label="Humidity" value={climate.h} min={0} max={100} unit="%" onChange={(h) => { setClimate({ ...climate, h }); device.current?.setClimate(climate.t, h); }} /></section>}
+        {fw.buzzer && <section><h3>Buzzer</h3><p role="status">{beeps ? `Beeped ${beeps} ${beeps === 1 ? "time" : "times"}` : <span className="muted">Quiet</span>}</p></section>}
+        {fw.sensors.length > 0 && <section><h3>Pretend the room is</h3>
+          {air && <><Slider label="Temperature" value={climate.t} min={-10} max={60} step={0.5} unit="°C" onChange={(t) => { setClimate({ ...climate, t }); device.current?.setClimate(t, climate.h); }} /><Slider label="Humidity" value={climate.h} min={0} max={100} unit="%" onChange={(h) => { setClimate({ ...climate, h }); device.current?.setClimate(climate.t, h); }} /></>}
+          {bright && <Slider label="Brightness" value={lux} min={0} max={1000} step={10} unit="lux" onChange={(v) => { setLux(v); device.current?.setLight(v); }} />}
+        </section>}
         {(w.mode === "engineer" || state === "failed") && <section className={s.foot}>
           <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>Unplug and plug in again</button>
           {!sampleMode && <p className="hint">This is the same compiled file you would put on the device. It cannot show how a key feels, or faults in soldering and wiring.</p>}
