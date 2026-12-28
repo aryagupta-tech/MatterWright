@@ -70,7 +70,8 @@ export function crossCheck(english: string, x: Extraction): { extraction: Extrac
   const rules = extractOffline(english);
   const negated = (quote: string) => isNegated(english, quote);
   // "No screen" is neither a screen nor a missing part. A count the model left out is read from the text.
-  x = { ...x, unsupported: x.unsupported.filter((u) => !negated(u.quote)), features: x.features.filter((f) => f.count !== 0 && !negated(f.quote)).map((f) => ({ ...f, count: f.count ?? rules.features.find((r) => r.kind === f.kind)?.count ?? null })) };
+  const excluded = new Set(rules.features.filter((f) => f.count === 0).map((f) => f.kind));
+  x = { ...x, unsupported: x.unsupported.filter((u) => !negated(u.quote)), features: x.features.filter((f) => f.count !== 0 && !excluded.has(f.kind) && !negated(f.quote)).map((f) => ({ ...f, count: f.count ?? rules.features.find((r) => r.kind === f.kind)?.count ?? null })) };
   const features = rules.features.filter((f) => !x.features.some((g) => g.kind === f.kind) && !negated(f.quote) && f.kind !== "computer_control");
   const limits = rules.limits.filter((l) => !x.limits.some((m) => m.metric === l.metric));
   // A buzzer can be built now, whatever the model remembers.
@@ -117,18 +118,37 @@ const EVIDENCE: Record<Extraction["features"][number]["kind"], RegExp> = {
   temperature: /temperature|climate|hot|warm|cold|cool|heat|degree|thermo/i, humidity: /humid|climate|moist|damp|dry/i, brightness: /bright|dark|ambient|lux|daylight|sunlight|light[ -](sensor|level|meter|intensity)/i, buzzer: /buzz|beep|chime|sound|tone|click/i, computer_control: /./,
 };
 
-const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, single: 1, two: 2, both: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const WORDS: Record<string, number> = { zero: 0, a: 1, an: 1, one: 1, single: 1, two: 2, both: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const COUNTS = Object.keys(WORDS).join("|");
 
 /** Labelled offline mode: transparent pattern matching, English only. */
 export function extractOffline(text: string): Extraction {
-  const features: Extraction["features"] = [];
-  const find = (kind: Extraction["features"][number]["kind"], noun: string, single = false) => {
+  const features: Extraction["features"] = [], countProblems: Extraction["unsupported"] = [];
+  const find = (kind: Extraction["features"][number]["kind"], noun: string, single = false, countedOnly = false) => {
     // A counted phrase wins over an uncounted one, and a count never reaches across "with", "and" or another count.
-    const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
-    const m = new RegExp(`\\b(\\d+|${COUNTS})\\s+${between}\\b(?:${noun})\\b`, "i").exec(text) ?? new RegExp(`()\\b${between}\\b(?:${noun})\\b`, "i").exec(text);
+    const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|inch(?:es)?|cm|mm|lux|percent|degrees?|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
+    // A measured value such as 300 lux or 50 percent humidity is not a sensor count.
+    const countedNoun = kind === "brightness" ? "(?:ambient )?(?:light|brightness|lux)[ -](?:sensors?|meters?)"
+      : kind === "temperature" || kind === "humidity" ? `(?:${noun})[ -]sensors?` : noun;
+    // A hyphen binds the count directly to its noun. In "two-knob light controller", only the knobs are counted.
+    const counted = new RegExp(`(?<![\\w.])(-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)|${COUNTS})(?:[-‐‑]|\\s+${between})\\b(?:${countedNoun})\\b`, "gi");
+    const matches = [...text.matchAll(counted)].filter((m) => !isNegated(text, m[0]));
+    const m = matches[0] ?? (countedOnly ? null : new RegExp(`()\\b${between}\\b(?:${noun})\\b`, "i").exec(text));
     if (!m || isNegated(text, m[0].trim())) return false;
-    const n = m[1] ? (WORDS[m[1].toLowerCase()] ?? Number(m[1])) : null;
+    const counts = matches.map((a) => WORDS[a[1]!.toLowerCase()] ?? Number(a[1]));
+    const invalid = counts.findIndex((n) => n < 0 || !Number.isSafeInteger(n));
+    if (invalid >= 0) {
+      const quote = matches[invalid]![0];
+      countProblems.push({ need: `“${quote}” needs a non-negative whole number`, quote });
+      return true;
+    }
+    if (counts.includes(0) && counts.some((n) => n > 0)) {
+      const last = matches.at(-1)!;
+      const quote = text.slice(m.index, last.index + last[0].length);
+      countProblems.push({ need: `conflicting counts in “${quote}”`, quote });
+      return true;
+    }
+    const n = counts[0];
     features.push({ kind, count: n ?? (single ? 1 : null), optional: false, quote: m[0].trim() });
     return true;
   };
@@ -138,12 +158,10 @@ export function extractOffline(text: string): Extraction {
   find("knob", "knobs?|rotary encoders?|dials?", true);
   find("display", "displays?|screens?|oleds?", true);
   // "A small light with three LEDs" and "a lamp with two lights" name the device first and count its lights second.
-  const several = "leds?|lights|lamps";
-  if (!new RegExp(`\\b(?:\\d+|${COUNTS})\\s+(?:[a-z-]+\\s+){0,2}(?:${several})\\b`, "i").test(text) || !find("light", several)) find("light", LAMPS);
+  if (!find("light", "leds?|lights|lamps", false, true)) find("light", LAMPS);
   find("temperature", "temperature|climate", true);
   find("humidity", "humidity|climate", true);
-  const ambient = AMBIENT.exec(text);
-  if (ambient && !isNegated(text, ambient[0])) features.push({ kind: "brightness", count: 1, optional: false, quote: ambient[0] });
+  find("brightness", AMBIENT.source, true);
   find("buzzer", "buzzers?|beeps?|beeper|beeping", true);
   find("computer_control", "macro ?pad|shortcuts?|volume|media|desk controller|hotkeys?", true);
   const limits: Extraction["limits"] = [];
@@ -162,7 +180,7 @@ export function extractOffline(text: string): Extraction {
     summary: text.split(/[.!?]/)[0]!.trim().slice(0, 160), features, limits, controls: [],
     look: { style, color: color as Extraction["look"]["color"], quote: null },
     priorities: { cost: /cheap|budget|afford|under|low cost/i.test(text) ? 2 : 0, size: /small|compact|tiny/i.test(text) ? 2 : 0, simplicity: /simple|minimal/i.test(text) ? 1 : 0 },
-    quantity: null, unsupported,
+    quantity: null, unsupported: [...unsupported, ...countProblems],
   };
 }
 
@@ -221,7 +239,8 @@ export interface CompiledSpec {
 export function compile(english: string, x: Extraction, env: EnvelopeResult, answers: Record<string, string>, boards: BoardOption[] = [], missing: ReadonlyMap<string, string> = new Map()): CompiledSpec {
   const dropped: string[] = [];
   const grounded = <T extends { quote: string | null }>(items: T[], what: (t: T) => string): T[] => items.filter((i) => { const ok = isGrounded(english, i.quote); if (!ok) dropped.push(what(i)); return ok; });
-  const heard = grounded(x.features, (f) => `${f.kind}: no matching words in the request`);
+  const stated = grounded(x.features, (f) => `${f.kind}: no matching words in the request`);
+  const heard = stated.filter((f) => f.count !== 0);
   const features = heard.filter((f) => !missing.has(f.kind));
   const limits = grounded(x.limits, (l) => `${l.metric} limit: no matching words in the request`).filter((l) => { const ok = saysNumber(l.quote, l.value); if (!ok) dropped.push(`${l.metric} limit of ${l.value}: that number is not in the request`); return ok; });
   const unsupported = grounded(x.unsupported, (u) => u.need).filter((u) => !(env.battery && /batter|recharg/i.test(u.need)));
@@ -243,6 +262,10 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   const get = (k: Extraction["features"][number]["kind"]) => features.find((f) => f.kind === k);
   const want = { button: get("button"), keyboard: get("keyboard"), knob: get("knob"), display: get("display"), light: get("light"), temperature: get("temperature"), humidity: get("humidity"), brightness: get("brightness"), buzzer: get("buzzer"), computer: get("computer_control") };
   let climate = want.temperature ?? want.humidity;
+  for (const [feature, part] of [[want.temperature, "climate sensor"], [want.humidity, "climate sensor"], [want.brightness, "light sensor"], [want.buzzer, "buzzer"]] as const) {
+    const need = `more than one ${part}`;
+    if (feature && (feature.count ?? 1) > 1 && !unsupported.some((u) => u.need === need)) unsupported.push({ need, quote: feature.quote });
+  }
 
   if (env.verdict === "ambiguous") {
     const a = ask({ id: "envelope", question: "Is this an ordinary, low-voltage USB gadget?", why: env.reasons[0] ?? "The request could be read as something this platform does not build.", options: [{ value: "yes", label: "Yes, powered by USB and not safety related" }, { value: "no", label: "No, it needs more than that" }], allowOther: false });
@@ -325,7 +348,7 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   if (want.display) {
     if ((want.display.count ?? 1) > 1) unsupported.push({ need: "more than one display", quote: want.display.quote });
     req({ kind: "interface", statement: "A small OLED display", priority: want.display.optional ? "should" : "must", source: said(want.display, ""), metric: { name: "display_count", op: "==", value: 1, unit: "count" }, acceptance: ["fw.display"] });
-  } else if (reads && NO_SCREEN.test(english)) {
+  } else if (reads && (NO_SCREEN.test(english) || stated.some((f) => f.kind === "display" && f.count === 0))) {
     assumptions.push("No screen, as you asked. The readings are sent to the computer as text over USB.");
   } else if (reads) {
     display = true;

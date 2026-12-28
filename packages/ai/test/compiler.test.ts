@@ -11,9 +11,72 @@ test("a light made of three LEDs has three lights", () => {
 test("counts are read across adjectives but not across clauses", () => {
   assert.equal(count("a small USB-powered desk controller with four customizable buttons, a rotary knob and an OLED display", "button"), 4);
   assert.equal(count("a desk controller with buttons", "button"), null);
+  assert.equal(count("A controller with a 0.96 inch OLED", "display"), 1);
   assert.equal(count("3 white LEDs", "light"), 3);
   assert.equal(count("twelve mechanical keys and two knobs", "knob"), 2);
   assert.equal(count("an OLED display", "light"), undefined);
+});
+test("hyphenated counts keep their values and their original evidence", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  const text = "A 2-key macro pad with a 6-LED lamp and a two-knob controller";
+  const c = compile(text, extractOffline(text), env, {});
+  assert.deepEqual(c.questions, []);
+  assert.deepEqual([c.device?.buttons.length, c.device?.leds, c.device?.encoders], [2, 6, 2]);
+  for (const [name, quote] of [["button_count", "2-key"], ["led_count", "6-LED"], ["encoder_count", "two-knob"]]) {
+    assert.deepEqual(c.view.requirements.find((r) => r.metric?.name === name)?.source, { type: "user", quote });
+  }
+  assert.equal(count("A four-button desk controller", "button"), 4);
+  assert.equal(count("A three‑button controller", "button"), 3);
+  assert.equal(count("A desk lamp with a 3-LED strip", "light"), 3);
+  assert.equal(count("A two-knob light controller with one LED", "light"), 1);
+  assert.equal(count("A 4-button controller with a rotary knob", "knob"), 1);
+  const tooMany = "A 13-button controller";
+  const blocked = compile(tooMany, extractOffline(tooMany), env, {});
+  assert.equal(blocked.device, null);
+  assert.match(blocked.questions[0]!.question, /13 buttons/);
+});
+test("explicit zero counts leave controls and lights out, including after a model cross-check", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  for (const zero of ["0", "zero"]) {
+    const text = `Four buttons with ${zero} LEDs, ${zero} knobs and ${zero} buzzers`;
+    const x = extractOffline(text);
+    const model = { ...x, features: [{ kind: "light" as const, count: 3, optional: false, quote: "LEDs" }] };
+    for (const reading of [x, crossCheck(text, model).extraction]) {
+      const c = compile(text, reading, env, {});
+      assert.deepEqual([c.device?.buttons.length, c.device?.leds, c.device?.encoders, c.device?.buzzer], [4, 0, 0, undefined], text);
+      assert.ok(!c.view.requirements.some((r) => r.metric?.name === "led_count"));
+    }
+    const climate = `A temperature sensor with ${zero} screens`;
+    assert.equal(compile(climate, extractOffline(climate), env, {}).device?.display, false);
+    const bare = `A ${zero}-screen temperature sensor`;
+    assert.equal(compile(bare, extractOffline(bare), env, {}).device?.display, false);
+    const knob = `A knob with ${zero} buttons`;
+    assert.equal(compile(knob, extractOffline(knob), env, {}).device?.buttons.length, 0);
+  }
+});
+test("readings are not counts of sensors", () => {
+  for (const text of ["300 lux", "0 lux", "0.5 lux", "300 lux light sensor"]) assert.equal(count(text, "brightness"), 1, text);
+  for (const text of ["50 percent humidity", "0 percent humidity", "50 percent humidity sensor"]) assert.equal(count(text, "humidity"), 1, text);
+  assert.equal(count("zero light sensors", "brightness"), 0);
+  assert.equal(count("zero humidity sensors", "humidity"), 0);
+});
+test("extra sensors and buzzers require a decision before using a single part", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  for (const part of ["light sensors", "temperature sensors", "humidity sensors", "buzzers"]) {
+    const text = `A four-button pad with two ${part}`;
+    const result = compile(text, extractOffline(text), env, {});
+    assert.equal(result.device, null, part);
+    assert.match(result.questions.find((q) => q.id === "unsupported")!.question, /more than one/);
+  }
+});
+test("invalid counts and contradictory zero counts do not silently become valid designs", () => {
+  const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
+  for (const phrase of ["-2 LEDs", "2.5 LEDs", ".5 LEDs", "zero LEDs and two LEDs", "2 LEDs and 0 lights"]) {
+    const text = `Four buttons with ${phrase}`;
+    const c = compile(text, extractOffline(text), env, {});
+    assert.equal(c.device, null, text);
+    assert.equal(c.questions[0]?.id, "unsupported", text);
+  }
 });
 test("a missing number becomes a question, not a guess", () => {
   const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
