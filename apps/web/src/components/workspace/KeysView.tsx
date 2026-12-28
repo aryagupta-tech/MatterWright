@@ -11,6 +11,7 @@ import { useWorkspace } from "./context";
 import { DraftBar } from "./Inspector";
 import { KeyRole, LayerTabs, layerAction } from "./KeyLayers";
 import { ProposalPanel } from "./Proposal";
+import { latest, notDue } from "./StatusCard";
 import s from "./KeysView.module.css";
 
 type Event = "press" | "cw" | "ccw";
@@ -112,11 +113,8 @@ function Firmware() {
   const build = revision.nodes.find((n) => n.kind === "fw.build"), test = revision.nodes.find((n) => n.kind === "verify.firmware");
   const files = revision.artifacts.filter((a) => a.node === "fw.build");
   const uf2 = files.find((a) => a.name.endsWith(".uf2"));
-  const results = revision.evidence.filter((e) => e.checkId.startsWith("fw."));
-  // Lights and sensors are tested only when the device has them, so an absent one must not colour the summary.
-  const part = (re: RegExp) => revision.design.components.some((c) => re.test(c.ref));
-  const has = { "fw.buttons": part(/^SW\d/), "fw.encoder": part(/^ENC\d/), "fw.display": !!revision.design.firmware.display, "fw.leds": revision.design.firmware.leds.length > 0, "fw.sensor": revision.design.firmware.sensors.some((x) => x.driver === "sht4x") } as Record<string, boolean>;
-  const run = results.filter((e) => e.result !== "NOT_RUN" || has[e.checkId] !== false);
+  // The same rules as the checks page: the newest record counts, and a part the device lacks was never due.
+  const run = latest(revision.evidence).filter((e) => e.checkId.startsWith("fw.") && !notDue(e));
   const worst = run.find((e) => e.result === "FAIL") ?? run.find((e) => e.result !== "PASS") ?? run[0];
   const line = build?.status === "succeeded" ? `Compiled${build.reused ? ", reused from an earlier version" : ""}` : build?.status === "running" ? "Compiling now" : build?.status === "failed" ? `Did not compile. ${build.error?.message ?? ""}` : "Not compiled yet";
   return (

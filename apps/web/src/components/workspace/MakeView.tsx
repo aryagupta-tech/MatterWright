@@ -116,10 +116,11 @@ function Entry({ t, proto, done }: { t: TestProcedure; proto: PrototypeView; don
   const { data: me } = useMe();
   const [f, setF] = useState({ value: "", observation: "", pass: "" as "" | "yes" | "no", instrument: "", calibrationDue: "", conditions: "Indoors, room temperature" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const [photo, setPhoto] = useState<File | null>(null);
   const [heard, setHeard] = useState<BenchNote | null>(null);
   const rec = useRecorder<BenchNote>((n) => { setHeard(n); setF((x) => ({ ...x, observation: n.observation, value: n.value === null ? x.value : String(n.value) })); }, { send: (a, sec) => call((api) => api.benchNote(a, sec)) });
   const save = useAction(async () => {
-    await call((a) => a.addResult(proto.id, { procedureId: t.id, observation: f.observation.trim(), conditions: f.conditions.trim(), ...(t.measurement ? { value: Number(f.value) } : { pass: f.pass === "yes" }), ...(f.instrument ? { instrument: f.instrument } : {}), ...(f.calibrationDue ? { calibrationDue: f.calibrationDue } : {}) }));
+    await call((a) => a.addResult(proto.id, { procedureId: t.id, observation: f.observation.trim(), conditions: f.conditions.trim(), ...(t.measurement ? { value: Number(f.value) } : { pass: f.pass === "yes" }), ...(f.instrument ? { instrument: f.instrument } : {}), ...(f.calibrationDue ? { calibrationDue: f.calibrationDue } : {}) }, photo));
     done();
   });
   return (
@@ -133,6 +134,7 @@ function Entry({ t, proto, done }: { t: TestProcedure; proto: PrototypeView; don
       <label className="field"><span>What you saw</span><textarea className="input" rows={2} required value={f.observation} onChange={set("observation")} /></label>
       {t.instrument && <div className={s.two}><label className="field"><span>Instrument used</span><input className="input" required placeholder={t.instrument} value={f.instrument} onChange={set("instrument")} /></label><label className="field"><span>Calibration valid until</span><input className="input" type="date" value={f.calibrationDue} onChange={set("calibrationDue")} /><span className="hint">Without a date the result is kept, but it does not count.</span></label></div>}
       <label className="field"><span>Conditions</span><input className="input" required value={f.conditions} onChange={set("conditions")} /></label>
+      <label className="field"><span>Photo or screenshot, if you have one</span><input className="input" type="file" accept="image/png,image/jpeg" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); save.clear(); }} /><span className="hint">PNG or JPEG, up to 8 MB. Any location saved in the photo is kept.</span></label>
       <Trouble error={save.error} />
       <button type="submit" className="btn btn-main" disabled={save.busy || (!t.measurement && !f.pass)}>{save.busy ? <><Spinner /> Saving</> : "Save result"}</button>
     </form>
@@ -148,7 +150,7 @@ function Results({ p, plan, refresh }: { p: PrototypeView; plan: TestProcedure[]
       {p.results.length ? <ul>{p.results.map((r) => (
         <li key={r.id} className={r.countsTowardRelease ? "" : s.excluded}>
           {r.countsTowardRelease ? <StatusMark result={r.pass ? "PASS" : "FAIL"} /> : <StatusMark result="UNSUPPORTED" />}
-          <div className="grow"><p>{plan.find((t) => t.id === r.procedureId)?.title ?? r.procedureId}{r.value !== null && <strong className="dim"> {r.value}</strong>}</p><p className="small muted">{r.observation}. {r.operator}, {when(r.createdAt)}</p>{!r.countsTowardRelease && <p className="small"><strong>Does not count.</strong> {r.exclusionReason}</p>}</div>
+          <div className="grow"><p>{plan.find((t) => t.id === r.procedureId)?.title ?? r.procedureId}{r.value !== null && <strong className="dim"> {r.value}</strong>}</p><p className="small muted">{r.observation}. {r.operator}, {when(r.createdAt)}{r.capture && <>. <a href={`/api/v1/prototypes/${p.id}/results/${r.id}/capture`} target="_blank" rel="noreferrer">View photo</a></>}</p>{!r.countsTowardRelease && <p className="small"><strong>Does not count.</strong> {r.exclusionReason}</p>}</div>
           {r.origin === "synthetic" && <span className="tag">Made up</span>}
         </li>))}</ul> : <p className="muted small">Nothing measured yet.</p>}
       {editable && <p className="small muted"><button type="button" className="link" disabled={demo.busy} onClick={() => void demo.run()}>Fill in made-up results</button> to see how this looks. They are marked and never count.</p>}

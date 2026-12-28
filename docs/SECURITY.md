@@ -15,6 +15,8 @@ Private designs, accounts, the Sarvam key, the machine that runs the engines, an
 | A model invents a part, price or number | Parts and prices come from the catalog. Numbers not present in the request are dropped. Datasheet values must be found in the text of the page they cite, and a person confirms them | AI and catalog tests |
 | Simulated results used as proof | Origin is stored with the result and the gate ignores anything not live or physical | Gate tests, drill |
 | A visitor approves their own build | Named session, project role, independent operator credential and matching revision and package hashes are required. No self-enrollment endpoint exists. | API tests and offline drills |
+| An attached photo carries something harmful | Only files that begin as PNG or JPEG are accepted, up to 8 MB. They are never parsed, and are served with a fixed type in a sandbox to project members | API tests |
+| A saved reading is changed later | Database triggers refuse updates to results and prototypes. Deleting the whole project still removes them | API tests |
 | Several units look like a single tested prototype | Keep results per serial, match firmware and revision, and require a named operator. The platform still depends on honest manual entry. | API and gate tests |
 | An agent releases or buys something | API keys cannot approve, record physical tests or order. Ordering needs a person, an approved quote and the typed word ORDER | API tests |
 | Someone runs up the AI bill | Budget per workspace, optional ceiling per day for the whole site, money set aside before each call so parallel calls cannot share it, sizes measured by the server and not taken from the caller, rate limits, cache by content | AI and API tests |

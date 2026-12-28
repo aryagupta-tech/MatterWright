@@ -510,22 +510,25 @@ describe("limits, money and sharing", () => {
       for (const serial of ["MW-A", "MW-B"]) units.push((await a.call("POST", `/projects/${project.id}/prototypes`, { serial, revisionId: revision.id })).body.id);
       const plan: TestProcedure[] = (await a.call("GET", `/revisions/${revision.id}/test-plan`)).body.procedures;
       // Fixture readings live only in the disposable integration database.
-      for (const [i, proc] of plan.entries()) {
-        const result = await a.call("POST", `/prototypes/${units[i % 2]}/results`, {
+      const measure = async (unit: string, proc: TestProcedure) => {
+        const result = await a.call("POST", `/prototypes/${unit}/results`, {
           procedureId: proc.id, value: proc.measurement?.min ?? 0, pass: true, conditions: "fixture only", observation: "fixture only",
           instrument: proc.instrument, calibrationDue: "2099-01-01",
         });
         assert.equal(result.status, 201);
         assert.equal(result.body.results.at(-1).pass, true);
-      }
+      };
+      for (const [i, proc] of plan.entries()) await measure(units[i % 2]!, proc);
       const gate = () => box.projects.gate(revision.id);
       assert.match((await gate()).blockers[0]!.message, /single prototype/);
-      await box.db.query("update test_results set prototype_id = $1 where prototype_id = $2", units);
+      await assert.rejects(box.db.query("update test_results set prototype_id = $1 where prototype_id = $2", units), /append-only/);
+      await assert.rejects(box.db.query("update prototypes set firmware_sha256 = 'wrong' where id = $1", [units[0]]), /append-only/);
+      for (const [i, proc] of plan.entries()) if (i % 2) await measure(units[0]!, proc);
       assert.equal((await gate()).level, "PHYSICALLY_TESTED");
       const report = await (await a.call("GET", `/revisions/${revision.id}/check-report`)).res.text();
       assert.match(report, /Release level: physically tested/);
       assert.doesNotMatch(report, /No physical device was tested/);
-      await box.db.query("update prototypes set firmware_sha256 = 'wrong' where id = $1", [units[0]]);
+      await box.db.query("update artifacts set sha256 = repeat('b',64) where revision_id = $1 and node = 'fw.build' and name = 'firmware.uf2'", [revision.id]);
       assert.equal((await gate()).level, "PROTOTYPE_APPROVED");
       const stale = (await a.call("GET", `/projects/${project.id}/prototypes`)).body.prototypes.find((p: {id: string}) => p.id === units[0]);
       assert.equal(stale.status, "registered");
@@ -568,6 +571,48 @@ describe("limits, money and sharing", () => {
       const base = { procedureId: "rail-voltage", observation: "Read on the bench", instrument: "Multimeter", conditions: "22 °C", value: 3.3 };
       assert.equal((await a.call("POST", `/prototypes/${p.id}/results`, base)).body.results.at(-1).countsTowardRelease, false);
       assert.equal((await a.call("POST", `/prototypes/${p.id}/results`, { ...base, calibrationDue: "2099-01-01" })).body.results.at(-1).countsTowardRelease, true);
+    } finally { await box.close(); }
+  });
+  test("a photo stays with its reading, private and unchanged", async () => {
+    const box = await boot();
+    try {
+      const a = await new Client(box).signup("ivy"), { project, revision } = await a.built();
+      await qualify(a);
+      await a.call("POST", `/revisions/${revision.id}/approvals`, { statement: "Reviewed schematic, board and enclosure files", scope: "one" });
+      const p = (await a.call("POST", `/projects/${project.id}/prototypes`, { serial: "MW-001", revisionId: revision.id })).body;
+      const reading = { procedureId: "rail-voltage", observation: "Read on the bench", instrument: "Multimeter", calibrationDue: "2099-01-01", conditions: "22 °C", value: 3.3 };
+      // Phones may append bytes after the end of the image.
+      const photo = Buffer.concat([Buffer.from("ffd8ffe000104a46494600", "hex"), Buffer.alloc(40), Buffer.from("ffd9", "hex"), Buffer.from("trailer")]);
+      const upload = async (c: Client, bytes: Buffer, type = "image/jpeg", say: object = reading) => {
+        const form = new FormData();
+        form.set("reading", JSON.stringify(say)); form.set("file", new File([new Uint8Array(bytes)], "bench.jpg", { type }));
+        const r = await c.app.request(`/api/v1/prototypes/${p.id}/results`, { method: "POST", headers: { cookie: c.cookie }, body: form });
+        return { status: r.status, body: await r.json() as any };
+      };
+      const saved = await upload(a, photo);
+      assert.equal(saved.status, 201, JSON.stringify(saved.body));
+      const result = saved.body.results.at(-1), path = `/prototypes/${p.id}/results/${result.id}/capture`;
+      assert.equal(result.countsTowardRelease, true);
+      assert.deepEqual([result.capture.size, result.capture.mediaType], [photo.length, "image/jpeg"]);
+      const got = await a.call("GET", path);
+      assert.deepEqual(Buffer.from(await got.res.arrayBuffer()), photo);
+      assert.equal(got.res.headers.get("content-type"), "image/jpeg");
+      assert.equal(got.res.headers.get("x-content-type-options"), "nosniff");
+      const stranger = await new Client(box).signup("jon");
+      assert.equal((await stranger.call("GET", path)).status, 404);
+      assert.equal((await upload(stranger, photo)).status, 404);
+      assert.equal((await new Client(box).call("GET", path)).status, 401);
+      // Nothing is stored when the file or the reading is refused.
+      assert.equal((await upload(a, Buffer.from("<svg onload=alert(1)>".repeat(5)))).body.error.code, "invalid_capture");
+      assert.equal((await upload(a, photo, "image/png")).body.error.code, "invalid_capture");
+      assert.equal((await upload(a, Buffer.concat([photo, Buffer.alloc(8 * 1024 * 1024)]))).status, 413);
+      assert.equal((await upload(a, photo, "image/jpeg", { ...reading, origin: "physical" })).status, 422);
+      const plain = (await a.call("POST", `/prototypes/${p.id}/results`, reading)).body.results;
+      assert.equal(plain.length, 2);
+      assert.equal((await a.call("GET", `/prototypes/${p.id}/results/${plain[1].id}/capture`)).status, 404);
+      await assert.rejects(box.db.query("update test_results set body = '{}'"), /append-only/);
+      assert.equal((await a.call("DELETE", `/projects/${project.id}`)).status < 300, true, "a project with readings can still be deleted");
+      assert.equal((await a.call("GET", path)).status, 404);
     } finally { await box.close(); }
   });
   test("without AI, English is read whatever language is selected, and other scripts get a clear answer", async () => {

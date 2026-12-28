@@ -11,6 +11,7 @@ import { newId, type Config } from "./config.ts";
 import type { Db, Row } from "./db.ts";
 import { countPages } from "./pdf.ts";
 import { ApiFailure, forbidden, notFound } from "./errors.ts";
+import { Reading } from "./lab.ts";
 import { Make, PROVIDERS } from "./make.ts";
 import { MODULES } from "./modules.ts";
 import { fileSlug } from "./report.ts";
@@ -39,7 +40,7 @@ const Text = (max: number) => z.string().trim().min(1).max(max);
 
 export function createApp(d: Deps): Hono<Env> {
   const { config, db, projects } = d;
-  const make = new Make(projects);
+  const make = new Make(projects, d.store);
   const limit = new Limiter();
   const app = new Hono<Env>();
   const started = Date.now();
@@ -69,7 +70,8 @@ export function createApp(d: Deps): Hono<Env> {
   const tooLarge = () => { throw new ApiFailure(413, "too_large", "That is too large to upload"); };
   const small = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge }), large = bodyLimit({ maxSize: 11 * 1024 * 1024, onError: tooLarge });
   /** Files are read only after sign-in, and only a few at a time, so strangers cannot fill the memory. */
-  const isUpload = (c: Context) => c.req.method === "POST" && /\/(datasheets|voice\/(transcribe|note))$/.test(c.req.path);
+  const isUpload = (c: Context) => c.req.method === "POST" && (/\/(datasheets|voice\/(transcribe|note))$/.test(c.req.path)
+    || (/\/prototypes\/[^/]+\/results$/.test(c.req.path) && !!c.req.header("content-type")?.startsWith("multipart/form-data")));
   let uploads = 0;
   api.use((c, next) => (isUpload(c) ? next() : small(c, next)));
   /** Cookie requests that change something must come from the studio's own origin. */
@@ -346,7 +348,18 @@ export function createApp(d: Deps): Hono<Env> {
   api.post("/revisions/:id/approvals", async (c) => { const b = await json(c, z.object({ statement: z.string().trim().min(20, "Say in a sentence what you reviewed").max(1000), scope: Text(200) })); return c.json(await make.approve(who(c), id(c), b.statement, b.scope), 201); });
   api.get("/projects/:id/prototypes", async (c) => c.json({ prototypes: await make.prototypes(who(c), id(c)) }));
   api.post("/projects/:id/prototypes", async (c) => { const b = await json(c, z.object({ serial: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{1,31}$/, "Use letters, digits and dashes"), revisionId: z.string() })); return c.json(await make.registerPrototype(who(c), id(c), b.serial, b.revisionId), 201); });
-  api.post("/prototypes/:id/results", async (c) => c.json(await make.record(who(c), id(c), await json(c, z.object({ procedureId: z.string(), value: z.number().finite().nullish(), observation: Text(1000), pass: z.boolean().optional(), instrument: z.string().max(100).nullish(), calibrationDue: z.iso.date().nullish(), conditions: Text(300) }))), 201));
+  /** JSON, or a form with the same JSON in "reading" and a photo or instrument screenshot in "file". */
+  api.post("/prototypes/:id/results", async (c) => {
+    if (!isUpload(c)) return c.json(await make.record(who(c), id(c), await json(c, Reading)), 201);
+    await make.checkOperator(who(c), id(c));
+    const form = await c.req.formData(), f = form.get("file"), reading = form.get("reading");
+    if (!(f instanceof File)) throw new ApiFailure(422, "no_file", "Choose a photo or screenshot");
+    return c.json(await make.record(who(c), id(c), Reading.parse(JSON.parse(typeof reading === "string" ? reading : "")), "physical", f), 201);
+  });
+  api.get("/prototypes/:id/results/:result/capture", async (c) => {
+    const r = await make.capture(who(c), id(c), id(c, "result"));
+    return c.body(new Uint8Array(r.bytes), 200, { "content-type": r.mediaType, "cache-control": "private, no-store", "content-disposition": `inline; filename="${r.filename}"`, "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff" });
+  });
   api.post("/prototypes/:id/synthetic-run", async (c) => c.json(await make.syntheticRun(who(c), id(c)), 201));
   api.get("/revisions/:id/quotes", async (c) => c.json({ quotes: await make.quotes(who(c), id(c)), providers: PROVIDERS }));
   api.post("/revisions/:id/quotes", async (c) => { const b = await json(c, z.object({ quantity: z.number().int().min(1).max(1000), providerId: z.string() })); return c.json(await make.draftQuote(who(c), id(c), b.quantity, b.providerId), 201); });

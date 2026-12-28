@@ -41,8 +41,8 @@ export class Projects {
     const { row, role } = await this.access(actor, rev.project_id, need).catch((e) => { throw e instanceof ApiFailure && e.status === 404 ? notFound("revision") : e; });
     return { rev, role, project: row };
   }
-  async audit(actor: Actor, action: string, subject: string, detail: object = {}): Promise<void> {
-    await this.db.query("insert into audit_log (org_id, actor, action, subject, detail) values ($1,$2,$3,$4,$5)", [actor.orgId, actor.via === "key" ? `key:${actor.keyId}` : actor.userId, action, subject, JSON.stringify(detail)]);
+  async audit(actor: Actor, action: string, subject: string, detail: object = {}, db: Db = this.db): Promise<void> {
+    await db.query("insert into audit_log (org_id, actor, action, subject, detail) values ($1,$2,$3,$4,$5)", [actor.orgId, actor.via === "key" ? `key:${actor.keyId}` : actor.userId, action, subject, JSON.stringify(detail)]);
   }
   run(p: Promise<unknown>): void { const t = p.catch((e) => log("background_failed", { message: (e as Error).message }, "error")).finally(() => this.background.delete(t)); this.background.add(t); }
   private changed(id: string) { this.orch.emit(id, { type: "project", projectId: id }); }

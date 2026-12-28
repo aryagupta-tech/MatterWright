@@ -43,6 +43,8 @@ Compiling is recorded, but it is not counted as working. A 3D model is not count
 
 The test plan is made from the requirements of the version. Each result needs a prototype serial, the exact version, an observation, the conditions and, where it applies, a value, an instrument and its calibration date. A reading from an instrument with no valid calibration date is kept but does not count. The simulated run exists to show the workflow. Its results are stored as synthetic, shown as simulated, and the gate names them as the reason it stays closed.
 
+A result can carry a photo or an instrument screenshot. It is stored unchanged with its SHA-256, including any location data in the file, and only project members can open it. It supports the reading and does not decide the result. The database refuses changes to a saved result or to the version and firmware of a prototype. A mistake is corrected by recording a new result. A project can hold 128 MB of attachments.
+
 ## When a check fails
 
 `Ask for a repair` proposes operations that address the failure, for example a thicker wall. A proposal is previewed like any other change and must pass every check itself. It may not relax a requirement. When no repair is known the platform says so.

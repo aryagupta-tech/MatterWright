@@ -115,7 +115,9 @@ export interface ProposalView {
 }
 
 export interface TestProcedure { id: string; title: string; requirementIds: string[]; steps: string[]; measurement: { name: string; unit: string; min?: number; max?: number } | null; instrument: string | null; safety: string[] }
+export interface LabCapture { sha256: string; size: number; mediaType: "image/png" | "image/jpeg" }
 export interface TestResultView {
+  capture?: LabCapture;
   id: string; procedureId: string; origin: "physical" | "synthetic"; value: number | null; observation: string; pass: boolean;
   instrument: string | null; calibrationDue: string | null; conditions: string; operator: string; createdAt: string; evidenceArtifactId: string | null; countsTowardRelease: boolean; exclusionReason: string | null;
 }

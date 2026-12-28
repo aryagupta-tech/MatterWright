@@ -45,7 +45,8 @@ Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls tha
 | `GET /revisions/:id/test-plan` | → `{procedures: TestProcedure[]}` |
 | `POST /revisions/:id/approvals` | `{statement, scope}` → `GateView` (named reviewer or owner with an active operator-issued credential, session only) |
 | `GET·POST /projects/:id/prototypes` | `{serial, revisionId}` → `{prototypes}` · `PrototypeView` |
-| `POST /prototypes/:id/results` | `{procedureId, value?, observation, pass?, instrument?, calibrationDue?, conditions}` → `PrototypeView` (named operator session and matching firmware required) |
+| `POST /prototypes/:id/results` | `{procedureId, value?, observation, pass?, instrument?, calibrationDue?, conditions}` → `PrototypeView` (named operator session and matching firmware required). To attach a photo, send a form with this JSON in `reading` and a PNG or JPEG up to 8 MB in `file` |
+| `GET /prototypes/:id/results/:result/capture` | The attached photo, for project members only. The result carries its `capture.sha256` |
 | `POST /prototypes/:id/synthetic-run` | → `PrototypeView`; results are marked synthetic and never count |
 | `GET·POST /revisions/:id/quotes` | `{quantity, providerId}` → `{quotes}` · `QuoteView` |
 | `POST /quotes/:id/record` | the supplier's real answer, entered by a person → `QuoteView` |

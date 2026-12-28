@@ -1,9 +1,11 @@
-import type { Design, OrderStatus, OrderView, PrototypeView, QuoteLine, QuoteView, TestProcedure, TestResultView } from "@matterwright/ir";
+import type { Design, LabCapture, OrderStatus, OrderView, PrototypeView, QuoteLine, QuoteView, TestProcedure, TestResultView } from "@matterwright/ir";
 import { testPlan } from "@matterwright/verify";
 import type { Actor } from "./auth.ts";
 import { newId } from "./config.ts";
 import type { Row } from "./db.ts";
 import { ApiFailure, conflict, forbidden, notFound } from "./errors.ts";
+import { readCapture, type ReadingInput } from "./lab.ts";
+import type { BlobStore } from "./store.ts";
 import type { Projects } from "./projects.ts";
 
 /** Physical testing, quotes and orders: everything with consequences outside the software. */
@@ -34,7 +36,8 @@ export function estimateLines(d: Design, quantity: number): QuoteLine[] {
 
 export class Make {
   private readonly p: Projects;
-  constructor(p: Projects) { this.p = p; }
+  private readonly store: BlobStore;
+  constructor(p: Projects, store: BlobStore) { this.p = p; this.store = store; }
   private get db() { return this.p.db; }
 
   private async packageHash(revisionId: string): Promise<string> {
@@ -100,7 +103,23 @@ export class Make {
     return { id, serial: r.serial, revisionId: r.revision_id, revisionHash: r.revision_hash, firmwareSha256: r.firmware_sha256, status, createdAt: r.created_at, results };
   }
 
-  async record(actor: Actor, prototypeId: string, input: { procedureId: string; value?: number | null; observation: string; pass?: boolean; instrument?: string | null; calibrationDue?: string | null; conditions: string }, origin: "physical" | "synthetic" = "physical"): Promise<PrototypeView> {
+  async checkOperator(actor: Actor, prototypeId: string) {
+    if (actor.via !== "session" || actor.guest) throw forbidden("Physical measurements need a named operator account");
+    await this.protoRow(actor, prototypeId, "edit");
+  }
+
+  async capture(actor: Actor, prototypeId: string, resultId: string) {
+    await this.protoRow(actor, prototypeId, "view");
+    const result = (await this.db.query("select body from test_results where prototype_id = $1 and id = $2 and origin = 'physical'", [prototypeId, resultId]))[0];
+    const capture: LabCapture | undefined = result?.body.capture;
+    if (!capture) throw notFound("lab capture");
+    const bytes = await this.store.get(capture.sha256);
+    await this.p.audit(actor, "test.download", resultId, { prototypeId, sha256: capture.sha256 });
+    return { bytes, mediaType: capture.mediaType, filename: `${result!.body.evidenceArtifactId}.${capture.mediaType === "image/png" ? "png" : "jpg"}` };
+  }
+
+  async record(actor: Actor, prototypeId: string, input: ReadingInput, origin: "physical" | "synthetic" = "physical", file?: File): Promise<PrototypeView> {
+    if (file && origin !== "physical") throw forbidden("A simulation cannot supply a lab capture");
     const r = await this.protoRow(actor, prototypeId, "edit");
     if (origin === "physical" && !["PROTOTYPE_APPROVED", "PHYSICALLY_TESTED"].includes((await this.p.gate(r.revision_id)).level)) throw conflict("gate_closed", "This prototype needs a current approval");
     if (origin === "physical" && (actor.via !== "session" || actor.guest)) throw forbidden("Physical measurements need a named operator account");
@@ -120,9 +139,22 @@ export class Make {
     }
     if (proc.instrument && !input.instrument?.trim()) throw new ApiFailure(422, "instrument_required", `Name the instrument you used (${proc.instrument.toLowerCase()})`);
     const reason = origin === "synthetic" ? "Simulated data never counts as a physical test" : proc.instrument && !input.calibrationDue ? "No calibration date was given for the instrument" : input.calibrationDue && new Date(input.calibrationDue).getTime() < Date.now() ? "The instrument's calibration had expired" : null;
-    const body = { value: input.value ?? null, observation: input.observation, instrument: input.instrument ?? null, calibrationDue: input.calibrationDue ?? null, conditions: input.conditions, evidenceArtifactId: null };
-    await this.db.query("insert into test_results (id, prototype_id, procedure_id, origin, body, pass, exclusion_reason, operator, operator_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [newId("res"), prototypeId, input.procedureId, origin, JSON.stringify(body), pass, reason, origin === "synthetic" ? "Simulated lab" : actor.name, origin === "physical" ? actor.userId : null]);
-    await this.p.audit(actor, "test.record", prototypeId, { procedureId: input.procedureId, origin, pass });
+    const image = file ? await readCapture(file) : null;
+    const resultId = newId("res"), evidenceArtifactId = image ? newId("lab") : null;
+    await this.db.tx(async (db) => {
+      let capture: LabCapture | undefined;
+      if (image) {
+        // Serialize the quota check for simultaneous uploads to the same project.
+        await db.query("select id from projects where id = $1 for update", [r.project_id]);
+        const used = await db.query(`select coalesce(sum((t.body->'capture'->>'size')::bigint), 0) as bytes
+          from test_results t join prototypes p on p.id = t.prototype_id where p.project_id = $1`, [r.project_id]);
+        if (Number(used[0]!.bytes) + image.bytes.length > 128 * 1024 * 1024) throw new ApiFailure(413, "capture_quota", "This project has reached its 128 MB lab attachment limit");
+        capture = { sha256: await this.store.put(image.bytes), size: image.bytes.length, mediaType: image.mediaType };
+      }
+      const body = { value: input.value ?? null, observation: input.observation, instrument: input.instrument ?? null, calibrationDue: input.calibrationDue ?? null, conditions: input.conditions, evidenceArtifactId, capture };
+      await db.query("insert into test_results (id, prototype_id, procedure_id, origin, body, pass, exclusion_reason, operator, operator_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)", [resultId, prototypeId, input.procedureId, origin, JSON.stringify(body), pass, reason, origin === "synthetic" ? "Simulated lab" : actor.name, origin === "physical" ? actor.userId : null]);
+      await this.p.audit(actor, "test.record", prototypeId, { resultId, procedureId: input.procedureId, origin, pass, evidenceArtifactId, capture }, db);
+    });
     this.p.orch.emit(r.project_id, { type: "revision", revisionId: r.revision_id });
     return this.prototype(actor, prototypeId);
   }

@@ -53,7 +53,7 @@ export interface Api {
   approve(id: string, b: { statement: string; scope: string }): Promise<GateView>;
   prototypes(id: string): Promise<PrototypeView[]>;
   addPrototype(id: string, b: { serial: string; revisionId: string }): Promise<PrototypeView>;
-  addResult(prototypeId: string, b: ResultInput): Promise<PrototypeView>;
+  addResult(prototypeId: string, b: ResultInput, photo?: File | null): Promise<PrototypeView>;
   syntheticRun(prototypeId: string): Promise<PrototypeView>;
   quotes(id: string): Promise<{ quotes: QuoteView[]; providers: Provider[] }>;
   addQuote(id: string, b: { quantity: number; providerId: string }): Promise<QuoteView>;
@@ -141,7 +141,13 @@ export const http: Api = {
   approve: (id, b) => post(`/revisions/${enc(id)}/approvals`, b),
   prototypes: async (id) => (await get<{ prototypes: PrototypeView[] }>(`/projects/${enc(id)}/prototypes`)).prototypes,
   addPrototype: (id, b) => post(`/projects/${enc(id)}/prototypes`, b),
-  addResult: (id, b) => post(`/prototypes/${enc(id)}/results`, b),
+  addResult: (id, b, photo) => {
+    if (!photo) return post(`/prototypes/${enc(id)}/results`, b);
+    const form = new FormData();
+    form.append("reading", JSON.stringify(b));
+    form.append("file", photo);
+    return post(`/prototypes/${enc(id)}/results`, form);
+  },
   syntheticRun: (id) => post(`/prototypes/${enc(id)}/synthetic-run`),
   quotes: (id) => get(`/revisions/${enc(id)}/quotes`),
   addQuote: (id, b) => post(`/revisions/${enc(id)}/quotes`, b),
