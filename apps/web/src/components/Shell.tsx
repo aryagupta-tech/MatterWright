@@ -13,7 +13,7 @@ import s from "./Shell.module.css";
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className={s.logo} aria-label="MatterWright, start page">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="var(--mark)" /><path d="M6 7v18M26 7v18M6 16h20M10.5 11.5 6 16l4.5 4.5M21.5 11.5 26 16l-4.5 4.5" fill="none" stroke="var(--on-mark)" strokeWidth="2.6" /></svg>
+      <img src="/matterwright.svg" width={30} height={30} alt="" />
       {!compact && <span>MatterWright</span>}
     </Link>
   );

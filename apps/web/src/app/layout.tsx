@@ -4,6 +4,7 @@ import { fontVariables } from "../lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: { url: "/matterwright.svg", type: "image/svg+xml", sizes: "any" } },
   title: { default: "MatterWright", template: "%s · MatterWright" },
   description: "Describe a device in your own language and get a checked circuit, case and firmware you can build.",
 };

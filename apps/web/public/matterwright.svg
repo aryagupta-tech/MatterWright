@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#151515">
+  <title>MatterWright</title>
+  <rect width="48" height="48" rx="11" fill="#ffd21f"/>
+  <path d="M6 14 15 8.75 24 14 33 8.75 42 14V32L34.5 36.4V18.8L24 25 13.5 18.8V36.4L6 32Z"/>
+  <path d="M17 25 24 29.1 31 25V35.8L24 40 17 35.8Z"/>
+</svg>

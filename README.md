@@ -1,4 +1,4 @@
-# MatterWright
+# <img src="apps/web/public/matterwright.svg" width="32" height="32" align="absmiddle" alt=""> MatterWright
 
 Say what you want in your own language. Generate board and enclosure files, then try the compiled firmware in a browser emulator. Physical testing still requires a real prototype.
 
@@ -74,7 +74,7 @@ All calls go through [one gateway](packages/ai/src/gateway.ts) that validates ea
 
 ## Tested
 
-Measured on 26 December 2026 with the real engines and live Sarvam models. The automated and browser tests were rerun on 28 December, the browser tests against the live site.
+The request benchmark used real engines and live Sarvam models on 26 December 2026. On 28 December the live browser suite ran before the logo and keyboard changes. A separate local Chrome check covered the new logo and keyboard layers with a compiled firmware fixture.
 
 | What | Result |
 | --- | --- |
@@ -83,7 +83,9 @@ Measured on 26 December 2026 with the real engines and live Sarvam models. The a
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Offline drills on 27 December](bench/results/offline-audit.json) | 12 of 12 covering interrupted builds, failed checks, repairs, approval rules and isolation |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 239 of 239, plus 18 of 18 in a real browser |
+| Automated tests | 260 of 260 passed locally |
+| Browser tests | 18 of 18 passed on the live site at `11c9693` |
+| Electrical checks | 93 of 93 saved designs passed the updated checker, including 59 with I²C devices |
 
 Read the [build review](docs/BUILD-REVIEW.md) for the scope of the tests and the remaining gaps.
 
