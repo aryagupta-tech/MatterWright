@@ -1,4 +1,5 @@
 import type { Action, Design, Operation } from "@matterwright/ir";
+import { binding } from "../../lib/keyBindings";
 import { actionLabel, KEY_NAME, MEDIA_LABEL, MOD_LABEL } from "../../lib/words";
 import { Segmented } from "../ui";
 
@@ -11,14 +12,13 @@ const CAP: Record<string, string> = { BACKSPACE: "Bksp", DELETE: "Del", PAGEUP: 
 export function capText(a: Action): string {
   if (a.type === "key") return [...a.mods.map((m) => MOD_LABEL[m]), CAP[a.key] ?? (a.key.startsWith("KP_") ? PAD[a.key.slice(3)] ?? a.key.slice(3) : KEY_NAME[a.key] ?? a.key)].join(" ");
   if (a.type === "media") return MEDIA[a.usage];
-  if (a.type === "none") return "";
+  if (a.type === "none") return "Off";
   return a.type === "layer" ? `Layer ${a.layer}` : actionLabel(a);
 }
 
 /** What a key does on a layer above the base, or null when it does the same as on the layer below. */
 export function layerAction(d: Design, draft: Operation[], layer: number, ref: string): { action: Action; short: string } | null {
-  const edit = draft.find((o): o is Extract<Operation, { op: "set_binding" }> => o.op === "set_binding" && o.ref === ref && o.layer === layer);
-  const action = edit?.action ?? d.firmware.layers?.[layer - 1]?.bindings.find((b) => b.ref === ref)?.action;
+  const action = binding(d.firmware, draft, ref, "press", layer);
   return action ? { action, short: capText(action) } : null;
 }
 

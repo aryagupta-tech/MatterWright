@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts", "packages/*/src", "packages/*/test", "apps/api/src", "apps/api/test", "bench", "e2e"]
+  "include": ["scripts", "packages/*/src", "packages/*/test", "apps/api/src", "apps/*/test", "bench", "e2e"]
 }

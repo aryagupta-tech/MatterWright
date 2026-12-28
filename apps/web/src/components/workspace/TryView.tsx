@@ -3,6 +3,7 @@ import type { Firmware } from "@matterwright/ir";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LiveState } from "../../three/ProductScene";
 import { call } from "../../lib/api";
+import { updateLayers, type LayerState } from "../../lib/keyBindings";
 import { useMedia } from "../../lib/hooks";
 import { actionLabel, KEY_NAME, MEDIA_LABEL, MOD_LABEL } from "../../lib/words";
 import { Icon } from "../icons";
@@ -23,7 +24,7 @@ export interface EmulatedDevice {
   on(event: "display", f: (e: { framebuffer: Uint8Array; width: number; height: number; on: boolean }) => void): () => void;
   on(event: "led", f: (e: { ref: string; brightness: number }) => void): () => void;
   on(event: "buzzer", f: (e: { hz: number }) => void): () => void;
-  on(event: "log", f: (e: { t: number; line: string }) => void): () => void;
+  on(event: "log", f: (e: { t: number; line: string; fields: Record<string, string> }) => void): () => void;
   on(event: "usb", f: (e: { t: number }) => void): () => void;
   on(event: "state", f: (e: { state: string; reason: string }) => void): () => void;
 }
@@ -47,6 +48,7 @@ export function TryView() {
   const [sent, setSent] = useState<Sent[]>([]);
   const [log, setLog] = useState<string[]>([]);
   const [pressed, setPressed] = useState<ReadonlySet<string>>(new Set());
+  const [layers, setLayers] = useState<LayerState>(new Map());
   const [turns, setTurns] = useState<Record<string, number>>({});
   const [lights, setLights] = useState<Record<string, number>>({});
   const [climate, setClimate] = useState({ t: 24, h: 55 });
@@ -67,7 +69,7 @@ export function TryView() {
     if (!can) return;
     let gone = false, d: EmulatedDevice | null = null;
     const undo: (() => void)[] = [];
-    setState("starting"); setUsb(false); setSent([]); setLog([]); setLights({}); setTurns({}); setPressed(new Set()); setBeeps(0);
+    setState("starting"); setUsb(false); setSent([]); setLog([]); setLights({}); setTurns({}); setPressed(new Set()); setLayers(new Map()); setBeeps(0);
     if (fw.display) { const c = document.createElement("canvas"); c.width = fw.display.width * 4; c.height = fw.display.height * 4; canvas.current = c; }
     boot(uf2, fw).then((dev) => {
       if (gone) { dev.stop(); return; }
@@ -81,7 +83,10 @@ export function TryView() {
         dev.on("display", (e) => { draw(canvas.current, e.framebuffer, e.width, e.height); draw(preview.current, e.framebuffer, e.width, e.height); setFrame((n) => n + 1); }),
         dev.on("led", (e) => setLights((l) => ({ ...l, [e.ref]: e.brightness }))),
         dev.on("buzzer", (e) => { if (e.hz > 0) setBeeps((n) => n + 1); }),
-        dev.on("log", (e) => setLog((l) => [...l, `${(e.t / 1000).toFixed(3)}  ${e.line}`].slice(-200))),
+        dev.on("log", (e) => {
+          if (fw.matrix) setLayers((previous) => updateLayers(previous, e.fields));
+          setLog((l) => [...l, `${(e.t / 1000).toFixed(3)}  ${e.line}`].slice(-200));
+        }),
         dev.on("usb", () => setUsb(true)),
         dev.on("state", (e) => { if (e.state !== "running") { setState("failed"); setWhy(e.reason); } }),
       );
@@ -132,7 +137,7 @@ export function TryView() {
         {state === "starting" && <p className={s.boot} role="status"><Spinner /> Starting the firmware</p>}
         <p className={s.how}>{how}</p>
       </div>
-      {grid && <KeyboardPad design={design} pressed={pressed} onPress={press} />}
+      {grid && <KeyboardPad design={design} layers={layers} pressed={pressed} onPress={press} />}
       <aside className={s.side} aria-label="Device in the emulator">
         {state === "failed" && <div className="notice notice-fail" role="alert"><div className="grow"><p><strong>The firmware stopped.</strong></p><p>{why}</p></div></div>}
         {!hasDisplay && fw.sensors.length > 0 && <section><h3>What it sends over USB</h3><p role="status">{reading ? <strong>{reading}</strong> : <span className="muted">Waiting for the first reading</span>}</p></section>}

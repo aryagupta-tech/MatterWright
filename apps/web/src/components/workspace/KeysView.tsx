@@ -2,6 +2,7 @@
 import type { Action, Operation } from "@matterwright/ir";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bytes } from "../../lib/format";
+import { binding } from "../../lib/keyBindings";
 import { actionLabel, KEY_NAME, MEDIA_LABEL, MOD_LABEL } from "../../lib/words";
 import { DevicePlan } from "../DevicePlan";
 import { Icon } from "../icons";
@@ -25,7 +26,7 @@ export function KeysView() {
   const [picked, setPicked] = useState<string | null>(w.selected);
   const ref = picked && controls.some((c) => c.ref === picked) ? picked : controls[0]?.ref ?? null;
   const label = (r: string) => (w.draft.find((o) => o.op === "set_label" && o.ref === r) as { label: string } | undefined)?.label ?? d.components.find((c) => c.ref === r)?.label ?? r;
-  const action = (r: string, e: Event): Action => (w.draft.find((o) => o.op === "set_binding" && o.ref === r && o.event === e) as Extract<Operation, { op: "set_binding" }> | undefined)?.action ?? d.firmware.bindings.find((b) => b.ref === r && b.event === e)?.action ?? { type: "none" };
+  const action = (r: string, e: Event): Action => binding(d.firmware, w.draft, r, e) ?? { type: "none" };
   // Knobs do the same on every layer, so a layer has only keys to change.
   const [layer, setLayer] = useState(0), layers = d.firmware.layers ?? [], above = layer > 0 && !!ref?.startsWith("SW");
   // A modifier, a layer key and a key left as it is have nothing more to choose.
