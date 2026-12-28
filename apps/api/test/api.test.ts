@@ -45,7 +45,8 @@ describe("one design from request to order", () => {
   test("the check report lists every recorded check with its result, and is private", async () => {
     const r = await ann.rev(revId), res = await ann.call("GET", `/revisions/${revId}/check-report`), text = await res.res.clone().text().catch(() => String(res.body));
     for (const e of r.evidence) assert.ok(text.includes(`Check \`${e.checkId}\``), e.checkId);
-    assert.match(text, /No physical device was tested/);
+    assert.match(text, /digital checks only/);
+    assert.ok(text.includes(`Rule profile: ${r.design.board.ruleProfile.id}`));
     const other = await new Client(box).signup("eve");
     assert.equal((await other.call("GET", `/revisions/${revId}/check-report`)).status, 404);
   });
@@ -109,6 +110,35 @@ describe("one design from request to order", () => {
     assert.equal((await ann.call("POST", `/orders/${o.id}/transition`, { to: "DELIVERED", note: "skip" })).body.error.code, "bad_transition");
     for (const to of ["IN_PRODUCTION", "INSPECTION", "REWORK", "INSPECTION", "SHIPPED", "DELIVERED"]) assert.equal((await ann.call("POST", `/orders/${o.id}/transition`, { to, note: "ok" })).body.status, to);
   });
+});
+
+test("the report keeps the measured precision and excludes stale and synthetic passes", async () => {
+  const box = await boot();
+  try {
+    const client = await new Client(box).signup("reports");
+    const { revision } = await client.built();
+    const check = revision.evidence.find((e) => e.checkId === "pcb.drc")!;
+    const failed = {
+      ...check, result: "FAIL", createdAt: "2099-01-01T00:00:00.000Z",
+      measurements: [{ name: "Track width", value: 0.1999, unit: "mm", op: ">=", threshold: 0.2 }],
+      explanation: "Narrow trace", assumptions: ["Test fixture"], suggestion: "Widen the trace",
+    };
+    for (const record of [
+      { ...failed, id: "current" },
+      { ...check, id: "obsolete", inputKey: "old", createdAt: "2099-01-02T00:00:00.000Z" },
+      { ...check, id: "fixture", origin: "synthetic", createdAt: "2099-01-03T00:00:00.000Z" },
+    ]) {
+      await box.db.query("insert into evidence (id, revision_id, node, check_id, record) values ($1,$2,'verify.drc','pcb.drc',$3)", [record.id, revision.id, JSON.stringify(record)]);
+    }
+    const text = await (await client.call("GET", `/revisions/${revision.id}/check-report`)).res.text();
+    assert.match(text, /Release level: draft/);
+    assert.match(text, /- Failed: 1\n/);
+    assert.match(text, /0\.1999 mm \| >= 0\.2 mm/);
+    assert.match(text, /Assumptions: Test fixture/);
+    assert.match(text, /Suggested change: Widen the trace/);
+    assert.match(text, /revision or inputs do not match/);
+    assert.match(text, /synthetic example data/);
+  } finally { await box.close(); }
 });
 
 describe("changes", () => {
@@ -492,6 +522,9 @@ describe("limits, money and sharing", () => {
       assert.match((await gate()).blockers[0]!.message, /single prototype/);
       await box.db.query("update test_results set prototype_id = $1 where prototype_id = $2", units);
       assert.equal((await gate()).level, "PHYSICALLY_TESTED");
+      const report = await (await a.call("GET", `/revisions/${revision.id}/check-report`)).res.text();
+      assert.match(report, /Release level: physically tested/);
+      assert.doesNotMatch(report, /No physical device was tested/);
       await box.db.query("update prototypes set firmware_sha256 = 'wrong' where id = $1", [units[0]]);
       assert.equal((await gate()).level, "PROTOTYPE_APPROVED");
       const stale = (await a.call("GET", `/projects/${project.id}/prototypes`)).body.prototypes.find((p: {id: string}) => p.id === units[0]);

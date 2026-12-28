@@ -37,6 +37,7 @@ Every mutating call except those on `/keys` accepts `Idempotency-Key`. Calls tha
 | `GET·POST /projects/:id/members` | `{email, role}` → `{members}` |
 | `DELETE /projects/:id/members/:user` | → `204`; the owner removes anyone, everyone else only themselves (signed-in people only) |
 | `GET /revisions/:id` | → `RevisionView` |
+| `GET /revisions/:id/check-report` | → Markdown download with the release level, blockers and latest digital results for the current inputs. Stale and synthetic records are listed separately. |
 | `POST /revisions/:id/build` · `/cancel` | resume or cancel → `RevisionView` |
 | `POST /revisions/:id/repair` | → `{proposals: ProposalView[], unrepairable: string[]}` |
 | `GET /revisions/:id/compare/:otherId` | → `{diff, deltas, checks:[{checkId, before, after}]}` |

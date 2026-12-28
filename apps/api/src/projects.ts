@@ -1,7 +1,7 @@
 import { boardOptions, missingFeatures, AiError, checkEnvelope, compile, extract, interpretEdit, isVoiceLanguage, SarvamGateway, type CompiledSpec, type EnvelopeResult, type Extraction } from "@matterwright/ai";
 import { diffDesigns, estimateMetrics, excludedOptions, generateCandidates, improve, inputsFor, Infeasible, preview, proposeRepairs, summarize, synthesize, type Choices, type DeviceSpec } from "@matterwright/engine";
 import { rupees, Design, GRAPH, hashOf, type CandidateView, type CheckOutcome, type EvidenceRecord, type GateView, type MessageView, type NodeKind, type Operation, type Part, type ProjectCard, type ProjectView, type ProposalView, type ReleaseLevel, type RevisionSummary, type RevisionView, type Role } from "@matterwright/ir";
-import { evaluateGate, testPlan } from "@matterwright/verify";
+import { evaluateGate, testPlan, type GateInput } from "@matterwright/verify";
 import type { Actor } from "./auth.ts";
 import { newId } from "./config.ts";
 import type { Db, Row } from "./db.ts";
@@ -84,13 +84,19 @@ export class Projects {
   /** Every check of one version with its tool, measurements and limits, as a document to keep beside the files. */
   async checkReport(actor: Actor, revisionId: string): Promise<{ name: string; text: string }> {
     const { rev, project } = await this.revisionAccess(actor, revisionId);
-    return { name: `${fileSlug(project.name)}-v${rev.number}-checks.md`, text: checkReport(rev.design, rev.hash, rev.number, await this.evidence(revisionId), await this.gate(revisionId)) };
+    const input = await this.gateInput(revisionId, rev);
+    return { name: `${fileSlug(project.name)}-v${rev.number}-checks.md`, text: checkReport(input, rev.number, evaluateGate(input)) };
   }
   private async evidence(revisionId: string): Promise<EvidenceRecord[]> { return (await this.db.query("select record from evidence where revision_id = $1 order by created_at, id", [revisionId])).map((r) => r.record); }
 
   /** The release decision. Recomputed from stored evidence every time; never stored, never passed in. */
   async gate(revisionId: string): Promise<GateView> {
     const rev = (await this.db.query("select * from revisions where id = $1", [revisionId]))[0]!;
+    return evaluateGate(await this.gateInput(revisionId, rev));
+  }
+
+  /** Use the same evidence for the release decision and the downloadable report. */
+  private async gateInput(revisionId: string, rev: Row): Promise<GateInput> {
     const [nodes, evidence, approvals, results] = await Promise.all([
       this.db.query("select kind, status, input_key, error from nodes where revision_id = $1", [revisionId]), this.evidence(revisionId),
       this.db.query(`select a.* from approvals a
@@ -100,7 +106,7 @@ export class Projects {
         where a.revision_id = $1`, [revisionId]),
       this.db.query("select t.prototype_id, t.procedure_id, t.origin, t.pass, t.exclusion_reason, p.revision_hash from test_results t join prototypes p on p.id = t.prototype_id join artifacts f on f.revision_id = p.revision_id and f.node = 'fw.build' and f.name = 'firmware.uf2' and f.sha256 = p.firmware_sha256 where p.revision_id = $1 and (t.origin = 'synthetic' or t.operator_id is not null) order by t.created_at, t.id", [revisionId]),
     ]);
-    return evaluateGate({
+    return {
       design: rev.design, revisionHash: rev.hash, evidence,
       currentKeys: Object.fromEntries(nodes.filter((n) => n.status === "succeeded").map((n) => [n.kind, n.input_key])) as Partial<Record<NodeKind, string>>,
       incomplete: GRAPH.flatMap(({ kind, title }) => {
@@ -110,7 +116,7 @@ export class Projects {
       }),
       approvals: approvals.map((a) => ({ level: a.level as ReleaseLevel, revisionHash: a.revision_hash, reviewer: a.reviewer_name, byHuman: a.by_human })),
       physical: { requiredProcedures: testPlan(rev.design).map((p) => ({ id: p.id, title: p.title })), results: results.map((r) => ({ prototypeId: r.prototype_id, procedureId: r.procedure_id, origin: r.origin, pass: r.pass, revisionHash: r.revision_hash, exclusionReason: r.exclusion_reason })) },
-    });
+    };
   }
 
   // ---- specification ------------------------------------------------------
