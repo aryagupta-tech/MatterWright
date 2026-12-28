@@ -17,7 +17,7 @@ The gate is a pure function ([`packages/verify/src/gate.ts`](../packages/verify/
 | Area | Checks | Tool | Cannot tell you |
 | --- | --- | --- | --- |
 | Requirements | Counts, size, cost, voltage, current, keyboard, switch type | Our checker, with sizes measured on the exported case | Whether it is pleasant to use |
-| Electrical | Verified parts, complete wiring, pin functions, supply ranges, power budget, logic levels, I²C addresses and pull-ups, buzzer voltage and pin current | Our checker, from catalog limits | Noise, temperature, radio emissions |
+| Electrical | Verified parts, complete wiring, pin functions, supply ranges, power budget, logic levels, I²C data and clock wiring, drivers, addresses, pull-ups and bus speed, buzzer voltage and pin current | Our checker, from catalog limits | Noise, temperature, radio emissions |
 | Schematic | Electrical rules | KiCad 9 ERC | |
 | Board | Design rules, unrouted connections, match with schematic | KiCad 9 DRC | Solder quality |
 | Copper | Every net connected, no shorts, all parts present | Our reader of the finished board file, separate from the generator | |

@@ -9,6 +9,15 @@ const outcome = (checkId: string, title: string, findings: Finding[], pass: stri
 };
 const err = (message: string, refs: string[] = []): Finding => ({ message, severity: "error", refs });
 
+// All supported displays and sensors use I2C. A missing firmware declaration
+// must not hide the hardware from either the checker or the release gate.
+const i2cTargets = (d: Design) => d.components.filter((c) => {
+  const p = d.parts[c.partId]!;
+  return p.category === "display" || p.category === "sensor" || !!p.electrical.i2cAddresses?.length;
+});
+export const requiresI2c = (d: Design) => !!d.firmware.i2c || !!d.firmware.display || d.firmware.sensors.length > 0 ||
+  !!i2cTargets(d).length || d.architecture.interfaces.some((i) => i.type === "i2c");
+
 export function checkElectrical(d: Design): CheckOutcome[] {
   const partOf = (ref: string): Part | undefined => d.parts[d.components.find((c) => c.ref === ref)?.partId ?? ""];
   const pinsOf = (ref: string, number: string) => partOf(ref)?.pins.filter((p) => p.number === number) ?? [];
@@ -132,22 +141,52 @@ export function checkElectrical(d: Design): CheckOutcome[] {
   }
 
   // I2C
-  if (d.firmware.i2c) {
+  if (requiresI2c(d)) {
     const bus: Finding[] = [];
-    const sda = d.nets.find((n) => n.name === "I2C_SDA"), scl = d.nets.find((n) => n.name === "I2C_SCL");
-    const targets = d.components.filter((c) => (d.parts[c.partId]!.electrical.i2cAddresses ?? []).length);
+    const config = d.firmware.i2c, targets = i2cTargets(d);
+    if (!config) bus.push(err("The firmware has no I2C bus configured.", ["U1"]));
+    if (!targets.length) bus.push(err("The I2C bus has no devices connected."));
+    const interfaces = d.architecture.interfaces.filter((i) => i.type === "i2c");
+    const model = interfaces[0];
+    if (interfaces.length !== 1 || model?.controllerRef !== "U1" || model.nets.length !== 2 || !["I2C_SDA", "I2C_SCL"].every((name) => model.nets.includes(name))) {
+      bus.push(err("The rise-time model must cover both I2C_SDA and I2C_SCL on the controller.", ["U1"]));
+    } else if (config && (config.hz <= 0 || model.params.hz !== config.hz)) {
+      bus.push(err("The rise-time model and firmware must use the same positive I2C clock rate.", ["U1"]));
+    }
+    for (const role of ["SDA", "SCL"]) {
+      const name = `I2C_${role}`, line = d.nets.find((n) => n.name === name);
+      const pins = d.firmware.pins.filter((p) => p.role === name);
+      const pads = line?.pins.filter((p) => p.ref === "U1").flatMap((p) => pinsOf("U1", p.pin)) ?? [];
+      if (config && (pins.length !== 1 || pins[0]!.net !== name || !pads.some((p) => p.gpio === pins[0]!.gpio && p.functions.includes(`I2C${config.instance}_${role}`)))) {
+        bus.push(err(`The controller pin for ${name} does not match the firmware's I2C${config.instance} assignment.`, ["U1"]));
+      }
+      for (const t of targets) {
+        if (!line?.pins.some((p) => p.ref === t.ref && pinsOf(t.ref, p.pin).some((x) => x.name.toUpperCase() === role))) {
+          bus.push(err(`${t.ref} needs its ${role} pin connected to ${name}.`, [t.ref]));
+        }
+      }
+      const pulled = line?.pins.some(({ ref }) => {
+        const part = partOf(ref);
+        if (part?.category !== "resistor") return part?.electrical.hasI2cPullups;
+        return d.nets.some((n) => n.class === "power" && n.name === dom?.net && n.pins.some((p) => p.ref === ref));
+      });
+      if (!pulled) bus.push(err(`${name} has no pull-up to the supply rail.`, ["U1"]));
+    }
     const addr = new Map<number, string>();
+    const devices = [...d.firmware.sensors, ...(d.firmware.display ? [d.firmware.display] : [])];
+    for (const { ref, driver } of devices) {
+      const part = partOf(ref);
+      if (!targets.some((t) => t.ref === ref)) bus.push(err(`Firmware expects an I2C device at ${ref}, but none is wired there.`, [ref]));
+      else if (part?.firmware?.driver !== driver) bus.push(err(`The ${driver} driver for ${ref} does not match its catalog entry.`, [ref]));
+    }
     for (const t of targets) {
-      const a = t.ref === d.firmware.display?.ref ? d.firmware.display.address : d.firmware.sensors.find((s) => s.ref === t.ref)?.address;
-      if (a === undefined) { bus.push(err(`${t.ref} is on the bus but the firmware does not use it.`, [t.ref])); continue; }
-      if (!d.parts[t.partId]!.electrical.i2cAddresses!.includes(a)) bus.push(err(`Firmware talks to ${t.ref} at 0x${a.toString(16)}, which is not one of its addresses.`, [t.ref]));
+      const assigned = devices.filter((device) => device.ref === t.ref);
+      if (assigned.length !== 1) { bus.push(err(`${t.ref} needs exactly one firmware assignment, found ${assigned.length}.`, [t.ref])); continue; }
+      const a = assigned[0]!.address;
+      if (!d.parts[t.partId]!.electrical.i2cAddresses?.includes(a)) bus.push(err(`Firmware talks to ${t.ref} at 0x${a.toString(16)}, which is not one of its listed addresses.`, [t.ref]));
       if (addr.has(a)) bus.push(err(`${t.ref} and ${addr.get(a)} share address 0x${a.toString(16)}.`, [t.ref, addr.get(a)!]));
       addr.set(a, t.ref);
     }
-    const f = (net: typeof sda, role: string) => net?.pins.filter((p) => p.ref === "U1").flatMap((p) => pinsOf("U1", p.pin)).some((p) => p.functions.includes(`I2C${d.firmware.i2c!.instance}_${role}`));
-    if (!f(sda, "SDA") || !f(scl, "SCL")) bus.push(err(`The chosen pins do not support I2C${d.firmware.i2c.instance} data and clock.`, ["U1"]));
-    const pulled = (net: typeof sda) => net?.pins.some((p) => partOf(p.ref)?.category === "resistor" || partOf(p.ref)?.electrical.hasI2cPullups);
-    if (!pulled(sda) || !pulled(scl)) bus.push(err("The bus has no pull-up resistors.", ["U1"]));
     out.push(outcome("elec.i2c", "I2C bus is wired and addressed correctly", bus, `${targets.length} device${targets.length === 1 ? "" : "s"} on the bus with distinct, valid addresses and pull-ups present.`, { limitations: ["Rise time is checked separately by circuit simulation"] }));
   }
   if (isKeyboard(d)) out.push(checkMatrix(d));

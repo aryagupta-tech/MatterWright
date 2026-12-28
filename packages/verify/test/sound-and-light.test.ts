@@ -53,6 +53,56 @@ test("a light sensor at the address of the display or the climate sensor is caug
   assert.equal(get(checkElectrical(d), "elec.i2c").result, "FAIL", "an address the sensor does not have");
 });
 
+describe("the I2C check follows each target pin on a shared bus", () => {
+  const line = (d: Design, name: string) => d.nets.find((n) => n.name === name)!;
+  const check = (d: Design) => get(checkElectrical(Design.parse(d)), "elec.i2c");
+  test("firmware must map every I2C device once with the catalog driver", () => {
+    for (const fault of ["missing part", "duplicate", "wrong driver"]) {
+      const d = structuredClone(base), sensor = d.firmware.sensors.find((s) => s.ref === "U3")!;
+      if (fault === "wrong driver") sensor.driver = "sht4x";
+      else d.firmware.sensors.push({ ...sensor, ref: fault === "duplicate" ? sensor.ref : "U99" });
+      assert.equal(check(d).result, "FAIL", fault);
+    }
+  });
+  for (const ref of ["DS1", "U2", "U3"]) for (const name of ["I2C_SDA", "I2C_SCL"]) {
+    test(`${ref} disconnected from ${name} while the other devices remain connected`, () => {
+      const d = structuredClone(base), n = line(d, name);
+      n.pins = n.pins.filter((p) => p.ref !== ref);
+      const r = check(d);
+      assert.equal(r.result, "FAIL");
+      assert.ok(r.findings.some((f) => f.refs.includes(ref) && f.message.includes(name)));
+    });
+  }
+  test("the light sensor clock and data wires are crossed", () => {
+    const d = structuredClone(base);
+    const pin = (name: string) => line(d, name).pins.find((p) => p.ref === "U3")!;
+    const a = pin("I2C_SDA"), b = pin("I2C_SCL");
+    [a.pin, b.pin] = [b.pin, a.pin];
+    assert.equal(check(d).result, "FAIL");
+  });
+  test("dropping the firmware bus cannot remove either mandatory check", () => {
+    const d = structuredClone(base);
+    delete d.firmware.i2c;
+    const ids = mandatoryChecks(d).map((m) => m.checkId);
+    assert.ok(ids.includes("elec.i2c") && ids.includes("sim.i2c_rise"));
+    assert.equal(check(d).result, "FAIL");
+  });
+  test("the rise-time model must cover both wires at the firmware clock rate", () => {
+    for (const fault of ["wire", "clock"]) {
+      const d = structuredClone(base), bus = d.architecture.interfaces.find((i) => i.type === "i2c")!;
+      if (fault === "wire") bus.nets.pop(); else bus.params.hz = 100000;
+      assert.equal(check(d).result, "FAIL", fault);
+    }
+  });
+  test("a resistor to ground cannot serve as the data pull-up", () => {
+    const d = structuredClone(base);
+    for (const p of Object.values(d.parts)) delete p.electrical.hasI2cPullups;
+    const rail = line(d, "+3V3");
+    line(d, "GND").pins.push(...rail.pins.splice(rail.pins.findIndex((p) => p.ref === "R1"), 1));
+    assert.equal(check(d).result, "FAIL");
+  });
+});
+
 test("the parts are counted, and a light sensor does not count as a climate sensor", () => {
   const count = (d: Design, name: string) => get(checkRequirements(d, null), `req.${d.requirements.find((r) => r.metric?.name === name)!.id}`).result;
   for (const n of ["light_sensor_count", "buzzer_count", "temperature_sensor_count"]) assert.equal(count(base, n), "PASS", n);

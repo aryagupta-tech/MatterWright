@@ -34,6 +34,15 @@ const partElectrical = (d: Design) =>
   Object.fromEntries(Object.entries(d.parts).map(([id, p]) => [id, { pins: p.pins, electrical: p.electrical, kicad: p.kicad, value: p.value, mpn: p.mpn, manufacturer: p.manufacturer, onBoard: p.onBoard }]));
 const partGeometry = (d: Design) => Object.fromEntries(Object.entries(d.parts).map(([id, p]) => [id, { mechanical: p.mechanical, category: p.category, kicad: p.kicad }]));
 const boardGeometry = (d: Design) => ({ board: d.board, components: d.components, geometry: partGeometry(d) });
+const electricalInputs = (d: Design) => {
+  const { pins, i2c, display, sensors, matrix } = d.firmware;
+  return {
+    components: d.components, nets: d.nets, architecture: d.architecture, parts: d.parts,
+    deviceClass: d.product.deviceClass, hasKeyGrid: !!d.board.keyGrid,
+    pins, i2c, matrix, display: display && { ref: display.ref, address: display.address, driver: display.driver },
+    sensors: sensors.map(({ ref, address, driver }) => ({ ref, address, driver })),
+  };
+};
 const mechanicalShape = (d: Design) => {
   const { color: _color, finish: _finish, decal: _decal, ...shape } = d.mechanical;
   return shape;
@@ -52,7 +61,7 @@ export const GRAPH: GraphNode[] = [
   { kind: "verify.firmware", engine: "firmware", title: "Run firmware in emulator", owner: "verification", sections: ["firmware", "nets"], project: (d) => ({ f: d.firmware, n: d.nets, p: partElectrical(d) }), needs: ["fw.build"], timeoutS: 240, rev: 1 },
   { kind: "sim.electrical", engine: "eda", title: "Circuit simulation", owner: "verification", sections: ["components", "nets"], project: (d) => ({ c: d.components, n: d.nets, p: partElectrical(d), i: d.architecture.interfaces, ...(d.firmware.matrix ? { m: d.firmware.matrix, s: [d.board.widthMm, d.board.heightMm] } : {}) }), needs: [], timeoutS: 120, rev: 1 },
   { kind: "verify.requirements", engine: "control", title: "Requirement acceptance", owner: "verification", sections: ["requirements", "components", "board", "mechanical", "manufacturing", "firmware"], needs: ["verify.geometry"], timeoutS: 30, rev: 2 },
-  { kind: "verify.electrical", engine: "control", title: "Compatibility and power budget", owner: "verification", sections: ["components", "nets", "architecture", "parts"], needs: [], timeoutS: 30, rev: 2 },
+  { kind: "verify.electrical", engine: "control", title: "Compatibility and power budget", owner: "verification", sections: ["components", "nets", "architecture", "parts", "firmware", "product", "board"], project: electricalInputs, needs: [], timeoutS: 30, rev: 3 },
   { kind: "verify.consistency", engine: "control", title: "Cross-artifact consistency", owner: "verification", sections: ["components", "nets", "firmware", "board"], needs: ["eda.schematic", "eda.pcb", "eda.fab", "cad.enclosure", "fw.build"], timeoutS: 60, rev: 1 },
   { kind: "package", engine: "control", title: "Assemble engineering package", owner: "generation", sections: [], project: (d) => d, needs: ["eda.schematic", "eda.pcb", "eda.fab", "cad.enclosure", "fw.build"], timeoutS: 60, rev: 2 },
 ];

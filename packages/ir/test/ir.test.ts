@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { canonicalize, CASE_STYLES, criticalPaths, Design, GRAPH, hashOf, inputKey, nodeOf, Operation, sha256Hex, topological } from "../src/index.ts";
+import { affectedNodes, canonicalize, CASE_STYLES, criticalPaths, Design, GRAPH, hashOf, inputKey, nodeOf, Operation, sha256Hex, topological } from "../src/index.ts";
 
 const raw = JSON.parse(readFileSync(new URL("../../../workers/common/fixtures/desk-controller.design.json", import.meta.url), "utf8"));
 const design = Design.parse(raw);
@@ -33,6 +33,27 @@ test("input keys change with the design, the files and the tool, and with nothin
   assert.equal(inputKey(nodeOf("cad.enclosure"), d, {}, "v1"), inputKey(nodeOf("cad.enclosure"), design, {}, "v1"));
 });
 test("critical fields depend on what the part is", () => { const p = Object.values(design.parts); assert.ok(p.every((x) => criticalPaths(x).length > 0)); });
+test("electrical evidence follows firmware wiring and addresses, but ignores display text", () => {
+  const base = Design.parse(JSON.parse(readFileSync(new URL("../../../workers/common/fixtures/room-display.design.json", import.meta.url), "utf8")));
+  const key = (d: Design) => inputKey(nodeOf("verify.electrical"), d, {}, "v1");
+  const changes: ((d: Design) => void)[] = [
+    (d) => { d.firmware.sensors[0]!.address++; },
+    (d) => { d.firmware.sensors[0]!.driver = "bh1750"; },
+    (d) => { d.firmware.display!.address++; },
+    (d) => { d.firmware.i2c!.hz = 100000; },
+    (d) => { delete d.firmware.i2c; },
+    (d) => { d.firmware.pins[0]!.gpio++; },
+  ];
+  for (const change of changes) {
+    const d = structuredClone(base);
+    change(d);
+    assert.notEqual(key(d), key(base));
+    assert.ok(affectedNodes(base, d).direct.includes("verify.electrical"));
+  }
+  const d = structuredClone(base);
+  d.firmware.display!.title = "New title";
+  assert.equal(key(d), key(base));
+});
 test("the CAD engine builds exactly the case styles people can pick", () => {
   const table = /^STYLES = \{\n([\s\S]*?)^\}/m.exec(readFileSync(new URL("../../../workers/cad/mw_cad/styles.py", import.meta.url), "utf8"))![1]!;
   assert.deepEqual([...table.matchAll(/^    "(\w+)":/gm)].map((m) => m[1]).sort(), CASE_STYLES.map((s) => s.id).sort());
@@ -46,11 +67,16 @@ test("direct edits accept bounded control anchors and plain bitmaps only", () =>
   assert.ok(print(["001", "011"]));
   for (const rows of [[""], ["0"], ["111", "1"], ["<script>"], ["1".repeat(161)], Array(49).fill("1")]) assert.ok(!print(rows));
 });
-test("a design saved before keyboards existed keeps its hash and all its build keys", () => {
+test("a design saved before keyboards existed keeps its hash and unchanged build keys", () => {
   // Both values were computed with the code of commit bdc5454, before key matrices were added.
-  // Two quick steps changed since then (rev 2): the zip holds the test plan, and a board with only keys may leave ground unused.
+  // The zip now holds the test plan. Electrical checks now allow a keys-only board to leave ground unused
+  // and include firmware wiring and I2C configuration in their inputs. Reconstruct the original projection here.
   // Routing changed too (rev 2): narrowed tracks stay inside the board's own rule. Saved boards stay as they are; the next edit routes once more.
   const up = Object.fromEntries(GRAPH.map((n) => [n.kind, ["x"]]));
   assert.equal(hashOf(design), "c35482639a5ad0789bb63248301e063002b31b5606f3ccdf223736300c68b194");
-  assert.equal(hashOf(GRAPH.map((n) => inputKey(["package", "verify.electrical", "eda.pcb"].includes(n.kind) ? { ...n, rev: 1 } : n, design, up, "v"))), "3cafc72acbe14cf4ac2f792a8dbe2770c9823fe55e7bc86d666712dab1048fdf");
+  const oldKeys = GRAPH.map((n) => {
+    if (n.kind === "verify.electrical") return inputKey({ ...n, rev: 1, project: undefined, sections: ["components", "nets", "architecture", "parts"] }, design, up, "v");
+    return inputKey(["package", "eda.pcb"].includes(n.kind) ? { ...n, rev: 1 } : n, design, up, "v");
+  });
+  assert.equal(hashOf(oldKeys), "3cafc72acbe14cf4ac2f792a8dbe2770c9823fe55e7bc86d666712dab1048fdf");
 });
