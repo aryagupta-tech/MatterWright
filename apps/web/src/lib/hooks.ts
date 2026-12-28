@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { ApiFailure, call, getApi, type StreamState } from "./api";
 
-export const useMe = () => useSWR<Me | null, ApiFailure>("me", () => call((a) => a.me()), { revalidateOnFocus: false, shouldRetryOnError: false });
+/** A lost connection or a restarting server mends itself, so keep asking. A refusal will not change. */
+const RETRY = { shouldRetryOnError: (e: ApiFailure) => e.status === 0 || e.status >= 500, errorRetryInterval: 1000 };
+
+export const useMe = () => useSWR<Me | null, ApiFailure>("me", () => call((a) => a.me()), { revalidateOnFocus: false, ...RETRY });
 
 /** Whether AI is off. A visitor without a session is told too, from the public description of this server. */
 export function useOffline(): boolean {
@@ -33,9 +36,9 @@ export function useSession() {
 }
 
 export const useProject = (id: string) =>
-  useSWR<ProjectView, ApiFailure>(["project", id], () => call((a) => a.project(id)), { keepPreviousData: true, shouldRetryOnError: false });
+  useSWR<ProjectView, ApiFailure>(["project", id], () => call((a) => a.project(id)), { keepPreviousData: true, ...RETRY });
 export const useRevision = (id: string | null | undefined) =>
-  useSWR<RevisionView, ApiFailure>(id ? ["revision", id] : null, () => call((a) => a.revision(id!)), { keepPreviousData: true, shouldRetryOnError: false });
+  useSWR<RevisionView, ApiFailure>(id ? ["revision", id] : null, () => call((a) => a.revision(id!)), { keepPreviousData: true, ...RETRY });
 
 /** Live updates. Node events patch the cached revision in place; everything else refetches. */
 export function useProjectEvents(projectId: string, enabled: boolean): StreamState {

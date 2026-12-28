@@ -16,19 +16,25 @@ async function forward(req: NextRequest): Promise<Response> {
   req.headers.forEach((value, key) => { if (!HOP.has(key)) headers.set(key, value); });
   headers.set("x-forwarded-host", req.headers.get("host") ?? "");
 
+  const read = req.method === "GET" || req.method === "HEAD";
+  const ask = () => fetch(target, {
+    method: req.method,
+    headers,
+    body: read ? undefined : req.body,
+    // Node's fetch needs this to send a streamed body.
+    duplex: "half",
+    redirect: "manual",
+    signal: req.signal,
+    cache: "no-store",
+  } as RequestInit & { duplex: "half" });
+
   let upstream: Response;
   try {
-    upstream = await fetch(target, {
-      method: req.method,
-      headers,
-      body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body,
-      // Node's fetch needs this to send a streamed body.
-      duplex: "half",
-      redirect: "manual",
-      signal: req.signal,
-      cache: "no-store",
-    } as RequestInit & { duplex: "half" });
-  } catch {
+    // An idle connection can close just as it is used again. Asking twice is safe for a read, never for a change.
+    upstream = await (read ? ask().catch(async (e: unknown) => { if (req.signal.aborted) throw e; await new Promise((r) => setTimeout(r, 150)); return ask(); }) : ask());
+  } catch (e) {
+    const cause = e instanceof Error ? (e.cause as { code?: string } | undefined)?.code ?? e.name : "unknown";
+    if (!req.signal.aborted) console.error(JSON.stringify({ level: "error", event: "api_unreachable", at: new Date().toISOString(), method: req.method, cause }));
     return Response.json({ error: { code: "api_unreachable", message: "The MatterWright server is not answering. Your work is saved; this page will pick up again when it is back." } }, { status: 503 });
   }
 

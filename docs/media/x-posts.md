@@ -1,6 +1,6 @@
 # X posts
 
-Drafts only. Nothing has been posted. Images 1 to 4 are 1600x900 screenshots of the running studio. Image 5 is a 1600x900 card: the Hindi example from the start page beside the 3D model MatterWright made from it.
+Drafts only. Nothing has been posted. Images 1 to 4 are 1600x900 screenshots of the running studio. Images 5 and 6 are 1600x900 cards. Image 5 shows the Hindi example from the start page beside the 3D model MatterWright made from it. Image 6 shows a keyboard from the live studio and its circuit board.
 
 ## 1. Try it (image: x1-try-it.png)
 
@@ -35,3 +35,13 @@ MatterWright turned it into a circuit board, a 3D-printable case and firmware yo
 Describe yours, in 23 languages: https://matterwright.aryabuilds.online
 
 Built with @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+
+## 6. Keyboards (image: x6-keyboard.png)
+
+I typed one sentence: "A compact 44 key keyboard with a knob."
+
+MatterWright made the case, the circuit board and the firmware. You can type on it in your browser.
+
+Describe yours in 23 languages: https://matterwright.aryabuilds.online
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon

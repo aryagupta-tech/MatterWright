@@ -29,6 +29,8 @@ s.orch.start();
 const server = serve({ fetch: s.app.fetch, port: config.port, hostname: "0.0.0.0" });
 // Slow or unfinished uploads are dropped. Open event streams are replies, so this does not touch them.
 (server as import("node:http").Server).requestTimeout = 60_000;
+// Longer than the studio keeps an idle connection, so it is never closed under a request.
+(server as import("node:http").Server).keepAliveTimeout = 75_000;
 log("api_ready", { port: config.port, ai: s.ai.live ? "live" : "offline", migrations: applied, parts: s.catalog.size });
 
 let stopping = false;

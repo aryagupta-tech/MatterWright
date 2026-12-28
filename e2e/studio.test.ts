@@ -108,6 +108,18 @@ test("every view opens in both modes", { timeout: 120_000 }, async () => {
   }
 });
 
+test("a page recovers by itself when the server does not answer for a moment", { timeout: 60_000 }, async () => {
+  const api = `**/api/v1/projects/${project.split("/p/")[1]}`;
+  let refused = 0;
+  await page.route(api, (r) => (refused++ < 2 ? r.fulfill({ status: 503, json: { error: { code: "api_unreachable", message: "The MatterWright server is not answering." } } }) : r.continue()));
+  try {
+    await page.goto(project);
+    await page.getByRole("heading", { name: "The project could not be opened" }).waitFor({ timeout: 10_000 });
+    await page.locator("nav[aria-label='Views of this project']").waitFor({ timeout: 30_000 });
+    assert.ok(refused > 2);
+  } finally { await page.unroute(api); }
+});
+
 test("a beginner reaches the hidden views by link and by button", { timeout: 60_000 }, async () => {
   const views = page.locator("nav[aria-label='Views of this project']");
   await page.goto(project);
