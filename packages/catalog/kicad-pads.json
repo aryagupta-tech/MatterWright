@@ -2,6 +2,76 @@
  "kicadVersion": "9.0.2",
  "source": "Debian trixie packages kicad-footprints and kicad-symbols 9.0.2-1 (CC-BY-SA 4.0 with the KiCad library exception); matterwright: from workers/eda/lib",
  "footprints": {
+  "matterwright:Adafruit_BH1750_4681": {
+   "courtyard": {
+    "x": 6.35,
+    "y": -6.35,
+    "w": 26.4,
+    "h": 18.78
+   },
+   "fab": {
+    "x": 6.35,
+    "y": -6.35,
+    "w": 25.4,
+    "h": 17.78
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": 0,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": 2.54,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "3",
+     "type": "thru_hole",
+     "x": 5.08,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "4",
+     "type": "thru_hole",
+     "x": 7.62,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "5",
+     "type": "thru_hole",
+     "x": 10.16,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    },
+    {
+     "number": "6",
+     "type": "thru_hole",
+     "x": 12.7,
+     "y": 0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1
+    }
+   ]
+  },
   "matterwright:Adafruit_KB2040_THT": {
    "courtyard": {
     "x": 0,
@@ -1688,6 +1758,40 @@
     }
    ]
   },
+  "Buzzer_Beeper:Buzzer_TDK_PS1240P02BT_D12.2mm_H6.5mm": {
+   "courtyard": {
+    "x": 2.5,
+    "y": 0,
+    "w": 12.7,
+    "h": 12.7
+   },
+   "fab": {
+    "x": 2.5,
+    "y": 0,
+    "w": 12.2,
+    "h": 12.2
+   },
+   "pads": [
+    {
+     "number": "1",
+     "type": "thru_hole",
+     "x": 0,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "drill": 1
+    },
+    {
+     "number": "2",
+     "type": "thru_hole",
+     "x": 5,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "drill": 1
+    }
+   ]
+  },
   "matterwright:Waveshare_RP2040_Zero_THT": {
    "courtyard": {
     "x": 0,
@@ -1916,6 +2020,14 @@
   }
  },
  "symbols": {
+  "matterwright:Adafruit_BH1750_4681": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6"
+  ],
   "matterwright:Adafruit_KB2040": [
    "1",
    "2",
@@ -2085,6 +2197,10 @@
    "22",
    "23",
    "24"
+  ],
+  "Device:Buzzer": [
+   "1",
+   "2"
   ],
   "matterwright:Waveshare_RP2040_Zero": [
    "1",

@@ -21,7 +21,7 @@ class Config(unittest.TestCase):
             self.assertIn(w, e.exception.message)
 
     def test_accepts_every_test_design(self):
-        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent, designs.light_meter, designs.everything_new, designs.beeping_keys, designs.number_pad):
+        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent, designs.light_meter, designs.everything_new, designs.beeping_keys, designs.number_pad, designs.room_display):
             with self.subTest(make.__name__):
                 self.assertEqual(generate(make()).assumptions, [])
 

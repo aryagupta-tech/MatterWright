@@ -88,6 +88,9 @@ class Good(unittest.TestCase):
     def test_everything_new(self):
         self.both("everything_new", {"fw.light_sensor": "PASS", "fw.buzzer": "PASS"})
 
+    def test_room_display(self):
+        self.both("room_display", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.light_sensor": "PASS", "fw.buzzer": "PASS"})
+
     def test_beeping_keys(self):
         self.both("beeping_keys", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.sensor": "NOT_RUN", "fw.display": "NOT_RUN", "fw.buzzer": "PASS"})
 

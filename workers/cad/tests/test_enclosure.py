@@ -14,7 +14,8 @@ from designs import DESIGNS, STYLES
 
 CHECKS = ["mech.solid_valid", "mech.mesh", "mech.interference", "mech.clearance", "mech.openings", "mech.min_wall", "mech.build_volume", "mech.assembly_access"]
 CASES = [("desk", "soft"), ("desk", "crisp"), ("desk", "wedge"), ("keypad", "wedge"), ("monitor", "soft"), ("monitor", "crisp"), ("tacts", "soft"), ("tacts", "wedge"), ("tiny", "soft"), ("large", "crisp"),
-         ("desk", "tray"), ("tacts", "tray"), ("large", "tray"), ("tacts", "ribbed"), ("keypad", "ribbed"), ("monitor", "ribbed")]
+         ("desk", "tray"), ("tacts", "tray"), ("large", "tray"), ("tacts", "ribbed"), ("keypad", "ribbed"), ("monitor", "ribbed"),
+         ("room_display", "soft"), ("room_display", "wedge"), ("room_display", "ribbed")]
 
 
 def read_glb(path: Path) -> tuple[dict, bytes]:

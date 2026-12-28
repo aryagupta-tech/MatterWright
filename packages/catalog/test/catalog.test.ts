@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { Part } from "@matterwright/ir";
+import { measures, type Part } from "@matterwright/ir";
 import { contradictions, evidenceBlockers, getPart, loadCatalog, partsByCategory, readCatalogDir, releaseBlockers, transition } from "../src/index.ts";
 import { parseSexp, readFootprint, type KicadExtract } from "../src/extract-kicad.ts";
 
@@ -16,7 +16,8 @@ const edit = (id: string, change: (p: Part) => void): Part => { const p = getPar
 
 test("the catalog covers every role the synthesis engine needs with a verified part", () => {
   const has = (cat: Part["category"], tag?: string) => assert.ok(partsByCategory(cat).some((p) => p.status === "VERIFIED" && (!tag || p.tags.includes(tag))), `${cat} ${tag ?? ""}`);
-  has("mcu-module", "usb-c"); has("mcu-module", "micro-usb"); has("switch"); has("encoder"); has("display"); has("sensor"); has("led");
+  has("mcu-module", "usb-c"); has("mcu-module", "micro-usb"); has("switch"); has("encoder"); has("display"); has("sensor"); has("led"); has("buzzer");
+  for (const q of ["temperature", "humidity", "light"] as const) assert.ok(partsByCategory("sensor").some((p) => p.status === "VERIFIED" && measures(p, q)), q);
   has("resistor", "i2c-pullup"); has("resistor", "led-series"); has("capacitor", "decoupling"); has("keycap", "mx-1u"); has("knob", "encoder-knob"); has("fastener", "enclosure-screw");
 });
 
@@ -106,10 +107,20 @@ test("header rows and the module board agree with the footprint and the USB heig
 test("control parts use the pin names the engine looks up", () => {
   const names = (p: Part) => new Set(p.pins.map((x) => x.name));
   const need = (cat: Part["category"], list: string[], when = (_: Part) => true) => { for (const p of partsByCategory(cat).filter(when)) for (const n of list) assert.ok(names(p).has(n), `${p.id} ${n}`); };
-  need("encoder", ["A", "B", "C", "S1", "S2", "MP"]); need("display", ["GND", "VCC", "SCL", "SDA"]); need("sensor", ["VDD", "VSS", "SDA", "SCL"]);
+  need("encoder", ["A", "B", "C", "S1", "S2", "MP"]); need("display", ["GND", "VCC", "SCL", "SDA"]); need("sensor", ["SDA", "SCL"]);
   need("led", ["A", "K"], (p) => p.electrical.forwardVoltageV !== undefined);
-  for (const p of partsByCategory("switch")) assert.equal(names(p).size, 2, p.id);
-  for (const p of partsByCategory("display")) assert.ok(!names(p).has("3V3"), `${p.id} would tie its regulator output to the rail`);
+  // The engine knows a bus part's supply and ground pins under any of these names.
+  for (const p of partsByCategory("sensor")) for (const any of [["VDD", "VCC", "VIN"], ["VSS", "GND"]]) assert.equal(any.filter((n) => names(p).has(n)).length, 1, `${p.id} ${any.join("/")}`);
+  for (const c of ["switch", "buzzer"] as const) for (const p of partsByCategory(c)) assert.equal(names(p).size, 2, p.id);
+  for (const p of [...partsByCategory("display"), ...partsByCategory("sensor")]) assert.ok(!names(p).has("3V3"), `${p.id} would tie its regulator output to the rail`);
+});
+
+test("a buzzer states the voltage it stands, the tone it is loudest at and an opening for the sound", () => {
+  for (const p of partsByCategory("buzzer")) {
+    assert.ok(p.electrical.supplyMaxV! > 3.3, p.id);
+    assert.ok(Number(p.firmware!.params.toneHz) > 0 && p.provenance["firmware.params.toneHz"], p.id);
+    assert.equal(p.mechanical!.panelOpening!.purpose, "vent", p.id);
+  }
 });
 
 test("the smart LED cannot be driven from 3.3 V logic", () => {

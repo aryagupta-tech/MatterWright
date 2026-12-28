@@ -168,6 +168,11 @@ def number_pad() -> Design:
     return json.loads(FIXTURE.with_name("number-pad.json" if FIXTURE.name == "desk.json" else "number-pad.design.json").read_text())
 
 
+def room_display() -> Design:
+    """The shared fixture with a screen, a climate sensor, a light sensor and a buzzer, as the engine laid it out."""
+    return json.loads(FIXTURE.with_name("room-display.json" if FIXTURE.name == "desk.json" else "room-display.design.json").read_text())
+
+
 def reversed_diode(design: Design, ref: str) -> Design:
     """The same design with one diode turned round on the board."""
     d = copy.deepcopy(design)

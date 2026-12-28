@@ -274,9 +274,9 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
       if (missing.length) assumptions.push(`Not on a key yet: ${missing.map((c) => c.label).join(", ")}. You can put ${missing.length === 1 ? "it" : "them"} on any key.`);
     }
     // These have not been designed or checked together with a key matrix.
-    for (const [f, name] of [[want.display, "a display on a keyboard"], [want.light, "lights on a keyboard"], [climate, "a climate sensor in a keyboard"]] as const) if (f) unsupported.push({ need: name, quote: f.quote });
+    for (const [f, name] of [[want.display, "a display on a keyboard"], [want.light, "lights on a keyboard"], [climate, "a climate sensor in a keyboard"], [want.brightness, "a light sensor in a keyboard"], [want.buzzer, "a buzzer in a keyboard"]] as const) if (f) unsupported.push({ need: name, quote: f.quote });
     if (want.button && /button/i.test(want.button.quote)) unsupported.push({ need: "separate buttons beside a keyboard", quote: want.button.quote });
-    want.display = want.light = want.temperature = want.humidity = want.button = climate = undefined;
+    want.display = want.light = want.temperature = want.humidity = want.brightness = want.buzzer = want.button = climate = undefined;
   }
 
   // Buttons

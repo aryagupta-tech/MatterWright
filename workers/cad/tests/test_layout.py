@@ -58,6 +58,33 @@ def test_plane_clears_every_part():
     assert max(lows) - 1e-6 <= p.plane <= min(highs) + 1e-6
 
 
+@pytest.mark.parametrize("style", designs.STYLES)
+def test_light_sensor_and_buzzer_stay_under_the_plate_with_an_opening_over_each(style):
+    d = designs.room_display(**designs.STYLES[style])
+    p = layout.plan(d)
+    items = {i.ref: i for i in p.items}
+    assert items["U3"].role == "window" and items["BZ1"].role == "vent"
+    for ref in ("U3", "BZ1"):
+        assert items[ref].body_z + layout.GAP <= p.under + 1e-6
+    window, = [c for c in p.cuts if c.refs == ["U3"]]
+    want = d["parts"]["adafruit-bh1750-4681"]["mechanical"]["panelOpening"]
+    assert window.purpose == "light" and len(window.shapes) == 1
+    hole = window.shapes[0]
+    at = next(x for x in d["board"]["placements"] if x["ref"] == "U3")
+    assert (hole.x, hole.y) == pytest.approx(layout.to_mech(at, want["x"], want["y"]))
+    assert hole.w == pytest.approx(want["w"] + 2 * d["mechanical"]["openingClearanceMm"])      # over the chip only, not the whole module
+    sound, = [c for c in p.cuts if c.refs == ["BZ1"]]
+    assert sound.purpose == "vent" and len(sound.shapes) % 2 == 1      # one slot runs over the sound hole
+
+
+def test_the_plate_rises_for_a_tall_light_sensor_module():
+    d = designs.room_display()
+    d["parts"]["adafruit-bh1750-4681"]["mechanical"]["body"]["z"] = 12
+    p = layout.plan(d)
+    assert p.under >= 12 + layout.GAP - 1e-6
+    assert any(b.ref == "U3" and b.kind == "min" for b in p.bounds)
+
+
 def test_caps_hover_over_a_low_plate_when_nothing_is_taller():
     d = designs.keypad()
     d["parts"]["xiao-rp2040"]["mechanical"].pop("edgeConnector")
