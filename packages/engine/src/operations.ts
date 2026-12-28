@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { minCaseWall, CASE_STYLES, rupees, affectedNodes, keyboardLayout, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { minCaseWall, CASE_STYLES, rupees, affectedNodes, measures, keyboardLayout, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
 import { PROCESSES } from "./profiles.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
@@ -14,11 +14,11 @@ export interface Preview {
   requirementEffects: ProposalView["requirementEffects"];
 }
 
-const CATEGORY_CHOICE = { "mcu-module": "mcu", switch: "switchPart", encoder: "encoderPart", display: "displayPart", sensor: "sensorPart", led: "ledPart" } as const;
+const CATEGORY_CHOICE = { "mcu-module": "mcu", switch: "switchPart", encoder: "encoderPart", display: "displayPart", sensor: "sensorPart", led: "ledPart", buzzer: "buzzerPart" } as const;
 
 /** Best verified default when an edit introduces a block the design did not have. */
-function defaultPart(catalog: Catalog, category: Part["category"]): string | null {
-  return [...catalog.values()].filter((p) => p.category === category && !releaseBlockers(p).length && !(category === "led" && p.electrical.forwardVoltageV === undefined)).sort((a, b) => price(a) - price(b) || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
+function defaultPart(catalog: Catalog, category: Part["category"], fits: (p: Part) => boolean = () => true): string | null {
+  return [...catalog.values()].filter((p) => p.category === category && fits(p) && !releaseBlockers(p).length && !(category === "led" && p.electrical.forwardVoltageV === undefined)).sort((a, b) => price(a) - price(b) || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
 }
 const price = (p: Part) => Math.min(Infinity, ...p.pricing.filter((x) => x.basis === "listed" && x.currency === "USD").map((x) => x.unitPrice));
 
@@ -52,13 +52,19 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
     case "set_led_count": s.leds = op.value; inp.ledModes = inp.ledModes.slice(0, op.value); setMetric("led_count", op.value); break;
     case "set_display": s.display = op.partId !== null; inp.choices.displayPart = op.partId; setMetric("display_count", op.partId ? 1 : 0); break;
     case "set_env_sensor": s.envSensor = op.present; setMetric("temperature_sensor_count", op.present ? 1 : 0); setMetric("humidity_sensor_count", op.present ? 1 : 0); break;
+    case "set_light_sensor": s.lightSensor = op.present; setMetric("light_sensor_count", op.present ? 1 : 0); break;
+    case "set_buzzer": s.buzzer = op.present; setMetric("buzzer_count", op.present ? 1 : 0); break;
     case "swap_part": {
       const to = catalog.get(op.toPartId), from = catalog.get(op.fromPartId);
       if (!to || !from) throw new Infeasible([`${op.toPartId} is not in the catalog`]);
       if (to.category !== from.category) throw new Infeasible([`${to.name} cannot replace ${from.name}: they do different jobs`]);
-      const key = CATEGORY_CHOICE[to.category as keyof typeof CATEGORY_CHOICE];
+      const light = measures(from, "light");
+      if (from.category === "sensor" && light !== measures(to, "light")) throw new Infeasible([`${to.name} cannot replace ${from.name}: they measure different things`]);
+      const key = light ? "lightPart" : CATEGORY_CHOICE[to.category as keyof typeof CATEGORY_CHOICE];
       if (!key) throw new Infeasible([`${from.name} is chosen by the module it belongs to and cannot be swapped alone`]);
       inp.choices[key] = to.id;
+      // Naming another board is a new decision about the board that was asked for.
+      if (key === "mcu") inp.requirements = inp.requirements.map((r) => (r.metric?.name === "named_board" ? { ...r, statement: `Controller board: ${to.name}`, source: { type: "clarification" as const, question: "Changed in the studio", answer: to.name } } : r));
       break;
     }
     case "set_panel": inp.panel = op.panel ?? undefined; break;
@@ -107,7 +113,7 @@ function applyOne(inp: DesignInputs, op: Operation, catalog: Catalog): void {
 }
 const restate = (s: string, from: number, to: number) => (s.includes(String(from)) ? s.replace(String(from), String(to)) : `${s} (now ${to})`);
 const describeCount = (name: string, value: number) => {
-  const noun: Record<string, string> = { button_count: "button", encoder_count: "knob", led_count: "light", display_count: "display", temperature_sensor_count: "temperature sensor", humidity_sensor_count: "humidity sensor" };
+  const noun: Record<string, string> = { button_count: "button", encoder_count: "knob", led_count: "light", display_count: "display", temperature_sensor_count: "temperature sensor", humidity_sensor_count: "humidity sensor", light_sensor_count: "light sensor", buzzer_count: "buzzer" };
   return value === 0 ? `No ${noun[name]}` : `${value} ${noun[name]}${value === 1 ? "" : "s"}`;
 };
 
@@ -117,10 +123,11 @@ export function applyOperations(base: Design, ops: Operation[], live: Catalog): 
   // Parts already in the revision keep their frozen data; new parts come from the live catalog.
   const catalog: Catalog = new Map([...live, ...Object.entries(base.parts)]);
   for (const op of ops) applyOne(inp, op, catalog);
-  const need: [keyof DesignInputs["choices"], boolean, Part["category"]][] = [
-    ["switchPart", inp.spec.buttons.length > 0, "switch"], ["encoderPart", inp.spec.encoders > 0, "encoder"], ["displayPart", inp.spec.display, "display"], ["sensorPart", inp.spec.envSensor, "sensor"], ["ledPart", inp.spec.leds > 0, "led"],
+  const need: [keyof DesignInputs["choices"], boolean, Part["category"], ((p: Part) => boolean)?][] = [
+    ["switchPart", inp.spec.buttons.length > 0, "switch"], ["encoderPart", inp.spec.encoders > 0, "encoder"], ["displayPart", inp.spec.display, "display"], ["sensorPart", inp.spec.envSensor, "sensor", (p) => measures(p, "temperature")], ["ledPart", inp.spec.leds > 0, "led"],
+    ["lightPart", !!inp.spec.lightSensor, "sensor", (p) => measures(p, "light")], ["buzzerPart", !!inp.spec.buzzer, "buzzer"],
   ];
-  for (const [key, on, category] of need) if (on && !inp.choices[key]) (inp.choices as unknown as Record<string, string | null>)[key] = defaultPart(live, category);
+  for (const [key, on, category, fits] of need) if (on && !inp.choices[key]) (inp.choices as unknown as Record<string, string | null>)[key] = defaultPart(live, category, fits);
   // A grooved wall must leave the process minimum behind each groove. Show
   // any extra material in the proposal, and never override an explicit size.
   const m = inp.mechanical;
@@ -172,9 +179,9 @@ export function diffDesigns(a: Design, b: Design): ProposalView["diff"] {
   const put = (path: string, label: string, x: unknown, y: unknown) => { const p = show(x), q = show(y); if (p !== q) out.push({ path, label, before: p, after: q }); };
   put("product.name", "Name", a.product.name, b.product.name);
   const count = (d: Design, block: string) => d.architecture.blocks.find((x) => x.id === block)?.refs.filter((r) => !/^[RC]\d/.test(r)).length ?? 0;
-  for (const [id, label] of [["buttons", "Buttons"], ["encoders", "Knobs"], ["display", "Displays"], ["climate", "Climate sensors"], ["lights", "Lights"]] as const) put(`architecture.${id}`, label, count(a, id), count(b, id));
+  for (const [id, label] of [["buttons", "Buttons"], ["encoders", "Knobs"], ["display", "Displays"], ["climate", "Climate sensors"], ["brightness", "Light sensors"], ["sound", "Buzzers"], ["lights", "Lights"]] as const) put(`architecture.${id}`, label, count(a, id), count(b, id));
   const role = (d: Design, block: string) => { const c = d.components.find((x) => x.block === block); return c ? d.parts[c.partId]!.name : "none"; };
-  for (const [id, label] of [["controller", "Controller"], ["buttons", "Switch part"], ["encoders", "Knob part"], ["display", "Display part"], ["climate", "Sensor part"], ["lights", "Light part"]] as const) if (count(a, id) && count(b, id)) put(`components.${id}`, label, role(a, id), role(b, id));
+  for (const [id, label] of [["controller", "Controller"], ["buttons", "Switch part"], ["encoders", "Knob part"], ["display", "Display part"], ["climate", "Sensor part"], ["brightness", "Light sensor part"], ["sound", "Buzzer part"], ["lights", "Light part"]] as const) if (count(a, id) && count(b, id)) put(`components.${id}`, label, role(a, id), role(b, id));
   put("board.size", "Circuit board", `${a.board.widthMm} × ${a.board.heightMm} mm`, `${b.board.widthMm} × ${b.board.heightMm} mm`);
   if (a.board.panel || b.board.panel) {
     const xy = (p: { x: number; y: number }) => `${p.x}, ${p.y}`;

@@ -80,6 +80,29 @@ test("controller modules follow the pin and orientation conventions", () => {
   }
 });
 
+test("a controller board is described the same way in the catalog and in the firmware worker", () => {
+  const boards: Record<string, { headerGpio: number[]; flashBytes: number }> = JSON.parse(readFileSync(path("../../../workers/firmware/mw_fw/boards.json"), "utf8"));
+  const sorted = (n: number[]) => [...n].sort((a, b) => a - b);
+  for (const p of partsByCategory("mcu-module")) {
+    const board = boards[p.firmware!.board!];
+    assert.ok(board, `${p.id}: ${p.firmware!.board} is missing from boards.json`);
+    assert.deepEqual(sorted(p.pins.filter((x) => x.gpio !== undefined && x.type === "io").map((x) => x.gpio!)), sorted(board.headerGpio), p.id);
+  }
+});
+
+test("header rows and the module board agree with the footprint and the USB height", () => {
+  for (const p of partsByCategory("mcu-module").filter((x) => x.mechanical!.headerRows)) {
+    const { headerRows: rows, carrier, body, edgeConnector: usb } = p.mechanical!, pads = kicad.footprints[p.kicad!.footprint]!.pads;
+    assert.equal(rows!.perRow * 2, p.pins.length, p.id);
+    for (const pad of pads) {
+      const n = Number(pad.number), left = n <= rows!.perRow, k = left ? n - 1 : 2 * rows!.perRow - n;
+      assert.ok(Math.abs(pad.x - (left ? -rows!.x : rows!.x)) < 0.01 && Math.abs(pad.y - (rows!.y + k * rows!.pitch)) < 0.01, `${p.id} pad ${pad.number}`);
+    }
+    const top = carrier!.z + carrier!.thickness;
+    assert.ok(usb!.zCenter - usb!.h / 2 > top - 0.15 && usb!.zCenter + usb!.h / 2 <= body.z + 0.15, `${p.id} USB shell sits on the module board`);
+  }
+});
+
 test("control parts use the pin names the engine looks up", () => {
   const names = (p: Part) => new Set(p.pins.map((x) => x.name));
   const need = (cat: Part["category"], list: string[], when = (_: Part) => true) => { for (const p of partsByCategory(cat).filter(when)) for (const n of list) assert.ok(names(p).has(n), `${p.id} ${n}`); };

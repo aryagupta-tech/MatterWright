@@ -346,7 +346,7 @@ def matrix(job: Job, c: Circuit) -> None:
         sense[a].append(ref)
         drive[k].append(ref)
     dio, sw = c.el(keys[0][1]), c.el(keys[0][0])
-    missing = [n for n, v in (("diodeForwardMaxV", dio.get("diodeForwardMaxV")), ("diodeForwardAtMa", dio.get("diodeForwardAtMa")), ("diodeCapacitanceMaxPf", dio.get("diodeCapacitanceMaxPf")), ("contactResistanceMaxOhm", sw.get("contactResistanceMaxOhm"))) if not v]
+    missing = [n for n, v in (("diodeForwardMaxV", dio.get("diodeForwardMaxV")), ("diodeForwardAtMa", dio.get("diodeForwardAtMa")), ("diodeCapacitanceMaxPf", dio.get("diodeCapacitanceMaxPf")), ("contactResistanceOhm", sw.get("contactResistanceOhm"))) if not v]
     if missing:
         return not_run(job, "sim.matrix_scan", title, f"The part data has no {', '.join(missing)}.")
     settle = float(m["settleUs"])
@@ -355,7 +355,7 @@ def matrix(job: Job, c: Circuit) -> None:
     per_key = dio["diodeCapacitanceMaxPf"] * 1e-12 + KEY_PADS_F
     rows_on, cols_on = max(map(len, sense.values())), max(map(len, drive.values()))  # keys on the fullest line of each kind
     c_sense, c_drive = PIN_F + track + rows_on * per_key, PIN_F + track + cols_on * per_key
-    contact = float(sw["contactResistanceMaxOhm"])
+    contact = float(sw["contactResistanceOhm"])
     low, high = OUT_LOW[0] / OUT_LOW[1] * 1000, OUT_HIGH[0] / OUT_HIGH[1] * 1000
     # Emission coefficient 1 loses the least voltage below the current in the data sheet, so the drop stays on the high side.
     isat = dio["diodeForwardAtMa"] / 1000 / (math.exp(dio["diodeForwardMaxV"] / VT) - 1)
@@ -408,7 +408,7 @@ def matrix(job: Job, c: Circuit) -> None:
                            f"The firmware charges the columns for at least {PRECHARGE_US:g} us before each row and drives the rows at the 12 mA setting",
                            f"Diode at the largest drop in its data sheet with the least favourable fit, at 0 degrees C, and {contact:g} Ohm per contact",
                            f"{c_sense * 1e12:.0f} pF on a column and {c_drive * 1e12:.0f} pF on a row, estimated from the board size at {TRACK_PF_PER_CM:g} pF per cm of track"],
-              limitations=["The line capacitance is an estimate, not taken from the routed copper", "Interference picked up by long tracks is not included"],
+              limitations=["Switch contact resistance is a stated value, not a guaranteed maximum", "The line capacitance is an estimate, not taken from the routed copper", "Interference picked up by long tracks is not included"],
               **({"suggestion": "Give each row more time to settle, or use a diode with a lower forward voltage."} if finds else {}))
 
 

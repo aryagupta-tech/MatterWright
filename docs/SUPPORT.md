@@ -8,7 +8,7 @@
 | Controls | Up to 12 buttons or mechanical keys, 2 knobs, 6 lights, 1 small OLED, 1 temperature and humidity sensor |
 | Keyboards | 20-key number pad, 40, 44, 48 or 60 keys, with up to 2 knobs. Details below |
 | Power | USB 5 V, 3.3 V logic |
-| Controller | Raspberry Pi Pico or Seeed XIAO RP2040, as a module on the board |
+| Controller | Raspberry Pi Pico, Seeed XIAO RP2040, Waveshare RP2040-Zero, Adafruit KB2040 or SparkFun Pro Micro RP2040, as a module on the board. Ask for one by name, for USB-C, or for the cheapest or smallest |
 | Board | Two layers, routed automatically |
 | Enclosure | Printed two-part case: soft, crisp, wedge, two-tone tray or ribbed. Optional single-colour lid decal as SVG. Adjustable board size, control placement and corner radius. Materials include PLA, PETG, SLS or MJF nylon |
 | Firmware | USB keyboard and media keys, display pages, climate sensor, light effects; full C source included |
@@ -30,7 +30,7 @@ Anything else is named as such, with the nearest thing that can be made.
 - **Every key is one unit wide, in straight columns 19.05 mm apart.** Keys of 2 units and more need stabilisers. The catalog has none yet: the sources opened so far gave a drawing of the stabiliser but no price for a few pieces, and no wide keycap with a dimensioned drawing. So the space bar is two or three ordinary keys, and a 60% keyboard here has 60 equal keys, not the usual 61 of mixed widths.
 - **Each key has its own diode.** Any combination of keys is read correctly. A report to the computer carries six keys and all modifiers; when a seventh is pressed, the oldest six stay.
 - **Up to three layers above the main one** in the design format. The ready layouts use two.
-- **Controller:** the Raspberry Pi Pico fits every layout. The XIAO RP2040 has pins for the number pad without a knob only. A number pad is wide enough for one knob, the other layouts for two.
+- **Controller:** the Raspberry Pi Pico fits every layout with up to two knobs. The Adafruit KB2040 and SparkFun Pro Micro RP2040 fit every layout with one knob. The Waveshare RP2040-Zero has pins for the number pad with a knob, and for 40 or 44 keys without one. The XIAO RP2040 fits the number pad without a knob. A number pad is wide enough for one knob, the other layouts for two.
 - **Switches:** Cherry MX2A clipped into a printed plate that stands on the board and is held from below at most 12.3 mm from any key. No screen, lights or climate sensor on a keyboard yet.
 - **Not tested on a real device:** how the switches hold in a printed plate, how the keys feel and sound, and whether long prints stay flat.
 

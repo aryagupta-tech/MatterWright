@@ -26,7 +26,7 @@
     }
   ],
   "electrical": {
-    "contactResistanceMaxOhm": 200
+    "contactResistanceOhm": 200
   },
   "mechanical": {
     "body": {
@@ -191,7 +191,7 @@
       "locator": "Switch:SW_Push",
       "status": "verified"
     },
-    "electrical.contactResistanceMaxOhm": {
+    "electrical.contactResistanceOhm": {
       "evidence": "mx2a-datasheet",
       "locator": "Contact resistance 200 Ω",
       "status": "verified",

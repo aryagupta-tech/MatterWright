@@ -27,7 +27,11 @@ export function allocatePins(mcu: Part, needI2c: boolean, signals: SignalRequest
   const half = mcu.pins.length / 2;
   const body = mcu.mechanical!.body, m = at.get(placements.find((p) => p.ref === "U1") ? "U1" : placements[0]!.ref)!;
   const padXY = (p: PartPin) => {
-    const n = Number(p.number);
+    const n = Number(p.number), rows = mcu.mechanical!.headerRows;
+    if (rows) {
+      const left = n <= rows.perRow, k = left ? n - 1 : 2 * rows.perRow - n;
+      return { x: m.x + (left ? -rows.x : rows.x), y: m.y + rows.y + k * rows.pitch };
+    }
     const left = n <= half;
     const t = left ? (n - 0.5) / half : (mcu.pins.length - n + 0.5) / half;
     const at = { x: body.x + (left ? -1 : 1) * (body.w / 2), y: body.y - body.h / 2 + t * body.h };

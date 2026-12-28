@@ -1,4 +1,5 @@
 export * from "./gateway.ts";
+export * from "./boards.ts";
 export * from "./envelope.ts";
 export * from "./style.ts";
 export * from "./compiler.ts";

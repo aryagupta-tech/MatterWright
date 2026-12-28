@@ -1,0 +1,549 @@
+{
+  "id": "adafruit-kb2040",
+  "status": "VERIFIED",
+  "category": "mcu-module",
+  "manufacturer": "Adafruit",
+  "mpn": "5302",
+  "name": "Adafruit KB2040",
+  "description": "RP2040 board in the Pro Micro shape with 18 GPIO, 8 MB flash and USB-C",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "usb-c",
+    "rp2040",
+    "pro-micro-shape"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "D+",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "D0",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 0,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "3",
+      "name": "D1",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 1,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "4",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "5",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "6",
+      "name": "D2",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 2,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "7",
+      "name": "D3",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 3,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "8",
+      "name": "D4",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 4,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "9",
+      "name": "D5",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 5,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "10",
+      "name": "D6",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 6,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "11",
+      "name": "D7",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 7,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "12",
+      "name": "D8",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM4A"
+      ],
+      "gpio": 8,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "13",
+      "name": "D9",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM4B"
+      ],
+      "gpio": 9,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "14",
+      "name": "D10",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A"
+      ],
+      "gpio": 10,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "15",
+      "name": "MOSI",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 19,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "16",
+      "name": "MISO",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 20,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "17",
+      "name": "SCK",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 18,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "18",
+      "name": "A0",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A",
+        "ADC0"
+      ],
+      "gpio": 26,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "19",
+      "name": "A1",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B",
+        "ADC1"
+      ],
+      "gpio": 27,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "20",
+      "name": "A2",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A",
+        "ADC2"
+      ],
+      "gpio": 28,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "21",
+      "name": "A3",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM6B",
+        "ADC3"
+      ],
+      "gpio": 29,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "22",
+      "name": "3V3",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "23",
+      "name": "RST",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "24",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "25",
+      "name": "RAW",
+      "type": "power_out",
+      "functions": [
+        "USB_5V"
+      ]
+    },
+    {
+      "number": "26",
+      "name": "D-",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 200,
+    "gpioDriveMaxMa": 12,
+    "i2cMaxHz": 1000000
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 17.78,
+      "h": 33.02,
+      "z": 7.31
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 18.78,
+      "h": 33.52
+    },
+    "edgeConnector": {
+      "dir": "up",
+      "x": 0,
+      "y": -17.663,
+      "w": 8.94,
+      "h": 3.2,
+      "zCenter": 5.71
+    },
+    "headerRows": {
+      "x": 7.62,
+      "y": -15.24,
+      "pitch": 2.54,
+      "perRow": 13
+    },
+    "carrier": {
+      "z": 2.54,
+      "thickness": 1.57
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:Adafruit_KB2040",
+    "footprint": "matterwright:Adafruit_KB2040_THT",
+    "custom": true
+  },
+  "firmware": {
+    "board": "adafruit_kb2040",
+    "params": {}
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "5302",
+      "currency": "USD",
+      "unitPrice": 9.95,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/5302",
+      "observedAt": "2026-12-27",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "waveshare-rp2040-zero",
+    "sparkfun-pro-micro-rp2040"
+  ],
+  "evidence": [
+    {
+      "id": "kb2040-page",
+      "kind": "product-page",
+      "title": "Adafruit KB2040 - RP2040 Kee Boar Driver",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/5302",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "549fbe66ab6d998db39e33ffbd919eac3f201f45c7c6d73c8a30faa1eca2f086",
+      "redistributable": false
+    },
+    {
+      "id": "kb2040-pinouts",
+      "kind": "product-page",
+      "title": "Adafruit KB2040 guide, Pinouts",
+      "publisher": "Adafruit",
+      "url": "https://learn.adafruit.com/adafruit-kb2040/pinouts",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "6b8cebb8ac38a70f9cc1740406ea02be8038a963b3ecb6fa44e8fbae70410fdc",
+      "redistributable": false
+    },
+    {
+      "id": "kb2040-pcb",
+      "kind": "reference-design",
+      "title": "Adafruit KB2040.brd",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit-KB2040-PCB",
+      "revision": "commit b4160dcf4385ef2cc30e9652489328321720ee4b",
+      "retrievedAt": "2026-12-27",
+      "sha256": "6fef1dc137e3ef2e2870be4618694b680f8ff729eb24d1f40409ea2decb6d083",
+      "license": "CC-BY-SA-3.0",
+      "redistributable": true
+    },
+    {
+      "id": "kb2040-schematic",
+      "kind": "reference-design",
+      "title": "Adafruit KB2040.sch",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit-KB2040-PCB",
+      "revision": "commit b4160dcf4385ef2cc30e9652489328321720ee4b",
+      "retrievedAt": "2026-12-27",
+      "sha256": "d7663f4e2ba8a96b7a4c7ab5b964edb56cf2f0ed130397b7c927250946b438ef",
+      "license": "CC-BY-SA-3.0",
+      "redistributable": true
+    },
+    {
+      "id": "kb2040-step",
+      "kind": "reference-design",
+      "title": "5302 KB2040.step",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit_CAD_Parts",
+      "revision": "commit 0be074c1c4855bdb660f1d18809d5897756d6f3c",
+      "retrievedAt": "2026-12-27",
+      "sha256": "bc990ea632850b47e18d6c8fcf9ffe5ca101bacc450d628d4d366b0a7890ae57",
+      "redistributable": false
+    },
+    {
+      "id": "ap2112",
+      "kind": "datasheet",
+      "title": "AP2112 600mA CMOS LDO Regulator with Enable",
+      "publisher": "Diodes Incorporated",
+      "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+      "redistributable": false
+    },
+    {
+      "id": "rp2040-datasheet",
+      "kind": "datasheet",
+      "title": "RP2040 Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "pico-sdk",
+      "kind": "library",
+      "title": "Pico SDK board header adafruit_kb2040.h",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://github.com/raspberrypi/pico-sdk/blob/master/src/boards/include/boards/adafruit_kb2040.h",
+      "revision": "as on the master branch on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "license": "BSD-3-Clause",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "kb2040-pcb",
+      "locator": "Headers JP1 and JP2 with net names",
+      "status": "verified",
+      "note": "Net names match GPIO numbers in the schematic. Alternate functions from RP2040 datasheet table 2 (p14 to p15)"
+    },
+    "electrical.ioVoltage": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Table 646, IOVDD 3.3 V",
+      "status": "verified"
+    },
+    "electrical.outputs3v3MaxMa": {
+      "evidence": "ap2112",
+      "locator": "Thermal resistance SOT25, 184 C/W, 600 mA rating",
+      "status": "derived",
+      "note": "Adafruit's guide says \"You can draw 500mA\" from the 3V pin. The catalog stays lower because of heat: from 5 V it drops 1.7 V, so 230 mA in total warms it by about 72 C. 200 mA is left for external parts after about 30 mA for the module itself. This is an engineering estimate, below Adafruit's figure"
+    },
+    "electrical.gpioDriveMaxMa": {
+      "evidence": "rp2040-datasheet",
+      "locator": "PADS_BANK0 GPIO registers, field DRIVE, p293 onwards",
+      "quote": "3 12mA",
+      "status": "verified",
+      "note": "Highest selectable drive strength. All GPIO outputs together must stay under 50 mA (table 646, IIOVDD_MAX)"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Section 4.3, I2C",
+      "status": "verified",
+      "note": "Fast mode plus"
+    },
+    "mechanical.body": {
+      "evidence": "kb2040-pcb",
+      "locator": "Outline 33.02 x 17.78 mm",
+      "status": "derived",
+      "note": "Height assumes the board sits on the 2.54 mm plastic strip of pin headers: 2.54 + 1.57 (circuit board, STEP model) + 3.20 (top of the USB shell above it) = 7.31"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kb2040-pcb",
+      "locator": "Outline plus margin",
+      "status": "derived",
+      "note": "0.25 to 0.5 mm was added on each side"
+    },
+    "mechanical.edgeConnector": {
+      "evidence": "kb2040-step",
+      "locator": "USB-C shell solid",
+      "status": "derived",
+      "note": "Shell is 8.94 wide and its top is 3.20 above the module's circuit board. It overhangs the edge by 1.15 mm. On 2.54 mm headers the centre is at 5.71"
+    },
+    "mechanical.headerRows": {
+      "evidence": "kb2040-pcb",
+      "locator": "Headers JP1 and JP2",
+      "status": "verified",
+      "note": "13 pads per side at 2.54 mm, rows 15.24 mm apart, first pad 1.27 mm from the USB edge"
+    },
+    "mechanical.carrier": {
+      "evidence": "kb2040-step",
+      "locator": "Circuit board solid, 1.57 mm thick, flat underside",
+      "status": "derived",
+      "note": "Underside at 2.54 mm on a header strip"
+    },
+    "firmware.board": {
+      "evidence": "pico-sdk",
+      "locator": "boards/adafruit_kb2040.h",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "kb2040-pcb",
+      "locator": "Header positions and outline",
+      "status": "derived",
+      "note": "Drawn for this project from the board file, rotated so USB faces up"
+    },
+    "kicad.symbol": {
+      "evidence": "kb2040-pcb",
+      "locator": "Headers JP1 and JP2",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Stacking assumption: fitted on soldered 0.1 inch pin headers, so the underside is 2.54 mm above the main board.",
+    "RAW is USB power after a 500 mA fuse and a diode.",
+    "GPIO11 is the BOOT button, GPIO12 and GPIO13 go to the STEMMA QT socket and GPIO17 drives the RGB light. None of them is on a header.",
+    "Reviewed on 2026-12-27 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

@@ -17,6 +17,10 @@ export const DeviceSpec = z.object({
   display: z.boolean(),
   leds: z.number().int().min(0).max(6),
   envSensor: z.boolean(),
+  lightSensor: z.boolean().optional(),
+  buzzer: z.boolean().optional(),
+  /** Catalog ids the person's own words allow for the controller. Empty or absent: any verified board. */
+  boards: z.array(z.string()).optional(),
   limits: z.object({ unitCostUsd: z.number().positive().optional(), widthMm: z.number().positive().optional(), depthMm: z.number().positive().optional(), heightMm: z.number().positive().optional() }),
   weights: z.object({ cost: z.number(), size: z.number(), simplicity: z.number(), availability: z.number() }),
   look: z.object({ style: Mechanical.shape.style.optional(), color: Mechanical.shape.color.optional(), process: Mechanical.shape.process.shape.id.optional() }),
@@ -33,5 +37,8 @@ export interface Choices {
   displayPart: string | null;
   sensorPart: string | null;
   ledPart: string | null;
+  /** Only present on designs that have one, so older choices compare and sort as before. */
+  lightPart?: string | null;
+  buzzerPart?: string | null;
   layout: "wide" | "compact";
 }

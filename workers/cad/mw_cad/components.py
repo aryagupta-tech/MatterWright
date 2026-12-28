@@ -127,6 +127,22 @@ def _xiao(i: Item) -> list[tuple[cq.Shape, str]]:
     return out
 
 
+def _module(i: Item) -> list[tuple[cq.Shape, str]]:
+    """Any controller module that states its header rows and its own circuit board."""
+    b, rows, carrier = i.mech["body"], i.mech["headerRows"], i.mech["carrier"]
+    w, h, n, pitch = b["w"], b["h"], rows["perRow"], rows["pitch"]
+    z0, top = carrier["z"], carrier["z"] + carrier["thickness"]
+    middle = b["y"] - rows["y"] - pitch * (n - 1) / 2
+    out: list[tuple[cq.Shape, str]] = []
+    if z0 > 0.5:
+        out += [(box(sx * rows["x"] - b["x"], middle, 2.5, pitch * n - 0.1, 0, z0), "plastic_black") for sx in (-1, 1)]
+    pads = [cylinder(sx * rows["x"] - b["x"], b["y"] - rows["y"] - pitch * k, 0.8, z0 + 0.02, top + 0.04) for k in range(n) for sx in (-1, 1)]
+    out += [(box(0, 0, w, h, z0, top, 0.8).cut(*pads), "module_dark"), (cq.Compound.makeCompound(pads), "gold")]
+    out += _usb(i, 7.3, 1.2)
+    side = min(7.0, w - 9)
+    return [*out, (box(0, -h * 0.08, side, side, top, top + 0.9), "chip")]
+
+
 def _mx(i: Item) -> list[tuple[cq.Shape, str]]:
     z, w = i.body_z, i.mech["body"]["w"]
     lower = box(0, 0, 14, 14, 0, 5.0, 0.6)
@@ -310,7 +326,7 @@ def bodies(p: Plan) -> list[Body]:
         if key in made:
             solids, lens = made[key]
         elif i.role == "module":
-            solids = _pico(i) if "pico" in i.part_id else _xiao(i) if "xiao" in i.part_id else [(box(0, 0, i.mech["body"]["w"], i.mech["body"]["h"], 0, 1.2, 0.8), "module"), (box(0, 0, i.mech["body"]["w"] * 0.5, i.mech["body"]["h"] * 0.4, 1.2, i.body_z), "chip")]
+            solids = _module(i) if "headerRows" in i.mech and "carrier" in i.mech else _pico(i) if "pico" in i.part_id else _xiao(i) if "xiao" in i.part_id else [(box(0, 0, i.mech["body"]["w"], i.mech["body"]["h"], 0, 1.2, 0.8), "module"), (box(0, 0, i.mech["body"]["w"] * 0.5, i.mech["body"]["h"] * 0.4, 1.2, i.body_z), "chip")]
         elif i.role == "light":
             solids, lens = _led(i)
         elif i.category == "resistor" and i.mech["body"]["w"] > 4:

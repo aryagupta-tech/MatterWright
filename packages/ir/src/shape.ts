@@ -35,12 +35,12 @@ export function planCase(d: Design): CasePlan {
 
   let top = 1.2 * m.fastener.screwDiameterMm + 0.5 + Math.max(1, minWall);
   for (const c of d.components) {
-    const g = d.parts[c.partId]?.mechanical, p = d.board.placements.find((x) => x.ref === c.ref);
+    const part = d.parts[c.partId], g = part?.mechanical, p = d.board.placements.find((x) => x.ref === c.ref);
     if (!g) continue;
     const use = g.panelOpening?.purpose;
     top = Math.max(top, use === "keycap" ? (g.panelOpening!.shape === "circle" ? g.body.z + 1.45 + wall : d.mechanical.keyPlate ? g.body.z : g.panelZ ?? 5)
       : use === "screen" ? g.body.z + air + Math.min(wall, Math.max(minWall, 1.2)) + 0.4
-      : use === "light" || use === "shaft" ? g.panelZ ?? 0
+      : (use === "light" && part!.category === "led") || use === "shaft" ? g.panelZ ?? 0
       : g.body.z + air + wall);
     const e = g.edgeConnector;
     if (!e || !p) continue;

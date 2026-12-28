@@ -1,4 +1,4 @@
-import { AiError, checkEnvelope, compile, extract, interpretEdit, isVoiceLanguage, SarvamGateway, type CompiledSpec, type EnvelopeResult, type Extraction } from "@matterwright/ai";
+import { boardOptions, missingFeatures, AiError, checkEnvelope, compile, extract, interpretEdit, isVoiceLanguage, SarvamGateway, type CompiledSpec, type EnvelopeResult, type Extraction } from "@matterwright/ai";
 import { diffDesigns, estimateMetrics, excludedOptions, generateCandidates, improve, inputsFor, Infeasible, preview, proposeRepairs, summarize, synthesize, type Choices, type DeviceSpec } from "@matterwright/engine";
 import { rupees, Design, GRAPH, hashOf, type CandidateView, type CheckOutcome, type EvidenceRecord, type GateView, type MessageView, type NodeKind, type Operation, type Part, type ProjectCard, type ProjectView, type ProposalView, type ReleaseLevel, type RevisionSummary, type RevisionView, type Role } from "@matterwright/ir";
 import { evaluateGate, testPlan } from "@matterwright/verify";
@@ -157,7 +157,7 @@ export class Projects {
   }
 
   private async apply(id: string, english: string, x: Extraction, env: EnvelopeResult, answers: Record<string, string>): Promise<void> {
-    const c: CompiledSpec = compile(english, x, env, answers);
+    const c: CompiledSpec = compile(english, x, env, answers, boardOptions(this.catalog.values()), missingFeatures(this.catalog.values()));
     const save = (stage: string, detail: string | null, candidates: unknown[] = []) => this.db.query("update projects set stage=$2, stage_detail=$3, spec=$4, questions=$5, device=$6, candidates=$7, name=$8, updated_at=now() where id=$1", [id, stage, detail, JSON.stringify(c.view), JSON.stringify(c.questions), c.device ? JSON.stringify(c.device) : null, JSON.stringify(candidates), c.view.title]);
     if (c.view.envelope.verdict === "unsupported") {
       const detail = [...c.view.envelope.reasons, env.alternative ? `You could try: ${env.alternative}` : ""].filter(Boolean).join(" ");

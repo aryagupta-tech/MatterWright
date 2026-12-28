@@ -225,7 +225,7 @@ class SimulationMustFail(unittest.TestCase):
         diode, switch = "diode-1n4148w", "cherry-mx2a-red"
         self.assertEqual(result(), "PASS")
         self.assertEqual(result(lambda d: d["parts"][diode]["electrical"].update(diodeForwardMaxV=1.1)), "FAIL")
-        self.assertEqual(result(lambda d: d["parts"][switch]["electrical"].update(contactResistanceMaxOhm=5000)), "FAIL")
+        self.assertEqual(result(lambda d: d["parts"][switch]["electrical"].update(contactResistanceOhm=5000)), "FAIL")
         self.assertEqual(result(lambda d: d["parts"][diode]["electrical"].pop("diodeForwardMaxV")), "NOT_RUN")
         self.assertNotIn("sim.matrix_scan", job("sim.electrical", designs.monitor()).checks)
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compile, extractOffline } from "@matterwright/ai";
+import { boardOptions, compile, extractOffline } from "@matterwright/ai";
 import { loadCatalog } from "@matterwright/catalog";
 import { Design, hashOf, HOME_PRINT_COLS, KEYBOARD_LAYOUTS, planCase } from "@matterwright/ir";
 import { applyOperations, extract, generateCandidates, Infeasible, LAYOUT, overlaps, placedRect, synthesize, type DeviceSpec } from "../src/index.ts";
@@ -9,7 +9,7 @@ import { applyOperations, extract, generateCandidates, Infeasible, LAYOUT, overl
 const catalog = loadCatalog();
 const env = { verdict: "supported" as const, reasons: [], alternative: null, decidedBy: [], deviceClass: null, probabilities: {}, battery: false };
 const intent = (t: string) => ({ text: t, language: "en-IN", english: t, channel: "text" as const });
-const options = (t: string, answers: Record<string, string> = {}) => { const c = compile(t, extractOffline(t), env, answers); assert.ok(c.device, t); return generateCandidates(c.device as DeviceSpec, intent(t), catalog); };
+const options = (t: string, answers: Record<string, string> = {}) => { const c = compile(t, extractOffline(t), env, answers, boardOptions(catalog.values())); assert.ok(c.device, t); return generateCandidates(c.device as DeviceSpec, intent(t), catalog); };
 const ASKS: [string, Record<string, string>][] = [["a number pad", {}], ["a number pad with a knob", {}], ["a keyboard with 40 keys and two knobs", {}], ["a compact keyboard with a knob", {}], ["a 48 key keyboard with a knob", { keyboard_make: "nylon" }], ["a 60% keyboard with two knobs", { keyboard_make: "nylon" }]];
 
 test("every keyboard option places all parts without overlaps, inside the board, on the 19.05 mm grid", () => {
@@ -50,7 +50,7 @@ test("same sentence, same bytes; and a keyboard survives being taken apart and p
 });
 test("a case wider than the printer is refused with the reason, and accepted for a process that can make it", () => {
   for (const l of KEYBOARD_LAYOUTS) {
-    const base = options("a number pad")[0]!.design!;
+    const base = options("a number pad on a Raspberry Pi Pico")[0]!.design!;
     const change = () => applyOperations(base, [{ op: "set_keyboard_layout", layout: l.id }], catalog);
     if (l.cols > HOME_PRINT_COLS) {
       assert.throws(change, (e) => e instanceof Infeasible && /home printer takes 220 mm/.test(e.message + JSON.stringify(e)), l.id);
@@ -81,4 +81,10 @@ test("keys can be changed on each layer, and a layer that does not exist is refu
   assert.deepEqual(e.firmware.layers![1], d.firmware.layers![1]);
   assert.throws(() => applyOperations(d, [{ op: "set_binding", ref: "SW3", event: "press", layer: 3, action: f5 }], catalog), Infeasible);
   assert.throws(() => applyOperations(d, [{ op: "set_button_count", value: 8 }], catalog), Infeasible);
+});
+
+test("a wider layout cannot silently switch a named controller or reuse too few pins", () => {
+  const base = options("A number pad on a Waveshare RP2040-Zero")[0]!.design!;
+  assert.equal(base.firmware.sdkBoard, "waveshare_rp2040_zero");
+  assert.throws(() => applyOperations(base, [{ op: "set_keyboard_layout", layout: "48" }, { op: "set_mechanical", patch: { processId: "sls-pa12" } }], catalog), /1 pin short/);
 });

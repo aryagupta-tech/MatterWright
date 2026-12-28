@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import type { CandidateView, Design, Part } from "@matterwright/ir";
+import { measures, type CandidateView, type Design, type Part } from "@matterwright/ir";
 import { purchase } from "./cost.ts";
 import { faceOf } from "./face.ts";
 import { canLieDown } from "./keyboard.ts";
@@ -10,11 +10,11 @@ import { DEFAULT_ENCODER, DEFAULT_MECHANICAL, Infeasible, ledLogicProblem, short
 
 export interface Candidate { view: CandidateView; design: Design | null; choices: Choices }
 
-const options = (catalog: Catalog, category: Part["category"], needed: boolean): (string | null)[] =>
-  needed ? [...catalog.values()].filter((p) => p.category === category && p.status !== "DEPRECATED").map((p) => p.id).sort() : [null];
+const options = (catalog: Catalog, category: Part["category"], needed: boolean, fits: (p: Part) => boolean = () => true): (string | null)[] =>
+  needed ? [...catalog.values()].filter((p) => p.category === category && p.status !== "DEPRECATED" && fits(p)).map((p) => p.id).sort() : [null];
 
 export function inputsFor(spec: DeviceSpec, intent: Design["intent"], choices: Choices, candidateId: string): DesignInputs {
-  const { requirements, weights: _w, limits: _l, look, ...rest } = spec;
+  const { requirements, weights: _w, limits: _l, look, boards: _b, ...rest } = spec;
   return {
     spec: rest, requirements, intent, choices, candidateId,
     mechanical: { ...DEFAULT_MECHANICAL, ...(look.style ? { style: look.style, cornerRadiusMm: look.style === "crisp" ? 3 : 6, tiltDeg: look.style === "wedge" ? 6 : 0 } : {}), ...(look.color ? { color: look.color } : {}), ...(look.process ? { processId: look.process } : {}) },
@@ -32,13 +32,18 @@ export function inputsFor(spec: DeviceSpec, intent: Design["intent"], choices: C
 export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], catalog: Catalog): Candidate[] {
   const all: { choices: Choices; design: Design | null; problems: string[] }[] = [];
   const ledOptions = options(catalog, "led", spec.leds > 0);
-  for (const mcu of options(catalog, "mcu-module", true)) for (const switchPart of options(catalog, "switch", spec.buttons.length > 0))
+  const climate = (p: Part) => measures(p, "temperature"), light = (p: Part) => measures(p, "light");
+  // The person's own words about the board are a limit, not a preference to trade away.
+  const allowed = (p: Part) => !spec.boards?.length || spec.boards.includes(p.id);
+  // Extra parts are listed only when asked for, so choices without them keep their old form and order.
+  const extras: Pick<Choices, "lightPart" | "buzzerPart">[] = options(catalog, "sensor", !!spec.lightSensor, light).flatMap((lightPart) => options(catalog, "buzzer", !!spec.buzzer).map((buzzerPart) => ({ ...(lightPart ? { lightPart } : {}), ...(buzzerPart ? { buzzerPart } : {}) })));
+  for (const mcu of options(catalog, "mcu-module", true, allowed)) for (const switchPart of options(catalog, "switch", spec.buttons.length > 0))
     for (const encoderPart of options(catalog, "encoder", spec.encoders > 0)) for (const displayPart of options(catalog, "display", spec.display))
-      for (const sensorPart of options(catalog, "sensor", spec.envSensor)) for (const ledPart of ledOptions) for (const layout of ["compact", "wide"] as const) {
+      for (const sensorPart of options(catalog, "sensor", spec.envSensor, climate)) for (const ledPart of ledOptions) for (const extra of extras) for (const layout of ["compact", "wide"] as const) {
         // A keyboard needs switches that clip into a plate. A short controller board has only one place to go.
         if (spec.keyboard && (!catalog.get(switchPart!)?.mechanical?.plateCutout || (layout === "wide" && !canLieDown(catalog.get(mcu!)!)))) continue;
-        const choices: Choices = { mcu: mcu!, switchPart, encoderPart, displayPart, sensorPart, ledPart, layout };
-        const used = [mcu, switchPart, encoderPart, displayPart, sensorPart, ledPart].filter((x): x is string => !!x).map((id) => catalog.get(id)!);
+        const choices: Choices = { mcu: mcu!, switchPart, encoderPart, displayPart, sensorPart, ledPart, layout, ...extra };
+        const used = [mcu, switchPart, encoderPart, displayPart, sensorPart, ledPart, extra.lightPart, extra.buzzerPart].filter((x): x is string => !!x).map((id) => catalog.get(id)!);
         const problems = used.flatMap((p) => { const b = releaseBlockers(p); return b.length ? [`${p.name} is not verified in the catalog yet: ${b[0]}`] : []; });
         const led = ledPart ? catalog.get(ledPart)! : null;
         if (led && led.electrical.forwardVoltageV === undefined) problems.push(ledLogicProblem(led, catalog.get(mcu!)!));
@@ -86,7 +91,7 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
     const e = m.get(find(built, c))!;
     const mcu = catalog.get(c.choices.mcu)!;
     const design = { ...c.design, architecture: { ...c.design.architecture, candidateId: id } };
-    const mine = [c.choices.mcu, c.choices.switchPart, c.choices.encoderPart, c.choices.displayPart, c.choices.sensorPart, c.choices.ledPart].filter((x): x is string => !!x);
+    const mine = [c.choices.mcu, c.choices.switchPart, c.choices.encoderPart, c.choices.displayPart, c.choices.sensorPart, c.choices.ledPart, c.choices.lightPart, c.choices.buzzerPart].filter((x): x is string => !!x);
     return {
       choices: c.choices, design,
       view: {
@@ -115,9 +120,9 @@ function withPriceGaps(t: { good: string[]; bad: string[] }, d: Design): { good:
 
 /** Reasons any catalog option was excluded, for the specification screen. */
 export function excludedOptions(spec: DeviceSpec, catalog: Catalog): { partId: string; name: string; reason: string }[] {
-  const cats: [Part["category"], boolean][] = [["mcu-module", true], ["switch", spec.buttons.length > 0], ["encoder", spec.encoders > 0], ["display", spec.display], ["sensor", spec.envSensor], ["led", spec.leds > 0]];
+  const cats: [Part["category"], boolean, ((p: Part) => boolean)?][] = [["mcu-module", true], ["switch", spec.buttons.length > 0], ["encoder", spec.encoders > 0], ["display", spec.display], ["sensor", spec.envSensor, (p) => measures(p, "temperature")], ["sensor", !!spec.lightSensor, (p) => measures(p, "light")], ["buzzer", !!spec.buzzer], ["led", spec.leds > 0]];
   const mcu = [...catalog.values()].find((p) => p.category === "mcu-module");
-  return cats.filter(([, on]) => on).flatMap(([cat]) => [...catalog.values()].filter((p) => p.category === cat).flatMap((p) => {
+  return cats.filter(([, on]) => on).flatMap(([cat, , fits]) => [...catalog.values()].filter((p) => p.category === cat && (!fits || fits(p)) && (cat !== "mcu-module" || !spec.boards?.length || spec.boards.includes(p.id))).flatMap((p) => {
     const b = releaseBlockers(p);
     if (b.length) return [{ partId: p.id, name: p.name, reason: p.status === "VERIFIED" ? b[0]! : "its data has not been fully confirmed against the datasheet yet" }];
     if (cat === "led" && mcu && p.electrical.forwardVoltageV === undefined) return [{ partId: p.id, name: p.name, reason: ledLogicProblem(p, mcu) }];

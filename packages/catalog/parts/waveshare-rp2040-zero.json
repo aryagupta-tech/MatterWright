@@ -1,0 +1,479 @@
+{
+  "id": "waveshare-rp2040-zero",
+  "status": "VERIFIED",
+  "category": "mcu-module",
+  "manufacturer": "Waveshare",
+  "mpn": "20187",
+  "name": "Waveshare RP2040-Zero",
+  "description": "Very small RP2040 board with 15 usable GPIO on its two headers and USB-C",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "usb-c",
+    "rp2040",
+    "compact"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "5V",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "3V3",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "GP29",
+      "type": "io",
+      "functions": [
+        "SPI1_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM6B",
+        "ADC3"
+      ],
+      "gpio": 29,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "5",
+      "name": "GP28",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM6A",
+        "ADC2"
+      ],
+      "gpio": 28,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "6",
+      "name": "GP27",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM5B",
+        "ADC1"
+      ],
+      "gpio": 27,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "7",
+      "name": "GP26",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM5A",
+        "ADC0"
+      ],
+      "gpio": 26,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "8",
+      "name": "GP15",
+      "type": "io",
+      "functions": [
+        "SPI1_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM7B"
+      ],
+      "gpio": 15,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "9",
+      "name": "GP14",
+      "type": "io",
+      "functions": [
+        "SPI1_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM7A"
+      ],
+      "gpio": 14,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "10",
+      "name": "GP8",
+      "type": "io",
+      "functions": [
+        "SPI1_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM4A"
+      ],
+      "gpio": 8,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "11",
+      "name": "GP7",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART1_RTS",
+        "I2C1_SCL",
+        "PWM3B"
+      ],
+      "gpio": 7,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "12",
+      "name": "GP6",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART1_CTS",
+        "I2C1_SDA",
+        "PWM3A"
+      ],
+      "gpio": 6,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "13",
+      "name": "GP5",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART1_RX",
+        "I2C0_SCL",
+        "PWM2B"
+      ],
+      "gpio": 5,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "14",
+      "name": "GP4",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART1_TX",
+        "I2C0_SDA",
+        "PWM2A"
+      ],
+      "gpio": 4,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "15",
+      "name": "GP3",
+      "type": "io",
+      "functions": [
+        "SPI0_TX",
+        "UART0_RTS",
+        "I2C1_SCL",
+        "PWM1B"
+      ],
+      "gpio": 3,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "16",
+      "name": "GP2",
+      "type": "io",
+      "functions": [
+        "SPI0_SCK",
+        "UART0_CTS",
+        "I2C1_SDA",
+        "PWM1A"
+      ],
+      "gpio": 2,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "17",
+      "name": "GP1",
+      "type": "io",
+      "functions": [
+        "SPI0_CSn",
+        "UART0_RX",
+        "I2C0_SCL",
+        "PWM0B"
+      ],
+      "gpio": 1,
+      "maxVoltage": 3.3
+    },
+    {
+      "number": "18",
+      "name": "GP0",
+      "type": "io",
+      "functions": [
+        "SPI0_RX",
+        "UART0_TX",
+        "I2C0_SDA",
+        "PWM0A"
+      ],
+      "gpio": 0,
+      "maxVoltage": 3.3
+    }
+  ],
+  "electrical": {
+    "ioVoltage": 3.3,
+    "outputs3v3MaxMa": 100,
+    "gpioDriveMaxMa": 12,
+    "i2cMaxHz": 1000000
+  },
+  "mechanical": {
+    "body": {
+      "x": 0,
+      "y": 0,
+      "w": 18.0,
+      "h": 23.5,
+      "z": 6.881
+    },
+    "courtyard": {
+      "x": 0,
+      "y": 0,
+      "w": 19.0,
+      "h": 24.0
+    },
+    "edgeConnector": {
+      "dir": "up",
+      "x": 0,
+      "y": -12.957,
+      "w": 8.94,
+      "h": 3.16,
+      "zCenter": 5.301
+    },
+    "headerRows": {
+      "x": 7.62,
+      "y": -10.16,
+      "pitch": 2.54,
+      "perRow": 9
+    },
+    "carrier": {
+      "z": 2.54,
+      "thickness": 1.091
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:Waveshare_RP2040_Zero",
+    "footprint": "matterwright:Waveshare_RP2040_Zero_THT",
+    "custom": true
+  },
+  "firmware": {
+    "board": "waveshare_rp2040_zero",
+    "params": {}
+  },
+  "assembly": "tht",
+  "pricing": [
+    {
+      "supplier": "Waveshare",
+      "sku": "20187",
+      "currency": "USD",
+      "unitPrice": 3.99,
+      "quantity": 1,
+      "url": "https://www.waveshare.com/rp2040-zero.htm",
+      "observedAt": "2026-12-27",
+      "basis": "listed"
+    }
+  ],
+  "alternatives": [
+    "adafruit-kb2040",
+    "sparkfun-pro-micro-rp2040"
+  ],
+  "evidence": [
+    {
+      "id": "zero-wiki",
+      "kind": "product-page",
+      "title": "RP2040-Zero wiki page",
+      "publisher": "Waveshare",
+      "url": "https://www.waveshare.com/wiki/RP2040-Zero",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "909d29b5691a37d546886a4b9a668912e3ecd3953a33c93a99c493d065b79bce",
+      "redistributable": false
+    },
+    {
+      "id": "zero-pinout",
+      "kind": "product-page",
+      "title": "RP2040-Zero pinout image",
+      "publisher": "Waveshare",
+      "url": "https://www.waveshare.com/w/upload/1/1f/900px-RP2040-Zero-details-7.jpg",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "b2fc91157b61b92ba29fad8cbd0307baf1a924b93e906a3780642691a85f921a",
+      "redistributable": false
+    },
+    {
+      "id": "zero-size",
+      "kind": "product-page",
+      "title": "RP2040-Zero dimension drawing",
+      "publisher": "Waveshare",
+      "url": "https://www.waveshare.com/w/upload/f/f4/900px-RP2040-Zero-details-size.jpg",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "42245fe55e0cb9a97fb0538029322cc03d31b4a1ef672b37b89cd93e6b3cc5b9",
+      "redistributable": false
+    },
+    {
+      "id": "zero-step",
+      "kind": "reference-design",
+      "title": "RP2040-Zero 3D model (RP2040_Zero.stp in the zip)",
+      "publisher": "Waveshare",
+      "url": "https://files.waveshare.com/upload/f/f7/RP2040_Zero_stp.zip",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "b3f427a30da1c4a2d17fb28470c503189ad5d2c071b1c08b8d66b1d7c1031548",
+      "redistributable": false
+    },
+    {
+      "id": "zero-schematic",
+      "kind": "reference-design",
+      "title": "RP2040-Zero schematic",
+      "publisher": "Waveshare",
+      "url": "https://files.waveshare.com/upload/4/4c/RP2040_Zero.pdf",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-27",
+      "sha256": "bab8e6fecb8b1da565392a7510eaa8921529c4121f43a0505f708a06f1c1362e",
+      "redistributable": false
+    },
+    {
+      "id": "rt9013",
+      "kind": "datasheet",
+      "title": "RT9013 500mA Low Dropout Linear Regulator (copy hosted by a distributor)",
+      "publisher": "Richtek",
+      "url": "https://www.hestore.hu/prod_getfile.php?id=9521",
+      "revision": "as hosted on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "8c155376dceb162f0bdb18c65c3befe77babc1284934b64a0140d07f3511ce49",
+      "redistributable": false
+    },
+    {
+      "id": "rp2040-datasheet",
+      "kind": "datasheet",
+      "title": "RP2040 Datasheet",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "revision": "as published on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "license": "CC-BY-ND-4.0",
+      "redistributable": false
+    },
+    {
+      "id": "pico-sdk",
+      "kind": "library",
+      "title": "Pico SDK board header waveshare_rp2040_zero.h",
+      "publisher": "Raspberry Pi Ltd",
+      "url": "https://github.com/raspberrypi/pico-sdk/blob/master/src/boards/include/boards/waveshare_rp2040_zero.h",
+      "revision": "as on the master branch on the retrieval date",
+      "retrievedAt": "2026-12-27",
+      "license": "BSD-3-Clause",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "zero-pinout",
+      "locator": "Pinout image, USB connector at the top",
+      "status": "verified",
+      "note": "Rows read from the image and checked against the schematic. Alternate functions from RP2040 datasheet table 2 (p14 to p15)"
+    },
+    "electrical.ioVoltage": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Table 646, IOVDD 3.3 V",
+      "status": "verified"
+    },
+    "electrical.outputs3v3MaxMa": {
+      "evidence": "rt9013",
+      "locator": "Absolute maximum ratings: SOT-23-5, 250 C/W, 0.4 W at 25 C",
+      "status": "derived",
+      "note": "Waveshare states no budget for external loads. The schematic shows an RT9013-33. From 5 V it drops 1.7 V, so 130 mA in total warms it by about 55 C. 100 mA is left for external parts after about 30 mA for the module itself. This is an engineering estimate, not a Waveshare figure"
+    },
+    "electrical.gpioDriveMaxMa": {
+      "evidence": "rp2040-datasheet",
+      "locator": "PADS_BANK0 GPIO registers, field DRIVE, p293 onwards",
+      "quote": "3 12mA",
+      "status": "verified",
+      "note": "Highest selectable drive strength. All GPIO outputs together must stay under 50 mA (table 646, IIOVDD_MAX)"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "rp2040-datasheet",
+      "locator": "Section 4.3, I2C",
+      "status": "verified",
+      "note": "Fast mode plus"
+    },
+    "mechanical.body": {
+      "evidence": "zero-size",
+      "locator": "18.00 x 23.50 mm outline",
+      "status": "derived",
+      "note": "Height assumes the board sits on the 2.54 mm plastic strip of pin headers: 2.54 + 1.09 (circuit board, STEP model) + 3.25 (top of the USB shell above it) = 6.88"
+    },
+    "mechanical.courtyard": {
+      "evidence": "zero-size",
+      "locator": "Outline plus margin",
+      "status": "derived",
+      "note": "0.25 to 0.5 mm was added on each side"
+    },
+    "mechanical.edgeConnector": {
+      "evidence": "zero-step",
+      "locator": "USB-C shell solid",
+      "status": "derived",
+      "note": "Shell is 8.94 wide and 3.16 tall, its centre is 1.67 above the module's circuit board and it overhangs the edge by 1.21 mm. On 2.54 mm headers the centre is at 5.30"
+    },
+    "mechanical.headerRows": {
+      "evidence": "zero-size",
+      "locator": "Hole pitch 2.54, 1.38 mm from the sides, first hole 1.59 mm from the USB edge",
+      "status": "derived",
+      "note": "Rows are 18.00 - 2 x 1.38 = 15.24 mm apart. Nine pads per side"
+    },
+    "mechanical.carrier": {
+      "evidence": "zero-step",
+      "locator": "Circuit board solid, 1.091 mm thick",
+      "status": "derived",
+      "note": "Underside at 2.54 mm on a header strip"
+    },
+    "firmware.board": {
+      "evidence": "pico-sdk",
+      "locator": "boards/waveshare_rp2040_zero.h",
+      "status": "verified"
+    },
+    "kicad.footprint": {
+      "evidence": "zero-size",
+      "locator": "Hole positions and outline",
+      "status": "derived",
+      "note": "Drawn for this project from the dimension drawing. Pads made 1.7 mm with 1.0 mm drills for 0.64 mm square pins"
+    },
+    "kicad.symbol": {
+      "evidence": "zero-pinout",
+      "locator": "Pads of the two long rows",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Stacking assumption: fitted on soldered 0.1 inch pin headers, so the underside is 2.54 mm above the main board.",
+    "The RP2040 is on the underside and stands 1.0 mm proud of it, so the board needs the header strip and cannot be soldered flat.",
+    "GP9 to GP13 are on the short edge away from the USB connector. The footprint has the two long rows only, so these five pins are not used.",
+    "GP16 drives the RGB light on the board and is not on a header.",
+    "The page lists 3.99 to 4.99 USD for two versions, without header (20187) and with soldered header (20335). The lower price was taken as the version without header.",
+    "No price in rupees could be read on an openly accessible page on 2026-12-27.",
+    "Reviewed on 2026-12-27 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}
