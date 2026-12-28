@@ -115,6 +115,7 @@ def volume(s: TopoDS_Shape) -> float:
 
 
 def shared(a: TopoDS_Shape, b: TopoDS_Shape, box_a: Box | None = None, box_b: Box | None = None) -> float:
+    """Volume two solids have in common. Pass the exact box of a shape that is tested often: on a whole shell, measuring it can cost more than the boolean."""
     (al, ah), (bl, bh) = box_a or bounds(a), box_b or bounds(b)
     if np.any(al >= bh) or np.any(bl >= ah):
         return 0.0
@@ -145,10 +146,7 @@ def read_step(path: str) -> TopoDS_Shape:
 def crossings(tris: np.ndarray, x: float, y: float) -> np.ndarray:
     """Sorted heights at which a vertical line meets a mesh."""
     a, b, c = tris[:, 0, :2], tris[:, 1, :2], tris[:, 2, :2]
-    p = np.array([x, y])
-    w = np.stack([np.cross(np.c_[c - b, np.zeros(len(b))], np.c_[p - b, np.zeros(len(b))])[:, 2],
-                  np.cross(np.c_[a - c, np.zeros(len(b))], np.c_[p - c, np.zeros(len(b))])[:, 2],
-                  np.cross(np.c_[b - a, np.zeros(len(b))], np.c_[p - a, np.zeros(len(b))])[:, 2]], 1)
+    w = np.stack([(q[:, 0] - o[:, 0]) * (y - o[:, 1]) - (q[:, 1] - o[:, 1]) * (x - o[:, 0]) for o, q in ((b, c), (c, a), (a, b))], 1)
     s = w.sum(1)
     ok = (np.abs(s) > 1e-9) & (np.all(w >= 0, 1) | np.all(w <= 0, 1))
     z = (w[ok] * tris[ok, :, 2]).sum(1) / s[ok]
@@ -256,6 +254,7 @@ class Context:
             back.apply_transform(np.linalg.inv(self.to_print(name)))
             self.placed[name] = back
         self._maps: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        self._outer: dict[str, float] | None = None
         lo, hi = np.minimum(self.box["top"][0], self.box["base"][0]), np.maximum(self.box["top"][1], self.box["base"][1])
         self.xs, self.ys = np.arange(lo[0] + 0.137, hi[0], 0.4), np.arange(lo[1] + 0.171, hi[1], 0.4)
 
@@ -264,6 +263,11 @@ class Context:
         if m.shape != (4, 4) or not np.allclose(m[:3, :3] @ m[:3, :3].T, np.eye(3), atol=1e-6) or np.linalg.det(m[:3, :3]) < 0:
             raise EngineError("bad_transform", f"The print orientation of enclosure-{name} is not a rigid move")
         return m
+
+    def outer(self) -> dict[str, float]:
+        if self._outer is None:
+            self._outer = outer_size(self)
+        return self._outer
 
     def maps(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         if name not in self._maps:
@@ -301,7 +305,7 @@ def outer_size(c: Context) -> dict[str, float]:
 
 
 def solid_valid(c: Context) -> Outcome:
-    size = outer_size(c)
+    size = c.outer()
     ms, fs = [measure("Width", size["widthMm"], "mm"), measure("Depth", size["depthMm"], "mm"), measure("Height without knobs and keycaps", size["heightMm"], "mm")], []
     for name, s in [*c.shell.items(), *((f"button cap {i + 1}", s) for i, s in enumerate(c.caps))]:
         solids = explore(s, TopAbs_ShapeEnum.TopAbs_SOLID)
@@ -348,16 +352,21 @@ def mesh(c: Context) -> Outcome:
 
 def interference(c: Context) -> Outcome:
     ms, fs = [], []
-    pairs = [("top shell and base", ["enclosure"], c.shell["top"], c.shell["base"])]
-    for name, s in c.shell.items():
-        pairs.append((f"{SHELL[name]} and PCB", ["pcb"], s, c.pcb))
-        pairs += [(f"{SHELL[name]} and {p['ref']}", [p["ref"]], s, p["solid"]) for p in c.parts]
-    for i, cap in enumerate(c.caps, 1):
-        pairs += [(f"button cap {i} and {SHELL[n]}", ["enclosure"], cap, s) for n, s in c.shell.items()]
-        pairs += [(f"button cap {i} and {p['ref']}", [p["ref"]], cap, p["solid"]) for p in c.parts]
+    # Every solid with its exact box, measured once and used for all its pairs.
+    shells = {name: (s, c.box[name]) for name, s in c.shell.items()}
+    pcb = (c.pcb, bounds(c.pcb))
+    parts = [(p["ref"], (p["solid"], bounds(p["solid"]))) for p in c.parts]
+    pairs = [("top shell and base", ["enclosure"], shells["top"], shells["base"])]
+    for name, s in shells.items():
+        pairs.append((f"{SHELL[name]} and PCB", ["pcb"], s, pcb))
+        pairs += [(f"{SHELL[name]} and {ref}", [ref], s, part) for ref, part in parts]
+    for i, solid in enumerate(c.caps, 1):
+        cap = (solid, bounds(solid))
+        pairs += [(f"button cap {i} and {SHELL[n]}", ["enclosure"], cap, s) for n, s in shells.items()]
+        pairs += [(f"button cap {i} and {ref}", [ref], cap, part) for ref, part in parts]
     worst = 0.0
-    for label, refs, a, b in pairs:
-        v = shared(a, b)
+    for label, refs, (a, box_a), (b, box_b) in pairs:
+        v = shared(a, b, box_a, box_b)
         worst = max(worst, v)
         if v > VOLUME_TOL:
             fs.append(finding(f"{label[0].upper()}{label[1:]} overlap by {v:.2f} mm3", refs))
@@ -424,7 +433,7 @@ def openings(c: Context) -> Outcome:
                     fs.append(finding(f"The vent above {p['ref']} is {'blocked over the sensor' if hit else f'only {share * 100:.0f}% open'}", [p["ref"]], at=centre))
                 continue
             shape = rod(centre[0], centre[1], o["w"] / 2, 0.2, sky) if o["shape"] == "circle" else column(footprint_corners(p["at"], o), 0.2, sky)
-            blocked = shared(c.shell["top"], shape)
+            blocked = shared(c.shell["top"], shape, c.box["top"])
             if blocked > VOLUME_TOL:
                 fs.append(finding(f"The {o['purpose']} opening for {p['ref']} is blocked by {blocked:.1f} mm3 of plastic", [p["ref"]], at=centre))
                 margins.append(0.0)
@@ -453,7 +462,7 @@ def openings(c: Context) -> Outcome:
                     for sz in (-1, 1):
                         wedge = _corner_wedge(mouth, out, side, sb * w, e["zCenter"] + sz * h, sb, sz, bevel)
                         hull = BRepAlgoAPI_Cut(hull, wedge).Shape()
-                v = shared(s, hull)
+                v = shared(s, hull, c.box[name])
                 blocked += v
                 if v > VOLUME_TOL:
                     fs.append(finding(f"A {2 * w:.1f} x {2 * h:.1f} mm cable plug for {p['ref']} hits {v:.1f} mm3 of the {SHELL[name]}", [p["ref"]], at=mouth))
@@ -626,6 +635,6 @@ def run(job: Job) -> None:
         except Exception as e:      # an unfinished check is reported as not run, never as a pass
             job.check(check_id, title, "NOT_RUN", method, f"The check could not be completed: {type(e).__name__}: {e}", findings=[finding(str(e)[:300])])
     path = job.output(report, "report", "application/json")
-    path.write_text(json.dumps({"schema": "matterwright.geometry-checks/1", "outerMm": outer_size(c), "checks": job.checks}, indent=1))
+    path.write_text(json.dumps({"schema": "matterwright.geometry-checks/1", "outerMm": c.outer(), "checks": job.checks}, indent=1))
     job.metrics.update(passed=sum(x["result"] == "PASS" for x in job.checks), failed=sum(x["result"] == "FAIL" for x in job.checks), notRun=sum(x["result"] == "NOT_RUN" for x in job.checks))
     job.progress(100, "Checks finished")
