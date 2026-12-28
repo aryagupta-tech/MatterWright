@@ -70,7 +70,7 @@ class Good(unittest.TestCase):
         self.both("twelve_keys", {"fw.sensor": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.display": "NOT_RUN"})
 
     def test_small_xiao(self):
-        self.both("small_xiao")
+        self.both("small_xiao", {"fw.leds": "REVIEW_REQUIRED"})  # its second light waits for a control that is not there
 
     def test_silent(self):
         self.both("silent", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN"})
@@ -198,7 +198,7 @@ class Bad(unittest.TestCase):
     def test_mistakes_in_the_runtime(self):
         room = designs.silent()
         for name, design, failing, change in (
-            ("checksum ignored", room, "fw.sensor", ("sht4x.c", "if (crc8(f) != f[2] || crc8(f + 3) != f[5]) {", "if (0) {")),
+            ("checksum ignored", room, "fw.sensor", ("sht4x.c", "if (crc8(f) != f[2] || crc8(f + 3) != f[5]) {", "if (0 && crc8(f)) {")),
             ("wrong conversion", room, "fw.sensor", ("sht4x.c", "-4500 + (17500 * t", "-4000 + (17500 * t")),
             ("release not sent", desk(), "fw.buttons", ("input.c", "push(down ? MW_EV_PRESS : MW_EV_RELEASE, (uint8_t)i);", "if (down) push(MW_EV_PRESS, (uint8_t)i);")),
             ("crash after start", desk(), "fw.boot", ("input.c", "uint32_t levels = gpio_get_all();\n    for (uint i = 0; i < mw_config.button_count", "uint32_t levels = gpio_get_all();\n    if (time_us_32() > 900000) *(volatile uint32_t *)0xfffffffc = 1;\n    for (uint i = 0; i < mw_config.button_count")),

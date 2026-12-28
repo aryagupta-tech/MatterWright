@@ -393,7 +393,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     const absent = powerOn();
     for (const ref of refs) absent.device.connect(ref, false);
     absent.device.step(1500);
-    if (logged(absent, 0, "sensor", { state: "missing" }).length !== refs.length) findings.push({ message: "A missing sensor was not reported", severity: "error", refs });
+    if (logged(absent, 0, "sensor", { state: "missing" }).filter((l) => refs.includes(l.fields.ref ?? "")).length !== refs.length) findings.push({ message: "A missing sensor was not reported", severity: "error", refs });
     findings.push(...bootFindings(noisy), ...bootFindings(absent));
     // When the sensor is read often enough: a bad reading must not replace a good one.
     const slowest = Math.max(...climates.map((s) => s.periodMs));

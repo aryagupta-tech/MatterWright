@@ -11,7 +11,17 @@ from pathlib import Path
 from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
-LIB = HERE / "lib"
+
+
+def both_libraries() -> Path:
+    """The parts library that ships with the engine, and the made-up one these tests add to it."""
+    both = Path(tempfile.mkdtemp(prefix="lib"))
+    for name, src in (("real", Path(__file__).resolve().parent.parent / "lib"), ("synthetic", HERE / "lib")):
+        shutil.copytree(src, both / name)
+    return both
+
+
+LIB = both_libraries()
 
 
 class Run:
