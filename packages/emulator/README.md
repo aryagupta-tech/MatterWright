@@ -1,8 +1,8 @@
 # @matterwright/emulator
 
 Runs the firmware file (UF2) of a design on an emulated RP2040, with the parts
-of the design wired to it: buttons, knobs, lights, an SSD1306 display, SHT4x
-climate sensors and a USB computer. The same code runs in Node, where
+of the design wired to it: buttons, knobs, lights, a buzzer, an SSD1306 display,
+SHT4x climate sensors, a BH1750 light sensor and a USB computer. The same code runs in Node, where
 `verify.firmware` uses it, and in the browser, where the studio uses it. The
 main entry imports nothing from Node.
 
@@ -26,11 +26,12 @@ device.press("SW1");
 | `press(ref, { bounceMs? })`, `release(ref, …)` | A button, or the push switch of a knob by the knob's reference (`ENC1`). |
 | `turn(ref, detents, { edgeMs?, bounceMs? })` | Positive is clockwise. Returns the duration in emulated ms. Turns queue up. |
 | `setClimate(tempC, rh, ref?)` | What the sensors measure from now on. |
+| `setLight(lux, ref?)`, `setLightCounts(counts, ref?)` | How bright the room is, or the exact number the light sensor answers with. |
 | `setSensorFrame(bytes)`, `setSensorNoise(on)` | Exact sensor bytes, or wrong checksums. |
 | `connect(ref, on)`, `setI2cFault("hang" \| "none")`, `setPin(gpio, 0 \| 1 \| null)` | Faults and wires. |
 | `framebuffer()`, `display` | One byte (0 or 1) per pixel, row by row. Controller state such as contrast. |
 | `pins()` | Function, direction, pull, level, PWM duty and role of all 30 GPIOs, read from the chip. |
-| `on(event, listener)` | Returns a function that removes the listener. Events: `hid`, `display`, `log`, `led`, `usb`, `i2c`, `serial`, `state`. |
+| `on(event, listener)` | Returns a function that removes the listener. Events: `hid`, `display`, `log`, `led`, `buzzer`, `usb`, `i2c`, `serial`, `state`. |
 | `time`, `state`, `speed`, `usb`, `usbError`, `diagnostics`, `reset()` | `speed` is emulated time divided by the time it took. |
 
 `firmware` says what is wired to which pin. What the chip does comes only from
@@ -57,7 +58,8 @@ every browser.
 - USB: a small host enumerates the device, reads its descriptors, opens the
   serial port and polls the HID endpoint. Whole transfers only: no signalling,
   data toggles, polling intervals, hubs or operating system drivers.
-- Display and sensor follow the datasheet protocol. Contrast is reported, light is not.
+- Display and sensors follow the datasheet protocol. Contrast is reported, light is not.
+- The buzzer is reported as a frequency and a duty cycle. Sound is not modelled.
 - Not modelled: voltage, current, noise, brown-out, wiring length, temperature,
   flash wear, analog inputs, the second core's timing. The chip's unique ID reads as zeros.
 

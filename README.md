@@ -30,7 +30,7 @@ On the live site a desk controller takes one to two minutes to build and check. 
 
 ## What it makes
 
-USB-powered desk controllers, keyboards and number pads of 20 to 60 mechanical keys, sensor displays, room monitors and light accessories. A desk controller can have up to 12 buttons or mechanical keys, 2 knobs, 6 lights, a small OLED screen and a temperature and humidity sensor. It can use any of five RP2040 boards, from Raspberry Pi, Seeed Studio, Waveshare, Adafruit and SparkFun. The full list is in [what it supports](docs/SUPPORT.md).
+USB-powered desk controllers, keyboards and number pads of 20 to 60 mechanical keys, sensor displays, room monitors and light accessories. A desk controller can have up to 12 buttons or mechanical keys, 2 knobs, 6 lights, a small OLED screen, a temperature and humidity sensor, a light sensor and a buzzer. It can use any of five RP2040 boards, from Raspberry Pi, Seeed Studio, Waveshare, Adafruit and SparkFun. The full list is in [what it supports](docs/SUPPORT.md).
 
 ## Why you can trust the files
 

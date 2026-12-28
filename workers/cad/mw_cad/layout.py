@@ -115,7 +115,7 @@ def overlap(a: Shape2, b: Shape2, gap: float = 0.0) -> bool:
 class Item:
     ref: str
     part_id: str
-    role: str           # module, keyswitch, button, encoder, screen, light, vent, other
+    role: str           # module, keyswitch, button, encoder, screen, light, window, vent, other
     category: str
     label: str
     value: str
@@ -237,6 +237,8 @@ def role_of(category: str, purpose: str | None, body: dict[str, Any], opening: d
         return "encoder"
     if category == "display" or purpose == "screen":
         return "screen"
+    if category == "sensor" and purpose == "light":
+        return "window"     # a light sensor: a hole over the chip, but the module stays under the plate
     if category == "led" or purpose == "light":
         return "light"
     if purpose == "vent" or category == "sensor":
@@ -485,7 +487,9 @@ def _cuts(items: list[Item], plane: float, under: float, mode: str | None, m: di
             s = i.opening
             if pokes and (s.w < i.body.w or s.h < i.body.h):
                 s = replace(s, w=max(s.w, i.body.w), h=max(s.h, i.body.h))
-            cuts.append(Cut([i.ref], i.purpose or "opening", [s.grown(oc)], 0.6 if i.role == "light" else 0.4))
+            cuts.append(Cut([i.ref], i.purpose or "opening", [s.grown(oc)], 0.6 if i.role in ("light", "window") else 0.4))
+            if i.role == "window":
+                _funnel(cuts[-1], i, items, plane, under, skin, 3.0, gap)
             if i.role == "light" and not pokes:
                 _funnel(cuts[-1], i, items, plane, under, skin, 3.0, gap)
                 if not cuts[-1].funnel and m["wallMm"] - BEZEL_DEPTH >= skin - 1e-9:

@@ -277,9 +277,9 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
       if (missing.length) assumptions.push(`Not on a key yet: ${missing.map((c) => c.label).join(", ")}. You can put ${missing.length === 1 ? "it" : "them"} on any key.`);
     }
     // These have not been designed or checked together with a key matrix.
-    for (const [f, name] of [[want.display, "a display on a keyboard"], [want.light, "lights on a keyboard"], [climate, "a climate sensor in a keyboard"]] as const) if (f) unsupported.push({ need: name, quote: f.quote });
+    for (const [f, name] of [[want.display, "a display on a keyboard"], [want.light, "lights on a keyboard"], [climate, "a climate sensor in a keyboard"], [want.brightness, "a light sensor in a keyboard"], [want.buzzer, "a buzzer in a keyboard"]] as const) if (f) unsupported.push({ need: name, quote: f.quote });
     if (want.button && /button/i.test(want.button.quote)) unsupported.push({ need: "separate buttons beside a keyboard", quote: want.button.quote });
-    want.display = want.light = want.temperature = want.humidity = want.button = climate = undefined;
+    want.display = want.light = want.temperature = want.humidity = want.brightness = want.buzzer = want.button = climate = undefined;
   }
 
   // Buttons
@@ -382,7 +382,7 @@ export function compile(english: string, x: Extraction, env: EnvelopeResult, ans
   if (new Set(costs.map((c) => `${c.value}${c.unit}`)).size > 1) conflicts.push({ message: "More than one cost limit was given. The lowest one is used.", requirementIds: requirements.filter((r) => r.kind === "cost").map((r) => r.id) });
   for (const u of unsupported) if (/bluetooth|wi-?fi|wireless|battery/i.test(u.need) && /\busb\b/i.test(english)) { conflicts.push({ message: `You asked for both USB and "${u.quote}". Only USB can be built today.`, requirementIds: [] }); break; }
 
-  const alternatives: [RegExp, string][] = [[/bluetooth|wi-?fi|wireless/i, "Use the USB cable for now."], [/battery|recharg/i, "Power it from USB; a certified power bank makes it portable."], [/sound|speaker|buzz|audio|alarm|music/i, missing.has("buzzer") ? "Use a light or the display to signal instead." : "Use a buzzer that beeps at a press, a light or the display instead."], [/\bboard$/i, `Use one of these boards: ${boards.map((b) => b.name).join(", ") || "see the catalog"}.`], [/touch/i, "Use buttons and a knob next to the display."]];
+  const alternatives: [RegExp, string][] = [[/\b[io]n a keyboard$/i, "Choose separate buttons, up to 12, instead of a keyboard."], [/bluetooth|wi-?fi|wireless/i, "Use the USB cable for now."], [/battery|recharg/i, "Power it from USB; a certified power bank makes it portable."], [/sound|speaker|buzz|audio|alarm|music/i, missing.has("buzzer") ? "Use a light or the display to signal instead." : "Use a buzzer that beeps at a press, a light or the display instead."], [/\bboard$/i, `Use one of these boards: ${boards.map((b) => b.name).join(", ") || "see the catalog"}.`], [/touch/i, "Use buttons and a knob next to the display."]];
   const blockingUnsupported = unsupported.length > 0 && !features.length;
   if (unsupported.length && !blockingUnsupported && env.verdict !== "unsupported") {
     const names = unsupported.map((u) => u.need).join(", ");

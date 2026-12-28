@@ -241,9 +241,23 @@ def _generate(design: dict[str, Any]) -> Config:
     keys = keyboard["keys"] if keyboard else {}
     lines = {*keyboard["drive"], *keyboard["sense"]} if keyboard else set()
 
+    # --- buzzer ---
+    buzzer, buzzer_ref, buzzer_row = fw.get("buzzer"), None, ""
+    if buzzer is not None:
+        ref, tone, beep = buzzer.get("ref"), buzzer.get("toneHz"), buzzer.get("beepMs")
+        ok = p.check(isinstance(ref, str) and bool(REF.match(ref)) and ref in pins and ref not in leds, f"The buzzer {show(ref)} has no pin of its own")
+        ok &= p.check(integer(tone) and 100 <= tone <= 10_000, "The buzzer tone must be 100 to 10000 Hz")
+        ok &= p.check(integer(beep) and 10 <= beep <= 1000, "A beep must last 10 to 1000 ms")
+        if ok:
+            buzzer_ref = ref
+            slice_ = pins[ref] >> 1 & 7
+            shared = [r for r in leds if pins[r] >> 1 & 7 == slice_]
+            p.check(not shared, f"{ref} and {', '.join(shared)} share a PWM slice, which has one frequency only")
+            buzzer_row = f'{{"{ref}", MW_{ref}_GPIO, {int(tone)}, {int(beep)}}}'
+
     # --- controls ---
     encoders = sorted({r.split("_")[0] for r in pins if r.startswith("ENC")}, key=lambda r: int(r[3:]))
-    buttons = sorted((r for r in pins if REF.match(r) and r not in leds and r not in lines and not r.startswith("ENC")), key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r))))
+    buttons = sorted((r for r in pins if REF.match(r) and r not in leds and r not in lines and r != buzzer_ref and not r.startswith("ENC")), key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r))))
     p.check(len(buttons) <= MAX_BUTTONS, f"At most {MAX_BUTTONS} buttons are supported")
     p.check(len(encoders) <= MAX_ENCODERS, f"At most {MAX_ENCODERS} knobs are supported")
     for e in encoders:
@@ -276,8 +290,10 @@ def _generate(design: dict[str, Any]) -> Config:
 
     # --- I2C devices ---
     i2c, display, sensors = fw.get("i2c"), fw.get("display"), fw.get("sensors") or []
+    lights = [s for s in sensors if s.get("driver") == "bh1750"]
+    sensors = [s for s in sensors if s.get("driver") != "bh1750"]
     has_i2c = isinstance(i2c, dict)
-    p.check(has_i2c or not (display or sensors), "A display or sensor needs the I2C bus")
+    p.check(has_i2c or not (display or sensors or lights), "A display or sensor needs the I2C bus")
     p.check(has_i2c == ("I2C_SDA" in pins) == ("I2C_SCL" in pins), "The I2C bus needs exactly one SDA and one SCL pin")
     instance, hz = 0, 100_000
     if has_i2c:
@@ -317,7 +333,16 @@ def _generate(design: dict[str, Any]) -> Config:
         if ref and not p:
             sensor_rows.append(f'{{"{ref}", 0x{int(s["address"]):02x}, {int(period)}}}')
 
-    used = {*buttons, *leds, *lines, "I2C_SDA", "I2C_SCL", *(f"{e}_{x}" for e in encoders for x in ("A", "B", "SW"))}
+    light_row = ""
+    p.check(len(lights) <= 1, "At most one light sensor is supported")
+    for s in lights[:1]:
+        ref = device(s, "The light sensor", "bh1750", {0x23, 0x5C})
+        period = s.get("periodMs")
+        p.check(integer(period) and 250 <= period <= 600_000, f"{show(s.get('ref'))} must be read every 0.25 to 600 seconds")
+        if ref and not p:
+            light_row = f'{{"{ref}", 0x{int(s["address"]):02x}, {int(period)}}}'
+
+    used = {*buttons, *([buzzer_ref] if buzzer_ref else []), *leds, *lines, "I2C_SDA", "I2C_SCL", *(f"{e}_{x}" for e in encoders for x in ("A", "B", "SW"))}
     if p:
         raise EngineError("invalid_firmware", "; ".join(p[:6]), "\n".join(p))
     assert set(pins) <= used
@@ -339,6 +364,9 @@ def _generate(design: dict[str, Any]) -> Config:
         f"#define MW_LED_COUNT {len(leds)}",
         f"#define MW_SENSOR_COUNT {len(sensor_rows)}",
         *([f"#define MW_KEY_COUNT {len(keyboard['rows'])} // on the matrix"] if keyboard else []),
+        # Named only when present, so the configuration of every other device keeps its text.
+        *(["#define MW_LIGHT_COUNT 1"] if light_row else []),
+        *(["#define MW_BUZZER_COUNT 1"] if buzzer_row else []),
         *([f"#define MW_I2C_INSTANCE {int(instance)}", f"#define MW_I2C_HZ {int(hz)}"] if has_i2c else []), "",
     ])
 
@@ -374,6 +402,8 @@ def _generate(design: dict[str, Any]) -> Config:
         *(matrix_fields(keyboard) if keyboard else []),
         *(["    .has_i2c = true,", "    .i2c_instance = MW_I2C_INSTANCE,", "    .i2c_sda = MW_I2C_SDA_GPIO,", "    .i2c_scl = MW_I2C_SCL_GPIO,", "    .i2c_hz = MW_I2C_HZ,"] if has_i2c else []),
         *(["    .has_display = true,", f"    .display = {display_row},"] if display else []),
+        *([f"    .light = {light_row},"] if light_row else []),
+        *([f"    .buzzer = {buzzer_row},"] if buzzer_row else []),
         "};", "",
     ])
     return Config(header, source, board, config_id, assumptions)

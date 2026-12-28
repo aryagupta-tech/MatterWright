@@ -17,13 +17,13 @@ The gate is a pure function ([`packages/verify/src/gate.ts`](../packages/verify/
 | Area | Checks | Tool | Cannot tell you |
 | --- | --- | --- | --- |
 | Requirements | Counts, size, cost, voltage, current, keyboard, switch type | Our checker, with sizes measured on the exported case | Whether it is pleasant to use |
-| Electrical | Verified parts, complete wiring, pin functions, supply ranges, power budget, logic levels, I²C addresses and pull-ups | Our checker, from catalog limits | Noise, temperature, radio emissions |
+| Electrical | Verified parts, complete wiring, pin functions, supply ranges, power budget, logic levels, I²C addresses and pull-ups, buzzer voltage and pin current | Our checker, from catalog limits | Noise, temperature, radio emissions |
 | Schematic | Electrical rules | KiCad 9 ERC | |
 | Board | Design rules, unrouted connections, match with schematic | KiCad 9 DRC | Solder quality |
 | Copper | Every net connected, no shorts, all parts present | Our reader of the finished board file, separate from the generator | |
 | Enclosure | Valid solids, watertight meshes, collisions, clearances, openings, wall thickness, printer size, assembly order | OpenCascade and trimesh, on the exported STEP and STL | Strength, warping, real print tolerances |
 | Circuit | I²C rise time, light current, button settling | ngspice 44 | Behaviour of parts without a model |
-| Firmware | Boots, right pins, button presses, knob, display pixels, sensor readings, lights | The compiled binary on an emulated RP2040 with a USB host | Real timing, power, or silicon faults |
+| Firmware | Boots, right pins, button presses, knob, display pixels, sensor readings, lights, buzzer tone and length | The compiled binary on an emulated RP2040 with a USB host | Real timing, power, or silicon faults |
 | Consistency | Schematic, placement, firmware settings and enclosure all agree with the IR | Our checker | |
 
 A keyboard has six more mandatory checks. Other devices do not list them.

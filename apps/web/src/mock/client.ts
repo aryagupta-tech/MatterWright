@@ -221,7 +221,7 @@ export const mockApi: Api = {
   guest: () => { signedIn = true; return later(me()); },
   logout: async () => { signedIn = false; },
   capabilities: () => later({
-    deviceClasses: ["desk-controller", "sensor-display", "environment-monitor", "led-accessory"], blocks: { buttons: { max: 12 }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 } }, electrical: { supply: "USB 5 V", logic: "3.3 V", layers: 2 },
+    deviceClasses: ["desk-controller", "sensor-display", "environment-monitor", "led-accessory"], blocks: { buttons: { max: 12 }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 }, lightSensors: { max: 1 }, buzzers: { max: 1 } }, electrical: { supply: "USB 5 V", logic: "3.3 V", layers: 2 },
     prohibited: [{ id: "mains", label: "Mains or high voltage", why: "Mains and high-voltage circuits can kill and need a qualified engineer and certification.", alternative: "A USB-powered controller that sends commands to an already certified smart plug." }, { id: "medical", label: "Medical devices", why: "Diagnosis and treatment devices are regulated and need clinical validation.", alternative: "A room temperature and humidity display." }],
     ai: { mode: "live", models: { chat: "sample" } }, outputs: ["KiCad 9 project", "Gerber and drill", "STEP", "STL", "UF2 firmware", "firmware source"], requiresPerson: ["prototype approval", "physical test entry", "quote approval", "ordering"], notProvided: ["certification", "real supplier integration", "strength, thermal or EMC simulation"],
   }),

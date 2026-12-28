@@ -1,0 +1,287 @@
+{
+  "id": "adafruit-bh1750-4681",
+  "status": "VERIFIED",
+  "category": "sensor",
+  "manufacturer": "Adafruit",
+  "mpn": "4681",
+  "name": "Adafruit BH1750 light sensor",
+  "description": "Ambient light sensor module with a ROHM BH1750FVI, 6-pin header, onboard regulator and level shifting, I2C",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "i2c"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "VIN",
+      "type": "power_in",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "3V3_OUT",
+      "type": "power_out",
+      "functions": []
+    },
+    {
+      "number": "3",
+      "name": "GND",
+      "type": "ground",
+      "functions": []
+    },
+    {
+      "number": "4",
+      "name": "SCL",
+      "type": "input",
+      "functions": []
+    },
+    {
+      "number": "5",
+      "name": "SDA",
+      "type": "io",
+      "functions": []
+    },
+    {
+      "number": "6",
+      "name": "ADDR",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMinV": 3,
+    "supplyMaxV": 5,
+    "currentMaxMa": 3,
+    "i2cAddresses": [
+      35,
+      92
+    ],
+    "i2cMaxHz": 400000,
+    "hasI2cPullups": true,
+    "i2cPullupOhm": 10000
+  },
+  "mechanical": {
+    "body": {
+      "x": 6.35,
+      "y": -6.35,
+      "w": 25.4,
+      "h": 17.78,
+      "z": 7.1
+    },
+    "courtyard": {
+      "x": 6.35,
+      "y": -6.35,
+      "w": 26.4,
+      "h": 18.78
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 6.35,
+      "y": -6.35,
+      "w": 6,
+      "h": 6,
+      "purpose": "light"
+    }
+  },
+  "kicad": {
+    "symbol": "matterwright:Adafruit_BH1750_4681",
+    "footprint": "matterwright:Adafruit_BH1750_4681",
+    "custom": true
+  },
+  "assembly": "tht",
+  "firmware": {
+    "driver": "bh1750",
+    "params": {}
+  },
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "4681",
+      "currency": "USD",
+      "unitPrice": 4.5,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/4681",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    },
+    {
+      "supplier": "Adafruit",
+      "sku": "4681",
+      "currency": "USD",
+      "unitPrice": 4.05,
+      "quantity": 10,
+      "url": "https://www.adafruit.com/product/4681",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    },
+    {
+      "supplier": "Adafruit",
+      "sku": "4681",
+      "currency": "USD",
+      "unitPrice": 3.6,
+      "quantity": 100,
+      "url": "https://www.adafruit.com/product/4681",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "adafruit-4681",
+      "kind": "product-page",
+      "title": "Adafruit BH1750 Light Sensor - STEMMA QT / Qwiic",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/4681",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-28",
+      "sha256": "153398931065b07631ce7ca9a43178c15fbc2480fcd648021b3a1812bd34dedb",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-bh1750-pinouts",
+      "kind": "product-page",
+      "title": "Adafruit BH1750 Ambient Light Sensor guide, Pinouts",
+      "publisher": "Adafruit",
+      "url": "https://learn.adafruit.com/adafruit-bh1750-ambient-light-sensor/pinouts.md",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-28",
+      "sha256": "3513d2fb7175b7c6f775110ec2299728820de40d20c1324620ec45b1d2b80488",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-bh1750-pcb",
+      "kind": "reference-design",
+      "title": "Adafruit BH1750.brd",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit-BH1750-PCB",
+      "revision": "commit 0b61eb2c8c54254a5685adc044fbf7c5ab968e56",
+      "retrievedAt": "2026-12-28",
+      "sha256": "4ed4f97d8e8572e3b46ce72d8d393906e768a7ba627fce5886ae792d581cd4e9",
+      "license": "CC-BY-SA-3.0",
+      "redistributable": true
+    },
+    {
+      "id": "adafruit-bh1750-sch",
+      "kind": "reference-design",
+      "title": "Adafruit BH1750.sch",
+      "publisher": "Adafruit",
+      "url": "https://github.com/adafruit/Adafruit-BH1750-PCB",
+      "revision": "commit 0b61eb2c8c54254a5685adc044fbf7c5ab968e56",
+      "retrievedAt": "2026-12-28",
+      "sha256": "7b9d85d7e9fc1619f206993d08b88701ba894eca9965b2ff278523cf436e421d",
+      "license": "CC-BY-SA-3.0",
+      "redistributable": true
+    },
+    {
+      "id": "bh1750fvi",
+      "kind": "datasheet",
+      "title": "BH1750FVI Technical Note",
+      "publisher": "ROHM",
+      "url": "https://datasheet.lcsc.com/datasheet/pdf/db8941b530fa436ba7aa948426c637fa.pdf",
+      "revision": "2011.11 Rev.D",
+      "retrievedAt": "2026-12-28",
+      "sha256": "a24bbf9d71afa6f66d88cbb6da6ce418d7d8762d17c3caca1137d9161936e8db",
+      "redistributable": false
+    },
+    {
+      "id": "ap2112",
+      "kind": "datasheet",
+      "title": "AP2112 datasheet",
+      "publisher": "Diodes Incorporated",
+      "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+      "revision": "DS39724 Rev. 2-2",
+      "retrievedAt": "2026-12-28",
+      "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+      "redistributable": false
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "Header JP1 with net names, checked against the pinouts guide",
+      "status": "verified",
+      "note": "Silkscreen names are VIN, 3Vo, GND, SCL, SDA, ADDR"
+    },
+    "electrical.supplyMinV": {
+      "evidence": "adafruit-bh1750-pinouts",
+      "locator": "Power Pins, VIN",
+      "quote": "voltage regulator on board that will take 3-5VDC",
+      "status": "verified",
+      "note": "The sensor chip itself works from 2.4 to 3.6 V (ROHM p2) behind the module's regulator"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "adafruit-bh1750-pinouts",
+      "locator": "Power Pins, VIN",
+      "quote": "voltage regulator on board that will take 3-5VDC",
+      "status": "verified"
+    },
+    "electrical.currentMaxMa": {
+      "evidence": "bh1750fvi",
+      "locator": "Electrical characteristics p2: supply current max 190 µA",
+      "status": "derived",
+      "note": "Plus 80 µA for the regulator (AP2112 p7), about 0.35 mA for the power LED behind 10 k, and up to 1.4 mA while all four 10 k pull-ups are held low. About 2 mA, rounded up to 3. The module maker states no figure"
+    },
+    "electrical.i2cAddresses": {
+      "evidence": "bh1750fvi",
+      "locator": "Slave address, p7 and p13: 0100011 with ADDR low, 1011100 with ADDR high",
+      "status": "verified",
+      "note": "The board file pulls ADDR low through R2 (10 k), so 0x23 is the address with the pin left open and is listed first. The guide names the same two addresses"
+    },
+    "electrical.i2cMaxHz": {
+      "evidence": "bh1750fvi",
+      "locator": "I2C SCL clock frequency max 400 kHz, p2",
+      "status": "verified"
+    },
+    "electrical.hasI2cPullups": {
+      "evidence": "adafruit-bh1750-pinouts",
+      "locator": "I2C Logic Pins",
+      "quote": "there's a 10K pullup on this pin",
+      "status": "verified"
+    },
+    "electrical.i2cPullupOhm": {
+      "evidence": "adafruit-bh1750-sch",
+      "locator": "R3, 10 k network on SDA and SCL, both sides of the level shifter",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "Outline 25.4 x 17.78 mm",
+      "status": "derived",
+      "note": "Product page: 25.3 x 17.7 x 4.5 mm. A 2.54 mm header strip under the module plus 4.5 mm over everything gives 7.04, rounded up to 7.1"
+    },
+    "mechanical.courtyard": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "Outline plus 0.5 mm per side",
+      "status": "derived",
+      "note": "Placement margin"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "IC1 at the centre of the board",
+      "status": "derived",
+      "note": "ROHM p14 asks for a window that covers at least a 0.8 mm circle over the middle of the chip. 6 mm is a choice for this project, wider because the chip sits below the panel. The light lost through the case has not been measured"
+    },
+    "kicad.footprint": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "Header JP1, outline, holes and IC1",
+      "status": "derived",
+      "note": "Drawn for this project from the board file, seen from the sensor side"
+    },
+    "kicad.symbol": {
+      "evidence": "adafruit-bh1750-pcb",
+      "locator": "Header JP1",
+      "status": "derived",
+      "note": "Drawn for this project"
+    }
+  },
+  "notes": [
+    "Pin 2 is the output of the module's own regulator and must not be tied to the 3.3 V rail. Pin 6 may be left open.",
+    "Address is 0x23 with ADDR open. ADDR tied to 3.3 V selects 0x5C.",
+    "Stacking assumption: the module sits sensor side up on a 2.54 mm header strip, so its highest parts are 7.1 mm above the main board. The sensor chip is at most 0.75 mm high (ROHM p14), so its face is about 2.2 mm lower.",
+    "The reading is the light that reaches the sensor through the opening in the case, so it is lower than the light in the room. ROHM allows 0.96 to 1.44 counts per lux on top of that (p2). It suits brighter or darker, not a calibrated measurement.",
+    "Some distributor listings mark the bare BH1750FVI chip as no longer made. That was seen in search results only and is not recorded as a source. Adafruit listed the module as in stock on 2026-12-28.",
+    "Mounting holes, 2.5 mm: (-3.81, 0), (16.51, 0), (-3.81, -12.7), (16.51, -12.7) in the footprint frame, drawn on F.Fab and not drilled.",
+    "Reviewed on 2026-12-28 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

@@ -36,7 +36,7 @@ class Good(unittest.TestCase):
         BUILT[label] = (b.files / "firmware.uf2").read_bytes()
         v = spool("verify.firmware", d, BUILT[label], label=label)
         self.assertEqual(v.doc["status"], "succeeded", v.why())
-        want = dict.fromkeys(["fw.boot", "fw.pin_map", "fw.buttons", "fw.encoder", "fw.display", "fw.sensor", "fw.leds", "fw.usb_descriptors"], "PASS") | (expected or {})
+        want = dict.fromkeys(["fw.boot", "fw.pin_map", "fw.buttons", "fw.encoder", "fw.display", "fw.sensor", "fw.leds", "fw.usb_descriptors"], "PASS") | (expected or {})  # checks for rare parts are listed only when the design has them
         self.assertEqual(v.outcome(), want, v.why())
         for c in v.checks.values():
             self.assertEqual(c["method"], "firmware-emulation")
@@ -70,7 +70,7 @@ class Good(unittest.TestCase):
         self.both("twelve_keys", {"fw.sensor": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.display": "NOT_RUN"})
 
     def test_small_xiao(self):
-        self.both("small_xiao")
+        self.both("small_xiao", {"fw.leds": "REVIEW_REQUIRED"})  # its second light waits for a control that is not there
 
     def test_silent(self):
         self.both("silent", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN"})
@@ -81,6 +81,18 @@ class Good(unittest.TestCase):
         self.assertGreaterEqual(n["Corner combinations held"], 20)
         self.assertGreaterEqual(n["Keys held together"], 6)
         self.assertEqual(n["Presses on layers"], 19)  # every key but the one that holds the layer
+
+    def test_light_meter(self):
+        self.both("light_meter", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.sensor": "NOT_RUN", "fw.light_sensor": "PASS"})
+
+    def test_everything_new(self):
+        self.both("everything_new", {"fw.light_sensor": "PASS", "fw.buzzer": "PASS"})
+
+    def test_room_display(self):
+        self.both("room_display", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.light_sensor": "PASS", "fw.buzzer": "PASS"})
+
+    def test_beeping_keys(self):
+        self.both("beeping_keys", {"fw.encoder": "NOT_RUN", "fw.leds": "NOT_RUN", "fw.sensor": "NOT_RUN", "fw.display": "NOT_RUN", "fw.buzzer": "PASS"})
 
     def test_hostile_text_is_only_text(self):
         d = desk()
@@ -120,6 +132,18 @@ class Bad(unittest.TestCase):
 
     def test_swapped_encoder_pins(self):
         self.judge(desk(), self.swapped(desk(), "ENC1_A", "ENC1_B"), "fw.encoder", only=True)
+
+    def test_new_parts_that_do_not_do_their_job(self):
+        d = designs.everything_new()
+        self.judge(d, changed(d, buzzer={"ref": "BZ1", "toneHz": 2000, "beepMs": 60}), "fw.buzzer", only=True)
+        self.judge(d, changed(d, buzzer={"ref": "BZ1", "toneHz": 4000, "beepMs": 500}), "fw.buzzer", only=True)
+        quiet = copy.deepcopy(d)
+        del quiet["firmware"]["buzzer"]
+        quiet["firmware"]["pins"] = [p for p in quiet["firmware"]["pins"] if p["role"] != "BZ1"]
+        self.judge(d, quiet, "fw.buzzer", "fw.pin_map")
+        blind = copy.deepcopy(d)
+        blind["firmware"]["sensors"][1]["address"] = 0x23
+        self.judge(d, blind, "fw.light_sensor", only=True)
 
     def test_wrong_detents(self):
         d = desk()
@@ -174,7 +198,7 @@ class Bad(unittest.TestCase):
     def test_mistakes_in_the_runtime(self):
         room = designs.silent()
         for name, design, failing, change in (
-            ("checksum ignored", room, "fw.sensor", ("sht4x.c", "if (crc8(f) != f[2] || crc8(f + 3) != f[5]) {", "if (0) {")),
+            ("checksum ignored", room, "fw.sensor", ("sht4x.c", "if (crc8(f) != f[2] || crc8(f + 3) != f[5]) {", "if (0 && crc8(f)) {")),
             ("wrong conversion", room, "fw.sensor", ("sht4x.c", "-4500 + (17500 * t", "-4000 + (17500 * t")),
             ("release not sent", desk(), "fw.buttons", ("input.c", "push(down ? MW_EV_PRESS : MW_EV_RELEASE, (uint8_t)i);", "if (down) push(MW_EV_PRESS, (uint8_t)i);")),
             ("crash after start", desk(), "fw.boot", ("input.c", "uint32_t levels = gpio_get_all();\n    for (uint i = 0; i < mw_config.button_count", "uint32_t levels = gpio_get_all();\n    if (time_us_32() > 900000) *(volatile uint32_t *)0xfffffffc = 1;\n    for (uint i = 0; i < mw_config.button_count")),

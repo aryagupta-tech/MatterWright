@@ -1,5 +1,5 @@
 "use client";
-import { KEYBOARD_LAYOUTS, HOME_PRINT_COLS, minCaseWall, type Design, type Operation } from "@matterwright/ir";
+import { KEYBOARD_LAYOUTS, HOME_PRINT_COLS, measures, minCaseWall, type Design, type Operation } from "@matterwright/ir";
 import useSWR from "swr";
 import { call } from "../../lib/api";
 import { listedPrice, day, mm, plural } from "../../lib/format";
@@ -56,7 +56,10 @@ function Controls() {
   const nowDisplay = d.components.map((c) => d.parts[c.partId]).find((p) => p?.category === "display")?.id ?? null;
   const pending = find(w.draft, "set_display");
   const display = pending ? pending.partId : nowDisplay;
-  const sensor = find(w.draft, "set_env_sensor")?.present ?? count(d, "sensor") > 0;
+  const senses = (q: "temperature" | "light") => d.components.some((c) => { const p = d.parts[c.partId]; return !!p && measures(p, q); });
+  const sensor = find(w.draft, "set_env_sensor")?.present ?? senses("temperature");
+  const lightSensor = find(w.draft, "set_light_sensor")?.present ?? senses("light");
+  const buzzer = find(w.draft, "set_buzzer")?.present ?? count(d, "buzzer") > 0;
   const options = [...(displays.data ?? []), ...Object.values(d.parts).filter((p) => p.category === "display" && !(displays.data ?? []).some((x) => x.id === p.id))];
   const thinnest = minCaseWall(m);
   const maxRadius = Math.min(20, Math.floor(Math.min(sketchSize(d).w, sketchSize(d).d) / 3));
@@ -96,7 +99,9 @@ function Controls() {
         {!grid && <><label className={s.line}><span>Screen</span>
           <select className="input" value={display ?? ""} disabled={off} onChange={(e) => w.edit({ op: "set_display", partId: e.target.value || null })}><option value="">No screen</option>{options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </label>
-        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label></>}
+        <label className={s.check}><input type="checkbox" checked={sensor} disabled={off} onChange={(e) => w.edit({ op: "set_env_sensor", present: e.target.checked })} /> Measure temperature and humidity</label>
+        <label className={s.check}><input type="checkbox" checked={lightSensor} disabled={off} onChange={(e) => w.edit({ op: "set_light_sensor", present: e.target.checked })} /> Measure room brightness</label>
+        <label className={s.check}><input type="checkbox" checked={buzzer} disabled={off} onChange={(e) => w.edit({ op: "set_buzzer", present: e.target.checked })} /> Beep on every press</label></>}
         <div className={s.line}><span>Layout</span><Segmented label="Layout" value={layout} disabled={off} onChange={(style) => w.edit({ op: "set_layout", style })} options={[{ value: "wide", label: "Wide" }, { value: "compact", label: "Compact" }]} /></div>
         <Slider label="Wall thickness" value={Math.max(m.wallMm, thinnest)} min={thinnest} max={5} step={0.1} unit="mm" disabled={off} onChange={(wallMm) => w.editCase({ wallMm })} />
         <Slider label="Tilt toward you" value={m.tiltDeg} min={0} max={15} step={0.5} format={(v) => `${v}°`} disabled={off} onChange={(tiltDeg) => w.editCase({ tiltDeg })} />

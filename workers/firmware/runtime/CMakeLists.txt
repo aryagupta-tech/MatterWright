@@ -23,6 +23,17 @@ target_include_directories(firmware PRIVATE ${CMAKE_CURRENT_LIST_DIR} src)
 target_compile_options(firmware PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wall -Wextra -Wconversion -Wno-sign-conversion>)
 set_source_files_properties(config.c src/main.c src/input.c src/i2c_bus.c src/ssd1306.c src/sht4x.c src/leds.c src/log.c src/ui.c src/gfx.c src/assets.c
   PROPERTIES COMPILE_OPTIONS "-Werror")
+# Drivers that few devices need. Linking them only on demand keeps every other image byte for byte the same.
+foreach(driver "LIGHT:src/bh1750.c" "BUZZER:src/buzzer.c")
+  string(REPLACE ":" ";" driver "${driver}")
+  list(GET driver 0 name)
+  list(GET driver 1 source)
+  file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/config.h" used REGEX "^#define MW_${name}_COUNT 1$")
+  if(used)
+    target_sources(firmware PRIVATE ${source})
+    set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-Werror")
+  endif()
+endforeach()
 
 pico_set_program_name(firmware "MatterWright device")
 pico_set_program_version(firmware "1")

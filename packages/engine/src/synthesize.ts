@@ -90,7 +90,7 @@ export function synthesize(inp: DesignInputs, catalog: Catalog): Design {
     const { rows, cols } = keyboard, n = rows * cols;
     if (spec.buttons.length !== n) throw new Infeasible([`A keyboard of ${rows} rows and ${cols} columns needs ${n} keys, not ${spec.buttons.length}`]);
     if (n > KEYS.maxKeys) throw new Infeasible([`Keyboards are supported up to ${KEYS.maxKeys} keys`]);
-    if (spec.display || spec.leds || spec.envSensor) throw new Infeasible(["A keyboard cannot have a display, lights or a climate sensor yet"]);
+    if (spec.display || spec.leds || spec.envSensor || spec.lightSensor || spec.buzzer) throw new Infeasible(["A keyboard cannot have a display, lights, a sensor or a buzzer yet"]);
     const part = get(choices.switchPart, "keys"), diode = byTag("diode", "key-matrix");
     if (!part.mechanical?.plateCutout) throw new Infeasible([`${part.name} does not clip into a plate, which a keyboard needs`]);
     const [a, z] = contactPins(part), cathode = pinNamed(diode, has("K")), anode = pinNamed(diode, has("A"));

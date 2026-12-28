@@ -17,7 +17,7 @@ Nothing is filled in from memory. A value that no source gives is left out, or m
 
 `DRAFT` → `REVIEW_REQUIRED` → `VERIFIED` → `DEPRECATED`, one step at a time, with a named reviewer (`transition` in `packages/catalog/src/index.ts`). `releaseBlockers(part)` lists every reason a part may not be used in a release: a wrong status, a critical field without a verified or derived source, missing pins, or specs that contradict each other.
 
-`VERIFIED` here means that an automated catalog researcher compared the entry with its sources on 2026-12-26. No human engineer has reviewed these parts, and no physical sample, board or print has been measured.
+`VERIFIED` here means that an automated catalog researcher compared the entry with its sources, on 2026-12-26 unless noted below. No human engineer has reviewed these parts, and no physical sample, board or print has been measured.
 
 ## Parts
 
@@ -35,6 +35,8 @@ Prices were read on the supplier page on 2026-12-26. "from 100" means the suppli
 | `oled-adafruit-938` | 938 | REVIEW_REQUIRED | Adafruit board file, panel datasheet | 19.95 USD, Adafruit |
 | `oled-hs96l03w2c03` | HS96L03W2C03 | REVIEW_REQUIRED | HS datasheet | 2.2312 USD, LCSC |
 | `sensirion-sht40` | SHT40-AD1B-R2 | VERIFIED | Sensirion SHT4x datasheet V7.3 | none usable |
+| `adafruit-bh1750-4681` | 4681 | VERIFIED | Adafruit board file, ROHM BH1750FVI datasheet | 4.50 USD, Adafruit |
+| `tdk-ps1240p02bt` | PS1240P02BT | VERIFIED | TDK PS series datasheet | 1.50 USD, Adafruit |
 | `led-green-5mm` | YSL-R531K3D-D2 | VERIFIED | Young Sun datasheet | 0.50 USD, SparkFun |
 | `led-white-5mm` | F5-W | VERIFIED | SparkFun COM-531 datasheet | 1.25 USD, SparkFun |
 | `ws2812-compatible-sk6812mini` | SK6812MINI | VERIFIED | OPSCO specification Rev. 01 | 0.495 USD from 10, Adafruit |
@@ -46,7 +48,7 @@ Prices were read on the supplier page on 2026-12-26. "from 100" means the suppli
 | `knob-aluminium-20mm-blue` | 5529 | VERIFIED | Adafruit product page | 2.95 USD, Adafruit |
 | `screw-pa2-3x8` | PA2.3X8 | VERIFIED | Shuntian specification sheet | 0.0019 USD from 100, LCSC |
 
-The diode, the plate cutout of `cherry-mx2a-red` and its contact resistance were read on 2026-12-27.
+The diode, the plate cutout of `cherry-mx2a-red` and its contact resistance were read on 2026-12-27. The light sensor and the buzzer, with their prices, were read on 2026-12-28.
 
 ## Looked for and left out
 
@@ -60,6 +62,10 @@ The diode, the plate cutout of `cherry-mx2a-red` and its contact resistance were
 - **3.3 V output of the XIAO RP2040.** Seeed states no limit for external parts. The catalog uses 100 mA, worked out from the regulator's thermal data.
 - **Maximum display current of the DFR0650.** The maker gives about 24 mA with every pixel on. The catalog uses 30 mA, with the margin taken from a panel of the same size.
 - **Display supply range.** The makers of the DFR0650 and both Adafruit displays name 3.3 V and 5 V without a tolerance. These parts carry `supplyBasis: "nominal"`.
+- **Buzzer.** TDK's site refused automated access, so the datasheet was read from the copy Adafruit publishes. It recommends a transistor to drive the part; here a pin drives it through 330 Ω, and no source gives the loudness for that. The size of the sound hole is not printed, so the 6 mm opening is a choice.
+- **Current of the light sensor module.** Adafruit states none. 3 mA is worked out from the parts in its schematic, rounded up.
+- **Light through the case.** The 6 mm window over the sensor is a choice. How much light it lets in has not been measured.
+- **Future of the BH1750FVI.** Search results list the bare chip as no longer made. No source for that was opened. The module was in stock on 2026-12-28.
 - **Encoder opening.** The bushing diameter of about 7 mm was scaled from the drawing, not printed.
 - **Pilot hole of the enclosure screw.** 1.85 mm comes from a rule for a different thread form in ABS. Print a test boss first.
 - **White LED on 3.3 V.** Its forward voltage of 3.0 to 3.4 V leaves almost no headroom, so brightness is unpredictable.

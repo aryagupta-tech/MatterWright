@@ -46,14 +46,15 @@ test("one sentence becomes a checked keyboard that types and changes layer", { t
   } finally { await browser.close(); }
 });
 
-test("a board can be named, and a part that cannot be built is asked about", { timeout: 180_000 }, async () => {
+test("a board can be named, and a buzzer is offered as a design", { timeout: 180_000 }, async () => {
   const { browser, page, errors, ask } = await open();
   try {
     await ask("4 buttons and a knob on an Adafruit KB2040");
     await page.getByRole("button", { name: /^Build this/ }).first().waitFor({ timeout: 90_000 });
     assert.match(await page.locator("main").innerText(), /KB2040/);
     await ask("3 buttons and a buzzer");
-    await page.locator("legend", { hasText: /can't be built yet: .*buzzer/i }).waitFor({ timeout: 90_000 });
+    await page.getByRole("button", { name: /^Build this/ }).first().waitFor({ timeout: 90_000 });
+    assert.equal(await page.locator("legend", { hasText: /can't be built yet/i }).count(), 0);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "config.h"
+
 #define MW_RUNTIME_VERSION "1"
 
 #define MW_MAX_BUTTONS 14 // 12 keys plus the push switches of 2 knobs
@@ -16,6 +18,15 @@
 #define MW_MAX_ENCODERS 2
 #define MW_MAX_LEDS 6
 #define MW_MAX_SENSORS 2
+
+// Parts that few devices have are compiled in only when config.h asks for them,
+// so the firmware of every other device stays the same byte for byte.
+#ifndef MW_LIGHT_COUNT
+#define MW_LIGHT_COUNT 0
+#endif
+#ifndef MW_BUZZER_COUNT
+#define MW_BUZZER_COUNT 0
+#endif
 
 typedef enum { MW_ACT_NONE = 0, MW_ACT_KEY, MW_ACT_MEDIA, MW_ACT_LED_TOGGLE, MW_ACT_NEXT_PAGE, MW_ACT_LAYER_HOLD, MW_ACT_LAYER_TOGGLE, MW_ACT_BELOW } mw_action_type_t;
 
@@ -92,6 +103,16 @@ typedef struct {
     uint8_t sense[MW_MAX_ROWS > MW_MAX_COLS ? MW_MAX_ROWS : MW_MAX_COLS]; // read through pull-ups: the anode side
     uint8_t drive_count, sense_count;
     mw_key_t keys[MW_MAX_KEYS];  // row and col index drive[] and sense[]
+#if MW_LIGHT_COUNT
+    mw_sensor_t light;           // measures the brightness of the room
+#endif
+#if MW_BUZZER_COUNT
+    struct {
+        char ref[8];
+        uint8_t gpio;            // drives resistor and piezo element to ground
+        uint16_t tone_hz, beep_ms;
+    } buzzer;
+#endif
 } mw_config_t;
 
 extern const mw_config_t mw_config;

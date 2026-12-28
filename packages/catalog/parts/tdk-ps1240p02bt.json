@@ -1,0 +1,200 @@
+{
+  "id": "tdk-ps1240p02bt",
+  "status": "VERIFIED",
+  "category": "buzzer",
+  "manufacturer": "TDK",
+  "mpn": "PS1240P02BT",
+  "name": "TDK PS1240P02BT piezo buzzer",
+  "description": "Passive piezo buzzer without its own oscillator, 12.2 mm round, 5 mm pin pitch, loudest near 4 kHz",
+  "lifecycle": "unknown",
+  "onBoard": true,
+  "tags": [
+    "piezo",
+    "passive"
+  ],
+  "pins": [
+    {
+      "number": "1",
+      "name": "1",
+      "type": "passive",
+      "functions": []
+    },
+    {
+      "number": "2",
+      "name": "2",
+      "type": "passive",
+      "functions": []
+    }
+  ],
+  "electrical": {
+    "supplyMaxV": 30
+  },
+  "mechanical": {
+    "body": {
+      "x": 2.5,
+      "y": 0,
+      "w": 12.2,
+      "h": 12.2,
+      "z": 7
+    },
+    "courtyard": {
+      "x": 2.5,
+      "y": 0,
+      "w": 12.7,
+      "h": 12.7
+    },
+    "panelOpening": {
+      "shape": "circle",
+      "x": 2.5,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "purpose": "vent"
+    }
+  },
+  "kicad": {
+    "symbol": "Device:Buzzer",
+    "footprint": "Buzzer_Beeper:Buzzer_TDK_PS1240P02BT_D12.2mm_H6.5mm",
+    "custom": false
+  },
+  "assembly": "tht",
+  "firmware": {
+    "params": {
+      "toneHz": 4000
+    }
+  },
+  "pricing": [
+    {
+      "supplier": "Adafruit",
+      "sku": "160",
+      "currency": "USD",
+      "unitPrice": 1.5,
+      "quantity": 1,
+      "url": "https://www.adafruit.com/product/160",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    },
+    {
+      "supplier": "Adafruit",
+      "sku": "160",
+      "currency": "USD",
+      "unitPrice": 1.35,
+      "quantity": 10,
+      "url": "https://www.adafruit.com/product/160",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    },
+    {
+      "supplier": "Adafruit",
+      "sku": "160",
+      "currency": "USD",
+      "unitPrice": 1.13,
+      "quantity": 100,
+      "url": "https://www.adafruit.com/product/160",
+      "observedAt": "2026-12-28",
+      "basis": "listed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ps-datasheet",
+      "kind": "datasheet",
+      "title": "Piezoelectronic buzzers, PS series",
+      "publisher": "TDK",
+      "url": "https://cdn-shop.adafruit.com/product-files/160/160_ds.pdf",
+      "revision": "February 2022 (20220222)",
+      "retrievedAt": "2026-12-28",
+      "sha256": "1cc2789af2cb03705e09b8b6e49710c4003f4e5f6fbeb7f0873b8a25c686e60e",
+      "redistributable": false
+    },
+    {
+      "id": "adafruit-160",
+      "kind": "distributor",
+      "title": "Piezo Buzzer - PS1240",
+      "publisher": "Adafruit",
+      "url": "https://www.adafruit.com/product/160",
+      "revision": "unstated",
+      "retrievedAt": "2026-12-28",
+      "sha256": "a765d41938ff7970386ea35796ef93f61b7aa708dd98616650941d131e81265e",
+      "redistributable": false
+    },
+    {
+      "id": "kicad-footprints",
+      "kind": "library",
+      "title": "KiCad footprint library Buzzer_Beeper",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints",
+      "revision": "9.0.2 (tag 9.0.2)",
+      "retrievedAt": "2026-12-28",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    },
+    {
+      "id": "kicad-symbols",
+      "kind": "library",
+      "title": "KiCad symbol library Device",
+      "publisher": "KiCad",
+      "url": "https://gitlab.com/kicad/libraries/kicad-symbols",
+      "revision": "9.0.2 (tag 9.0.2)",
+      "retrievedAt": "2026-12-28",
+      "license": "CC-BY-SA-4.0 with KiCad library exception",
+      "redistributable": true
+    }
+  ],
+  "provenance": {
+    "pins": {
+      "evidence": "ps-datasheet",
+      "locator": "PS1240P02BT drawing, p4: two terminals, no polarity marked",
+      "status": "verified",
+      "note": "Pads 1 and 2 of the library footprint. Either way round works"
+    },
+    "electrical.supplyMaxV": {
+      "evidence": "ps-datasheet",
+      "locator": "PS1240P02BT, p4",
+      "quote": "Maximum input voltage 30V0-P max. [without DC bias]",
+      "status": "verified",
+      "note": "Peak of the drive signal, not a steady supply. The part must not see a steady voltage"
+    },
+    "firmware.params.toneHz": {
+      "evidence": "ps-datasheet",
+      "locator": "Lineup table p3 and sound pressure p4: 70 dB(A) at 10 cm minimum at 4 kHz with a 3 V peak square wave",
+      "status": "verified"
+    },
+    "mechanical.body": {
+      "evidence": "ps-datasheet",
+      "locator": "PS1240P02BT drawing, p4: diameter 12.2 ± 0.5, height 6.5 ± 0.5",
+      "status": "derived",
+      "note": "Nominal diameter, and the largest height (7.0 mm) so the case clears it"
+    },
+    "mechanical.courtyard": {
+      "evidence": "kicad-footprints",
+      "locator": "Buzzer_Beeper:Buzzer_TDK_PS1240P02BT_D12.2mm_H6.5mm, F.CrtYd circle of radius 6.35",
+      "status": "verified"
+    },
+    "mechanical.panelOpening": {
+      "evidence": "ps-datasheet",
+      "locator": "PS1240P02BT drawing, p4: sound hole in the centre of the top",
+      "status": "derived",
+      "note": "The drawing gives no diameter for the sound hole. 6 mm over its centre is a choice for this project that keeps the panel clear of it, which p11 asks for. The loudness through the case has not been measured"
+    },
+    "kicad.footprint": {
+      "evidence": "kicad-footprints",
+      "locator": "Buzzer_Beeper:Buzzer_TDK_PS1240P02BT_D12.2mm_H6.5mm",
+      "status": "verified",
+      "note": "Pad numbers, pitch 5 mm and positions read from the 9.0.2 library file; see packages/catalog/kicad-pads.json. The datasheet pitch is 5 ± 0.5 mm"
+    },
+    "kicad.symbol": {
+      "evidence": "kicad-symbols",
+      "locator": "Device:Buzzer",
+      "status": "verified",
+      "note": "The symbol marks pin 1 as plus. This part has no polarity"
+    }
+  },
+  "notes": [
+    "A passive part: it only sounds when it is driven with a tone. The pin must rest at 0 V between beeps, because p11 warns against a steady voltage across the part.",
+    "p2 of the datasheet recommends a transistor circuit. MatterWright drives it straight from a 3.3 V pin through a series resistor, which stays inside the voltage limit. The datasheet does not give the loudness for that circuit.",
+    "Solder at 350 °C or less, within 5 seconds. Do not wash the board with the part fitted (p11). Working range -10 to +70 °C, indoors.",
+    "TDK's own site refused automated access. The datasheet was read from the copy Adafruit publishes for product 160. The Adafruit page names the part PS1240 and measures 11.9 x 6.5 mm, which fits PS1240P02BT and not the 3.5 mm high PS1240P02CT3.",
+    "Reviewed on 2026-12-28 by an automated catalog researcher against the listed sources, not by a human engineer. No physical sample was measured."
+  ]
+}

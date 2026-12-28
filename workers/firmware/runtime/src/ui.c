@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bh1750.h"
 #include "gfx.h"
 #include "log.h"
 #include "pico/time.h"
@@ -17,7 +18,7 @@
 #define DIM_AFTER_MS 120000u // slows OLED wear, any control brightens it again
 #define FRAME_MS 30u
 
-typedef enum { PAGE_HOME, PAGE_CLIMATE, PAGE_CONTROLS } page_kind_t;
+typedef enum { PAGE_HOME, PAGE_CLIMATE, PAGE_CONTROLS, PAGE_LIGHT } page_kind_t;
 
 static uint8_t page, page_count, rows_per_page;
 static bool dirty = true, has_action;
@@ -62,7 +63,7 @@ static bool control(uint8_t n, const char **ref, const char **how, const mw_acti
 }
 
 static page_kind_t kind_of(uint8_t p) {
-    return p ? PAGE_CONTROLS : mw_config.sensor_count ? PAGE_CLIMATE : PAGE_HOME;
+    return p ? PAGE_CONTROLS : mw_config.sensor_count ? PAGE_CLIMATE : MW_LIGHT_COUNT ? PAGE_LIGHT : PAGE_HOME;
 }
 
 void mw_ui_init(void) {
@@ -139,10 +140,53 @@ static void draw_value(int x, int y, int max_x, const char *value, const char *u
     gfx_text(&font_medium, x + 1, y, max_x, unit);
 }
 
+#if MW_LIGHT_COUNT
+static void lux_text(char *s, size_t room) {
+    if (mw_light()->valid) snprintf(s, room, "%lu", (unsigned long)((mw_light()->lux_x10 + 5u) / 10u));
+    else snprintf(s, room, "-");
+}
+
+static void draw_light(void) {
+    const bool tall = mw_config.display.height > 32;
+    if (!mw_light()->valid) {
+        gfx_text(&font_medium, 0, tall ? 38 : 27, 128, now_ms() < 1000 ? "Measuring" : "No sensor data");
+        return;
+    }
+    char lux[12];
+    lux_text(lux, sizeof lux);
+    if (tall) gfx_text(&font_small, 1, 23, 128, "Room light");
+    draw_value(0, tall ? 43 : 28, 128, lux, " lux");
+}
+#endif
+
+#if MW_LIGHT_COUNT
+// Two sensors share the page: climate above, light below.
+static bool draw_climate_and_light(const mw_climate_t *c) {
+    if (!c->valid && !mw_light()->valid) return false;
+    const bool tall = mw_config.display.height > 32;
+    const int y = tall ? 30 : 21;
+    char t[16] = "-", h[12] = "-", lux[12], line[24];
+    if (c->valid) {
+        int32_t t10 = (c->temp_c100 + (c->temp_c100 < 0 ? -5 : 5)) / 10, abs10 = t10 < 0 ? -t10 : t10;
+        snprintf(t, sizeof t, "%s%ld.%ld", t10 < 0 ? "-" : "", (long)(abs10 / 10), (long)(abs10 % 10));
+        snprintf(h, sizeof h, "%ld", (long)((c->rh_c100 + 50) / 100));
+    }
+    lux_text(lux, sizeof lux);
+    snprintf(line, sizeof line, "%s lux", lux);
+    gfx_text(&font_medium, gfx_text(&font_medium, 0, y, 76, t) + 1, y, 76, "\xb0" "C");
+    gfx_text(&font_medium, gfx_text(&font_medium, 77, y, 128, h) + 1, y, 128, "%");
+    gfx_text(tall ? &font_medium : &font_small, 0, tall ? 50 : 32, 128, line);
+    return true;
+}
+#endif
+
 static void draw_climate(void) {
     const bool tall = mw_config.display.height > 32;
     const mw_climate_t *c = mw_climate(0);
     for (uint8_t i = 1; !c->valid && i < mw_config.sensor_count; i++) c = mw_climate(i);
+#if MW_LIGHT_COUNT
+    if (draw_climate_and_light(c)) return;
+#endif
     if (!c->valid) {
         gfx_text(&font_medium, 0, tall ? 38 : 27, 128, to_ms_since_boot(get_absolute_time()) < 1000 ? "Measuring" : "No sensor data");
         return;
@@ -209,6 +253,14 @@ void mw_ui_task(void) {
     bool valid = false;
     for (uint8_t i = 0; i < mw_config.sensor_count; i++) count += mw_climate(i)->count, valid |= mw_climate(i)->valid;
     if (mw_usb_mounted() != was_mounted || toast != had_toast || count != climate_count || valid != was_valid) dirty = true;
+#if MW_LIGHT_COUNT
+    static uint32_t light_count;
+    static bool light_valid;
+    if (mw_light()->count != light_count || mw_light()->valid != light_valid) dirty = true;
+    light_count = mw_light()->count;
+    light_valid = mw_light()->valid;
+    if (kind == PAGE_LIGHT && !light_valid && now >= 1000 && drawn_ms < 1000) dirty = true;
+#endif
     if (kind == PAGE_CLIMATE && !valid && now >= 1000 && drawn_ms < 1000) dirty = true;
     if (!dirty) return;
     dirty = false;
@@ -222,6 +274,9 @@ void mw_ui_task(void) {
     draw_header();
     if (kind == PAGE_HOME) draw_home();
     else if (kind == PAGE_CLIMATE) draw_climate();
+#if MW_LIGHT_COUNT
+    else if (kind == PAGE_LIGHT) draw_light();
+#endif
     else draw_controls((uint8_t)((page - 1) * rows_per_page));
     draw_dots();
     if (toast) draw_toast();

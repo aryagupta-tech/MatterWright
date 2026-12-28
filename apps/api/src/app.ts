@@ -103,7 +103,7 @@ export function createApp(d: Deps): Hono<Env> {
   api.get("/capabilities", async (c) => c.json({
     apiVersion: "v1", irVersion: IR_VERSION, engineProtocol: ENGINE_PROTOCOL,
     deviceClasses: ["desk-controller", "sensor-display", "environment-monitor", "led-accessory", "keyboard"],
-    blocks: { buttons: { max: 12 }, keyboards: { max: 1, keys: KEYBOARD_LAYOUTS.map((l) => l.keys.length), homePrintMaxKeys: Math.max(...KEYBOARD_LAYOUTS.filter((l) => l.cols <= HOME_PRINT_COLS).map((l) => l.keys.length)) }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 } },
+    blocks: { buttons: { max: 12 }, keyboards: { max: 1, keys: KEYBOARD_LAYOUTS.map((l) => l.keys.length), homePrintMaxKeys: Math.max(...KEYBOARD_LAYOUTS.filter((l) => l.cols <= HOME_PRINT_COLS).map((l) => l.keys.length)) }, encoders: { max: 2 }, displays: { max: 1 }, leds: { max: 6 }, climateSensors: { max: 1 }, lightSensors: { max: 1 }, buzzers: { max: 1 } },
     electrical: { supply: "USB 5 V", logic: "3.3 V", layers: 2 },
     prohibited: Object.entries(PROHIBITED).map(([id, p]) => ({ id, label: p.label, why: p.why, alternative: p.alternative })),
     languages: { voiceAndText: VOICE_LANGUAGES, textOnly: TEXT_LANGUAGES },

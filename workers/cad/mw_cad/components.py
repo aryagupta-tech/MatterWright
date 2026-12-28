@@ -237,6 +237,13 @@ def _sensor(i: Item) -> list[tuple[cq.Shape, str]]:
     return out
 
 
+def _buzzer(i: Item) -> list[tuple[cq.Shape, str]]:
+    """Round piezo case with its sound hole. The catalog gives no hole size, so this one is only drawn."""
+    b, z = i.mech["body"], i.body_z
+    r = min(b["w"], b["h"]) / 2
+    return [(cylinder(0, 0, r, 0, z).cut(cylinder(0, 0, r * 0.2, z - 1.0, z + 1)), "plastic_black")]
+
+
 def _chip(i: Item) -> list[tuple[cq.Shape, str]]:
     b, z = i.mech["body"], i.body_z
     end = b["w"] * 0.2
@@ -333,8 +340,10 @@ def bodies(p: Plan) -> list[Body]:
             solids = _axial(i)
         elif i.category in ("resistor", "capacitor") and i.mech["body"]["w"] <= 4:
             solids = _chip(i)
+        elif i.category == "buzzer":
+            solids = _buzzer(i)
         else:
-            solids = {"keyswitch": _mx, "button": _tact, "encoder": _encoder, "screen": _oled, "vent": _sensor}.get(i.role, _generic)(i)
+            solids = {"keyswitch": _mx, "button": _tact, "encoder": _encoder, "screen": _oled, "vent": _sensor, "window": _sensor}.get(i.role, _generic)(i)
         if key not in made:         # identical parts share one shape in the STEP file and one mesh in the GLB
             solids, lens = made[key] = turn(solids), turn(lens) if lens else None
         origin = (i.body.x, i.body.y, 0.0)

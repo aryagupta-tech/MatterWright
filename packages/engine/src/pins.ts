@@ -43,19 +43,37 @@ export function allocatePins(mcu: Part, needI2c: boolean, signals: SignalRequest
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   const assigned: PartPin[] = [];
-  for (const s of signals) {
-    const pick = free.filter((p) => !assigned.includes(p)).sort((a, b) => cost(a, s) - cost(b, s) || a.gpio! - b.gpio!)[0]!;
-    assigned.push(pick);
+  // Two lights cannot share a PWM output, and a buzzer needs a PWM slice of its own because its frequency differs.
+  const clash = (i: number, pin: PartPin, list: PartPin[]) => {
+    const kind = (role: string) => (role.startsWith("BZ") ? "tone" : role.startsWith("LED") ? "light" : null);
+    const mine = kind(signals[i]!.role), g = pin.gpio!;
+    return mine !== null && list.some((q, j) => {
+      const other = j === i ? null : kind(signals[j]!.role);
+      if (!other) return false;
+      return mine === "light" && other === "light" ? q.gpio! % 16 === g % 16 : (q.gpio! >> 1) % 8 === (g >> 1) % 8;
+    });
+  };
+  for (const [i, s] of signals.entries()) {
+    const near = free.filter((p) => !assigned.includes(p)).sort((a, b) => cost(a, s) - cost(b, s) || a.gpio! - b.gpio!);
+    const pick = near.find((p) => !clash(i, p, assigned));
+    if (pick) { assigned.push(pick); continue; }
+    // Every pin left would clash: trade with a control that does not mind.
+    const j = assigned.findIndex((p, k) => !/^(BZ|LED)/.test(signals[k]!.role) && !clash(i, p, assigned));
+    if (j < 0) return { shortBy: 1 };
+    assigned.push(assigned[j]!);
+    assigned[j] = near[0]!;
   }
   for (let improved = true, guard = 0; improved && guard < 50; guard++) {
     improved = false;
     for (let i = 0; i < signals.length; i++) for (let j = i + 1; j < signals.length; j++) {
       const now = cost(assigned[i]!, signals[i]!) + cost(assigned[j]!, signals[j]!);
       const swapped = cost(assigned[j]!, signals[i]!) + cost(assigned[i]!, signals[j]!);
-      if (swapped < now - 1e-6) { [assigned[i], assigned[j]] = [assigned[j]!, assigned[i]!]; improved = true; }
+      if (swapped < now - 1e-6 && !clash(i, assigned[j]!, trade(assigned, i, j)) && !clash(j, assigned[i]!, trade(assigned, i, j))) { [assigned[i], assigned[j]] = [assigned[j]!, assigned[i]!]; improved = true; }
     }
   }
   return { i2c, pins: signals.map((s, i) => ({ role: s.role, pin: assigned[i]! })) };
 }
+
+const trade = <T>(list: T[], i: number, j: number): T[] => list.map((x, k) => (k === i ? list[j]! : k === j ? list[i]! : x));
 
 export const gpioCount = (mcu: Part): number => mcu.pins.filter((p) => p.gpio !== undefined && p.type === "io" && !p.functions.includes("RESERVED")).length;

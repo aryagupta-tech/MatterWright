@@ -1,5 +1,6 @@
 import { BasePeripheral, type Logger, type RP2040, Simulator } from "rp2040js";
 import type { Firmware } from "@matterwright/ir";
+import { Bh1750 } from "./bh1750.ts";
 import { BOOTROM_BASE64 } from "./bootrom.ts";
 import { type HidUsage, PAGE_KEYBOARD, decodeReport, usageName } from "./hid.ts";
 import { I2cBus, type I2cFault, type I2cTransfer } from "./i2c.ts";
@@ -43,10 +44,12 @@ export interface HidEvent {
 export interface DisplayEvent { t: number; framebuffer: Uint8Array; width: number; height: number; on: boolean; contrast: number }
 export interface LogEvent { t: number; line: string; fields: Record<string, string> }
 export interface LedEvent { t: number; ref: string; gpio: number; brightness: number }
+/** Sent when a buzzer starts, stops or changes. `hz` is 0 when it is silent. */
+export interface BuzzerEvent { t: number; ref: string; gpio: number; hz: number; duty: number }
 export interface UsbEvent { t: number; device: UsbDevice }
 export interface StateEvent { t: number; state: DeviceState; reason: string }
 export type DeviceState = "running" | "bootloader" | "crashed";
-export interface EventMap { hid: HidEvent; display: DisplayEvent; log: LogEvent; led: LedEvent; usb: UsbEvent; i2c: I2cTransfer; serial: { t: number; text: string }; state: StateEvent }
+export interface EventMap { hid: HidEvent; display: DisplayEvent; log: LogEvent; led: LedEvent; buzzer: BuzzerEvent; usb: UsbEvent; i2c: I2cTransfer; serial: { t: number; text: string }; state: StateEvent }
 
 export type PinFunction = "none" | "spi" | "uart" | "i2c" | "pwm" | "sio" | "pio0" | "pio1" | "clock" | "usb";
 export interface PinState {
@@ -93,7 +96,7 @@ export class Device {
   private readonly roles = new Map<string, number>();
   private readonly roleOf = new Map<number, string>();
   private readonly listeners: { [K in keyof EventMap]: Set<(e: EventMap[K]) => void> } = {
-    hid: new Set(), display: new Set(), log: new Set(), led: new Set(), usb: new Set(), i2c: new Set(), serial: new Set(), state: new Set(),
+    hid: new Set(), display: new Set(), log: new Set(), led: new Set(), buzzer: new Set(), usb: new Set(), i2c: new Set(), serial: new Set(), state: new Set(),
   };
   private readonly edges: Record<string, number>;
   private readonly driven = new Map<number, 0 | 1>();
@@ -103,6 +106,7 @@ export class Device {
   private readonly closed = new Set<string>(); // keys whose contact is made
   private readonly panel: Ssd1306 | null = null;
   private readonly climate = new Map<string, Sht4x>();
+  private readonly light = new Map<string, Bh1750>();
   private chip!: RP2040;
   private clock!: Simulator["clock"];
   private readonly levels = new Uint8Array(30);
@@ -113,6 +117,7 @@ export class Device {
   private trace = { at: -1, read: 0, partial: "" };
   private lastVersion = -1;
   private brightness = new Map<string, number>();
+  private tone = { hz: 0, duty: 0 };
   private timer: ReturnType<typeof setTimeout> | null = null;
   private wall = 0;
   private busyMs = 0;
@@ -136,7 +141,10 @@ export class Device {
     }
     const d = this.firmware.display;
     if (d) this.panel = new Ssd1306(d.address, d.width, d.height);
-    for (const s of this.firmware.sensors) this.climate.set(s.ref, new Sht4x(s.address, () => this.time));
+    for (const s of this.firmware.sensors) {
+      if (s.driver === "bh1750") this.light.set(s.ref, new Bh1750(s.address, () => this.time));
+      else this.climate.set(s.ref, new Sht4x(s.address, () => this.time));
+    }
     this.power(0, []);
   }
 
@@ -247,7 +255,7 @@ export class Device {
       else this.setState("crashed", `The firmware stopped at 0x${(chip.core.PC >>> 0).toString(16)}`);
     };
     for (const pin of chip.gpio) pin.addListener(() => this.settle(pin.index));
-    for (const [role, gpio] of this.roles) if (!role.startsWith("I2C_") && !this.isLed(role)) this.driven.delete(gpio);
+    for (const [role, gpio] of this.roles) if (!role.startsWith("I2C_") && !this.isOutput(role)) this.driven.delete(gpio);
     this.closed.clear();
     for (const [ref, k] of this.knobs) { k.free = 0; this.contact(ref, k.phase); }
     for (const pin of chip.gpio) this.settle(pin.index);
@@ -260,7 +268,7 @@ export class Device {
         const on = (gpio: number | undefined, line: number) => gpio !== undefined && gpio % 4 === 2 * n + line && chip.gpio[gpio]!.functionSelect === 3;
         const bus = new I2cBus(chip, n, () => on(sda, 0) && on(scl, 1));
         if (this.panel) bus.targets.push(this.panel);
-        bus.targets.push(...this.climate.values());
+        bus.targets.push(...this.climate.values(), ...this.light.values());
         bus.onTransfer = (x) => this.emit("i2c", { ...x, t: this.origin + x.t });
         return bus;
       });
@@ -300,7 +308,7 @@ export class Device {
 
   // --- wires -----------------------------------------------------------------
 
-  private isLed(role: string): boolean { return this.firmware.leds.some((l) => l.ref === role); }
+  private isOutput(role: string): boolean { return this.firmware.leds.some((l) => l.ref === role) || this.firmware.buzzer?.ref === role; }
 
   /** Works out the level on a GPIO from the chip's own output, what is wired to it, and the pull resistors. */
   private settle(gpio: number): void {
@@ -368,7 +376,7 @@ export class Device {
 
   private switchPin(ref: string): number {
     const gpio = this.roles.get(ref) ?? this.roles.get(`${ref}_SW`);
-    if (gpio === undefined || this.lines.has(gpio) || this.isLed(ref)) throw new Error(`${ref} is not a button`);
+    if (gpio === undefined || this.lines.has(gpio) || this.isOutput(ref)) throw new Error(`${ref} is not a button`);
     return gpio;
   }
 
@@ -429,9 +437,18 @@ export class Device {
   setSensorFrame(frame: number[], ref?: string): void { for (const s of this.sensor(ref)) s.setFrame(frame); }
   setSensorNoise(on: boolean, ref?: string): void { for (const s of this.sensor(ref)) s.setSpoiled(on); }
 
+  private meter(ref?: string): Bh1750[] {
+    const all = ref ? [this.light.get(ref)] : [...this.light.values()];
+    return all.filter((s): s is Bh1750 => !!s);
+  }
+  /** How bright the room is from now on, in lux. */
+  setLight(lux: number, ref?: string): void { for (const s of this.meter(ref)) s.setLight(lux); }
+  /** Makes the light sensors answer with this exact 16-bit count. */
+  setLightCounts(counts: number, ref?: string): void { for (const s of this.meter(ref)) s.setCounts(counts); }
+
   /** Plugs an I2C device in or out. */
   connect(ref: string, connected: boolean): void {
-    const target = this.firmware.display?.ref === ref ? this.panel : this.climate.get(ref);
+    const target = this.firmware.display?.ref === ref ? this.panel : this.climate.get(ref) ?? this.light.get(ref);
     if (!target) throw new Error(`${ref} is not on the I2C bus`);
     target.connected = connected;
     if (target instanceof Ssd1306) target.version++;
@@ -466,6 +483,13 @@ export class Device {
     return Math.min(1, (gpio & 1 ? cc >>> 16 : cc & 0xffff) / (top + 1));
   }
 
+  /** Frequency on a PWM pin, from the divider and period the firmware programmed. */
+  private hz(gpio: number): number {
+    const slice = PWM_BASE + ((gpio >> 1) & 7) * 0x14;
+    const div = (this.chip.readUint32(slice + 4) & 0xfff) / 16, top = this.chip.readUint32(slice + 0x10) & 0xffff;
+    return this.chip.clkSys / ((div || 256) * (top + 1));
+  }
+
   on<K extends keyof EventMap>(event: K, listener: (e: EventMap[K]) => void): () => void {
     this.listeners[event].add(listener);
     return () => { this.listeners[event].delete(listener); };
@@ -476,6 +500,7 @@ export class Device {
 
   private observe(): void {
     this.readLog();
+    this.listen();
     const { panel } = this;
     if (panel && panel.version !== this.lastVersion) {
       this.lastVersion = panel.version;
@@ -490,6 +515,17 @@ export class Device {
       this.brightness.set(ref, value);
       this.emit("led", { t: this.time, ref, gpio, brightness: value });
     }
+  }
+
+  /** What a piezo element would sound like: only a pin that keeps switching makes a tone. */
+  private listen(): void {
+    const ref = this.firmware.buzzer?.ref, gpio = ref === undefined ? undefined : this.roles.get(ref);
+    if (ref === undefined || gpio === undefined) return;
+    const duty = this.chip.gpio[gpio]!.functionSelect === 4 ? this.duty(gpio) : 0;
+    const hz = duty > 0 && duty < 1 ? this.hz(gpio) : 0;
+    if (hz === this.tone.hz && duty === this.tone.duty) return;
+    this.tone = { hz, duty };
+    this.emit("buzzer", { t: this.time, ref, gpio, hz, duty });
   }
 
   /** The firmware logs into a ring buffer in RAM, marked with a magic value. */
