@@ -214,7 +214,8 @@ function Picture({ c, drawn }: { c: CandidateView; drawn: CandidateView[] }) {
       {f?.controls.map((k, i) => {
         const box = { x: k.x - k.w / 2, y: k.y - k.h / 2, width: k.w, height: k.h };
         if (k.kind === "screen") return <rect key={i} {...box} rx="1" className={s.screen} />;
-        if (k.kind === "key") return <g key={i}><rect {...box} rx="2.5" fill={f.accent} className={s.rim} /><rect className={s.top} x={k.x - k.w / 2 + 2.6} y={k.y - k.h / 2 + 1.8} width={k.w - 5.2} height={k.h - 5.2} rx="2" /></g>;
+        // Bought keycaps have their own colour, the one the CAD model gives them.
+        if (k.kind === "key") return <g key={i}><rect {...box} rx="2.5" fill="#3b3c40" className={s.rim} /><rect className={s.top} x={k.x - k.w / 2 + 2.6} y={k.y - k.h / 2 + 1.8} width={k.w - 5.2} height={k.h - 5.2} rx="2" /></g>;
         return <g key={i}><circle cx={k.x} cy={k.y} r={k.w / 2} fill={k.kind === "light" ? "#ffd21f" : f.accent} className={s.rim} />{k.kind === "knob" && <><circle className={s.top} cx={k.x} cy={k.y} r={k.w / 2 - 1.6} /><path className={s.mark} d={`M${k.x} ${k.y - k.w / 2 + 2.6}v4`} /></>}</g>;
       })}
     </svg>

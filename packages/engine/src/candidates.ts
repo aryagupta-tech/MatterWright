@@ -137,7 +137,7 @@ function tradeoffs(c: { choices: Choices; design: Design; scores: CandidateView[
   if (c.scores.size > 0.8) good.push("Takes little desk space"); else if (c.scores.size < 0.35) bad.push("Larger footprint");
   if (c.choices.switchPart?.startsWith("cherry-mx")) good.push("Standard keyboard switches with replaceable keycaps");
   else if (spec.buttons.length) { good.push("Low, simple push buttons"); bad.push("Shorter key travel, no standard keycaps"); }
-  if (spare <= 1) bad.push(`Only ${spare} spare controller pin${spare === 1 ? "" : "s"}, so little room to add controls`); else if (spare > 10) good.push(`${spare} spare controller pins for later additions`);
+  if (spare <= 1) bad.push(spare ? "Only one spare controller pin" : "No spare controller pins"); else if (spare > 10) good.push(`${spare} spare controller pins for later additions`);
   if (spec.keyboard && canLieDown(mcu) && c.choices.layout === "compact") bad.push("The cable leaves at the left side");
   if (/usb-?c/i.test(mcu.description + mcu.tags.join(" "))) good.push("USB-C connector"); else if (/micro/i.test(mcu.description + mcu.tags.join(" "))) bad.push("Micro-USB connector");
   void all;
