@@ -6,7 +6,7 @@
 import type { Design } from "@matterwright/ir";
 import type { MatrixKey } from "../../../packages/emulator/src/index.ts";
 
-export type WireKind = "button" | "encoder_a" | "encoder_b" | "encoder_switch" | "i2c_sda" | "i2c_scl" | "led" | "matrix";
+export type WireKind = "button" | "encoder_a" | "encoder_b" | "encoder_switch" | "i2c_sda" | "i2c_scl" | "led" | "buzzer" | "matrix";
 export interface Wire { gpio: number; net: string; kind: WireKind; ref: string; role: string }
 /** `keys` are the switches between two controller pins. "col" is the line at the switch, "row" the line at its diode, both named by net. */
 export interface Wiring { controller: string; wires: Wire[]; keys: MatrixKey[]; problems: { message: string; refs: string[] }[] }
@@ -91,8 +91,16 @@ export function readWiring(d: Design): Wiring {
         case "led":
           problems.push({ message: `${end.ref} has no series resistor between it and GPIO ${gpio}`, refs: [end.ref] });
           break;
+        case "buzzer":
+          problems.push({ message: `${end.ref} has no series resistor between it and GPIO ${gpio}`, refs: [end.ref] });
+          break;
         case "resistor": {
           const far = others.map((p) => netAt(end.ref, p.number)).find((n) => n && n !== net);
+          for (const x of far?.pins ?? []) {
+            if (partOf.get(x.ref)?.category !== "buzzer") continue;
+            add("buzzer", x.ref, x.ref);
+            if (!pinsOf(x.ref).some((p) => p.number !== x.pin && grounded(x.ref, p.number))) problems.push({ message: `${x.ref} has no path to ground`, refs: [x.ref] });
+          }
           for (const led of far?.pins ?? []) {
             if (partOf.get(led.ref)?.category !== "led") continue;
             add("led", led.ref, led.ref);

@@ -1,5 +1,5 @@
 import type { Action, CheckOutcome, Design } from "@matterwright/ir";
-import { type Device, type HidEvent, type LogEvent, type MatrixKey, crc8, createDevice } from "../../../packages/emulator/src/index.ts";
+import { type BuzzerEvent, type Device, type HidEvent, type LogEvent, type MatrixKey, crc8, createDevice } from "../../../packages/emulator/src/index.ts";
 import { describe, expectedUsages } from "./expect.ts";
 import { checkMatrix } from "./matrix.ts";
 import { findText, toPng } from "./screen.ts";
@@ -17,10 +17,14 @@ const TITLES = {
   "fw.encoder": "Knob sends one report per detent",
   "fw.display": "Display shows the right text",
   "fw.sensor": "Climate readings are right",
+  "fw.light_sensor": "Room brightness reading is right",
   "fw.leds": "Lights follow their mode",
+  "fw.buzzer": "Buzzer beeps at every press",
   "fw.usb_descriptors": "Computer recognises the USB device",
 } as const;
 type CheckId = keyof typeof TITLES;
+/** Listed only when the design has the part. */
+const RARE: ReadonlySet<CheckId> = new Set(["fw.matrix", "fw.light_sensor", "fw.buzzer"]);
 
 const LIMITS = [
   "Emulation is not hardware testing. The compiled program ran on an emulated RP2040 (rp2040js) with modelled parts, not on a real board.",
@@ -46,6 +50,10 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   const hasMatrix = wiring.keys.length > 0 || !!fw.matrix;
   const knobs = [...new Set(byKind("encoder_a", "encoder_b").map((w) => w.ref))];
   const lights = byKind("led");
+  const sounders = byKind("buzzer");
+  const climates = fw.sensors.filter((s) => s.driver === "sht4x"), meters = fw.sensors.filter((s) => s.driver === "bh1750");
+  const rare: Partial<Record<CheckId, boolean>> = { "fw.matrix": hasMatrix, "fw.light_sensor": meters.length > 0, "fw.buzzer": !!fw.buzzer || sounders.length > 0 };
+  const listed = (Object.keys(TITLES) as CheckId[]).filter((id) => !RARE.has(id) || rare[id]);
   const bound = (ref: string, event: "press" | "cw" | "ccw"): Action | undefined => fw.bindings.find((b) => b.ref === ref && b.event === event)?.action;
 
   // --- physical facts about the knobs ---
@@ -59,15 +67,16 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
 
   /** A device wired the way the nets say, not the way the firmware section says. */
   const powerOn = (matrix: MatrixKey[] = wiring.keys) => {
-    const logs: LogEvent[] = [], hid: HidEvent[] = [], states: string[] = [];
+    const logs: LogEvent[] = [], hid: HidEvent[] = [], states: string[] = [], tones: BuzzerEvent[] = [];
     let serial = "";
     const pins = [...new Map(wiring.wires.map((w) => [w.role, { role: w.role, gpio: w.gpio, net: w.net }])).values()];
     const device = createDevice({ uf2, firmware: { ...fw, pins, i2c: fw.i2c ?? { instance: 0, hz: 100000 } }, edgesPerDetent: edges, matrix });
     device.on("log", (e) => { logs.push(e); });
     device.on("hid", (e) => { hid.push(e); });
+    device.on("buzzer", (e) => { tones.push(e); });
     device.on("state", (e) => { states.push(`${e.state}: ${e.reason}`); });
     device.on("serial", (e) => { serial += e.text; });
-    return { device, logs, hid, states, serial: () => serial };
+    return { device, logs, hid, states, tones, serial: () => serial };
   };
   type Rig = ReturnType<typeof powerOn>;
   const logged = (r: Rig, since: number, ev: string, fields: Record<string, string> = {}) =>
@@ -82,16 +91,20 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   const frame = [rawT >> 8, rawT & 255, crc8(rawT >> 8, rawT & 255), rawH >> 8, rawH & 255, crc8(rawH >> 8, rawH & 255)];
   const wantT = -45 + (175 * rawT) / 65535, wantH = -6 + (125 * rawH) / 65535;
 
+  // The light sensor answers with a plain count. The datasheet makes 1.2 counts one lux.
+  const rawL = 0x0a3d, wantL = rawL / 1.2;
+
   // === fw.boot ===========================================================
   progress(10, "starting the firmware");
   let main: Rig;
   try {
     main = powerOn();
   } catch (e) {
-    return unreadable(e instanceof Error ? e.message : String(e), hasMatrix);
+    return unreadable(e instanceof Error ? e.message : String(e), listed);
   }
   const { device } = main;
   device.setSensorFrame(frame);
+  device.setLightCounts(rawL);
   const ready = device.runUntil(() => logged(main, 0, "ready").length > 0, 1000);
   const readyMs = device.time;
   device.runUntil(() => device.usb !== null || device.usbError !== null, 1500);
@@ -119,7 +132,9 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     progress(55, "watching the lights");
     if (fw.leds.length || lights.length) outcomes.set("fw.leds", leds());
     progress(65, "reading the display");
-    if (fw.sensors.length) outcomes.set("fw.sensor", sensors());
+    if (climates.length) outcomes.set("fw.sensor", sensors());
+    if (meters.length) outcomes.set("fw.light_sensor", brightness());
+    if (fw.buzzer || sounders.length) outcomes.set("fw.buzzer", buzzer());
     if (fw.display) outcomes.set("fw.display", display());
     outcomes.set("fw.usb_descriptors", usb());
     progress(90, "letting it run");
@@ -150,6 +165,8 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
         if (s.function !== "i2c") fail(`${at} is not connected to the I2C controller`);
       } else if (w.kind === "led") {
         if (!s.output || (s.function !== "pwm" && s.function !== "sio")) fail(`${at} is not an output`);
+      } else if (w.kind === "buzzer") {
+        if (!s.output || s.function !== "pwm") fail(`${at} is not a tone output`);
       } else {
         if (s.function !== "sio" || s.output) fail(`${at} is not set up as an input`);
         else if (s.pull !== "up") fail(`${at} has no pull-up, so an open switch would float`);
@@ -162,7 +179,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     let reacted = 0;
     for (const s of states) {
       const w = wired.get(s.gpio);
-      if (w && (w.kind === "led" || w.kind === "i2c_sda" || w.kind === "i2c_scl" || w.kind === "encoder_a" || w.kind === "encoder_b" || w.kind === "matrix")) continue; // matrix lines carry many keys, see fw.buttons and fw.matrix
+      if (w && (w.kind === "led" || w.kind === "buzzer" || w.kind === "i2c_sda" || w.kind === "i2c_scl" || w.kind === "encoder_a" || w.kind === "encoder_b" || w.kind === "matrix")) continue; // matrix lines carry many keys, see fw.buttons and fw.matrix
       const from = main.logs.length;
       device.setPin(s.gpio, 0);
       device.step(fw.debounceMs + 25);
@@ -352,7 +369,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
   // === fw.sensor =========================================================
   function sensors(): Outcome {
     const findings: Finding[] = [];
-    const refs = fw.sensors.map((s) => s.ref), tText = wantT.toFixed(1), hText = wantH.toFixed(0);
+    const refs = climates.map((s) => s.ref), tText = wantT.toFixed(1), hText = wantH.toFixed(0);
     device.step(2000); // toasts from earlier checks disappear
     for (const ref of refs) {
       const got = logged(main, 0, "climate", { ref })[0];
@@ -379,7 +396,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     if (logged(absent, 0, "sensor", { state: "missing" }).length !== refs.length) findings.push({ message: "A missing sensor was not reported", severity: "error", refs });
     findings.push(...bootFindings(noisy), ...bootFindings(absent));
     // When the sensor is read often enough: a bad reading must not replace a good one.
-    const slowest = Math.max(...fw.sensors.map((s) => s.periodMs));
+    const slowest = Math.max(...climates.map((s) => s.periodMs));
     if (slowest <= 5000) {
       const l = main.logs.length;
       device.setClimate(-12.34, 71);
@@ -399,6 +416,100 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
       explanation: bad ? "The firmware did not handle the sensor correctly." : `A sensor frame that stands for ${wantT.toFixed(2)} °C and ${wantH.toFixed(2)} % ${fw.display ? `appeared on the display as ${tText} °C and ${hText} %` : "was reported with these values"}. Readings with a wrong checksum were rejected, and a missing sensor was reported.`,
       measurements: [{ name: "Temperature error", value: Number(Math.abs(Number(logged(main, 0, "climate")[0]?.fields.t_c100) / 100 - wantT).toFixed(4)) || 0, unit: "°C", op: "<=", threshold: 0.011 }],
       limitations: ["The sensor is a model of its datasheet protocol. Accuracy, self-heating and air flow in the case are not covered."],
+    };
+  }
+
+  // === fw.light_sensor ===================================================
+  function brightness(): Outcome {
+    const findings: Finding[] = [], refs = meters.map((s) => s.ref), near = (l: LogEvent | undefined, lux: number) => !!l && Math.abs(Number(l.fields.lux_x10) / 10 - lux) <= 0.1;
+    const fail = (message: string) => findings.push({ message, severity: "error", refs });
+    const text = wantL.toFixed(0), period = Math.max(...meters.map((s) => s.periodMs)), home = (r: Rig, t: string) => !fw.display || turnTo(r, t);
+    device.step(2000); // toasts from earlier checks disappear
+    const first = logged(main, 0, "light")[0];
+    if (!first) fail(`${refs.join(", ")} was never read`);
+    else if (!near(first, wantL)) fail(`${refs[0]} sent a count that means ${wantL.toFixed(1)} lux, the firmware understood ${Number(first.fields.lux_x10) / 10} lux`);
+    if (!home(main, text) || (fw.display && !shows(main, "lux"))) fail(`The display does not show ${text} lux`);
+    shot(main, "oled-light.png");
+    // A sensor that is not there at all.
+    const absent = powerOn();
+    for (const ref of refs) absent.device.connect(ref, false);
+    absent.device.step(1500);
+    if (logged(absent, 0, "sensor", { state: "missing" }).filter((l) => refs.includes(l.fields.ref ?? "")).length !== refs.length) fail("A missing sensor was not reported");
+    if (logged(absent, 0, "light").length) fail("The firmware reported a brightness without a sensor");
+    findings.push(...bootFindings(absent));
+    // From dark to the brightest count, then unplugged and plugged in again.
+    if (period <= 5000) {
+      for (const counts of [0, 65534]) {
+        const l = main.logs.length, lux = counts / 1.2;
+        device.setLightCounts(counts);
+        device.step(period * 2 + 300);
+        if (!near(logged(main, l, "light").at(-1), lux)) fail(`A count of ${counts} should read ${lux.toFixed(1)} lux`);
+        if (counts && !home(main, lux.toFixed(0))) fail(`The display does not show ${lux.toFixed(0)} lux`);
+      }
+      for (const ref of refs) device.connect(ref, false);
+      device.step(period * 4 + 300);
+      if (fw.display && shows(main, (65534 / 1.2).toFixed(0))) fail("The display still shows the old brightness after the sensor stopped answering");
+      device.setLightCounts(rawL);
+      for (const ref of refs) device.connect(ref, true);
+      const l = main.logs.length;
+      device.step(period * 2 + 300);
+      if (!near(logged(main, l, "light").at(-1), wantL) || !home(main, text)) fail("The firmware did not read the sensor again after it was plugged back in");
+    }
+    const bad = findings.length > 0;
+    return {
+      checkId: "fw.light_sensor", title: TITLES["fw.light_sensor"], result: bad ? "FAIL" : "PASS", findings, evidenceFiles: screens.has("oled-light.png") ? ["oled-light.png"] : [],
+      explanation: bad ? "The firmware did not handle the light sensor correctly." : `A sensor count of ${rawL}, which stands for ${wantL.toFixed(1)} lux, ${fw.display ? `appeared on the display as ${text} lux` : "was reported with this value"}. Darkness, the brightest count and an unplugged sensor were handled too.`,
+      measurements: [{ name: "Brightness error", value: Number(Math.abs(Number(first?.fields.lux_x10) / 10 - wantL).toFixed(3)) || 0, unit: "lux", op: "<=", threshold: 0.1 }],
+      limitations: ["The sensor is a model of its datasheet protocol. How much light reaches it through the case is not covered."],
+    };
+  }
+
+  // === fw.buzzer =========================================================
+  function buzzer(): Outcome {
+    const want = fw.buzzer, refs = [...new Set([...sounders.map((w) => w.ref), ...(want ? [want.ref] : [])])], findings: Finding[] = [];
+    const fail = (message: string) => findings.push({ message, severity: "error", refs });
+    let beeps = 0, last = { hz: 0, ms: 0 };
+    if (!want) fail(`${refs.join(", ")} is on the board, but the firmware does not drive it`);
+    else if (!sounders.some((w) => w.ref === want.ref)) fail(`${want.ref} is not connected to a GPIO`);
+    else {
+      const rated = Number(design.parts[design.components.find((c) => c.ref === want.ref)?.partId ?? ""]?.firmware?.params.toneHz);
+      if (Number.isFinite(rated) && rated !== want.toneHz) fail(`${want.ref} is made for ${rated} Hz, the design asks for ${want.toneHz} Hz`);
+      const r = powerOn();
+      /** Everything heard while `act` runs, as one entry per beep. */
+      const hear = (act: () => void) => {
+        const from = r.tones.length;
+        act();
+        const heard: { hz: number; duty: number; ms: number }[] = [];
+        for (const [i, e] of r.tones.slice(from).entries()) {
+          if (e.hz > 0) heard.push({ hz: e.hz, duty: e.duty, ms: (r.tones[from + i + 1]?.t ?? Infinity) - e.t });
+        }
+        return heard;
+      };
+      const expect = (how: string, n: number, act: () => void) => {
+        const heard = hear(act);
+        if (heard.length !== n) fail(`${how} gave ${plural(heard.length, "beep")}, expected ${n}`);
+        for (const b of heard) {
+          if (Math.abs(b.hz - want.toneHz) > want.toneHz * 0.02) fail(`${how} sounded at ${b.hz.toFixed(0)} Hz instead of ${want.toneHz} Hz`);
+          if (Math.abs(b.duty - 0.5) > 0.05) fail(`${how} gave a lopsided wave, high for ${(b.duty * 100).toFixed(0)} % of the time`);
+          if (Math.abs(b.ms - want.beepMs) > 10) fail(`${how} lasted ${Number.isFinite(b.ms) ? `${b.ms.toFixed(0)} ms` : "until the end"} instead of ${want.beepMs} ms`);
+          last = { hz: b.hz, ms: b.ms };
+        }
+        beeps += n;
+      };
+      const quiet = want.beepMs + 60;
+      expect("Starting the device", 1, () => r.device.step(700 + quiet));
+      expect("Leaving it alone", 0, () => r.device.step(1000));
+      for (const w of pressable) expect(`Pressing ${w.ref}`, 1, () => { r.device.press(w.ref); r.device.step(400 + quiet); r.device.release(w.ref); r.device.step(quiet); });
+      const s = r.device.pins()[sounders.find((w) => w.ref === want.ref)!.gpio]!;
+      if (s.duty !== 0) fail(`${want.ref} is left with a steady voltage between beeps`);
+      findings.push(...bootFindings(r));
+    }
+    const bad = findings.length > 0;
+    return {
+      checkId: "fw.buzzer", title: TITLES["fw.buzzer"], result: bad ? "FAIL" : "PASS", findings,
+      explanation: bad ? "The buzzer does not sound as designed." : `The buzzer gave one ${last.ms.toFixed(0)} ms beep at ${last.hz.toFixed(0)} Hz at start${pressable.length ? " and one for each press" : ""}, and was silent in between.`,
+      measurements: [{ name: "Beeps checked", value: beeps, unit: "count" }, { name: "Tone", value: Math.round(last.hz), unit: "Hz" }],
+      limitations: ["The tone is read from the PWM output of the pin. How loud it is through the case is not covered."],
     };
   }
 
@@ -508,7 +619,7 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
     "fw.buttons": "The design has no buttons.", "fw.encoder": "The design has no knob.", "fw.display": "The design has no display.",
     "fw.sensor": "The design has no climate sensor.", "fw.leds": "The design has no lights.",
   };
-  const checks = (Object.keys(TITLES) as CheckId[]).filter((id) => id !== "fw.matrix" || hasMatrix).map((id): CheckOutcome => {
+  const checks = listed.map((id): CheckOutcome => {
     const o = outcomes.get(id) ?? { checkId: id, title: TITLES[id], result: "NOT_RUN" as const, explanation: alive ? absent[id]! : "The firmware did not start, so this was not tested." };
     const ran = o.result !== "NOT_RUN";
     return { method: "firmware-emulation", assumptions: [], findings: [], ...o, measurements: o.measurements ?? [], limitations: ran ? [...LIMITS, ...(o.limitations ?? [])] : [], evidenceFiles: ran ? [TRACE, ...(o.evidenceFiles ?? [])] : [] };
@@ -530,8 +641,8 @@ export function verify(design: Design, uf2: Uint8Array, progress: (pct: number, 
 }
 
 /** The file is not firmware at all, so nothing can be tried. */
-function unreadable(reason: string, matrix: boolean): Report {
-  const checks = (Object.keys(TITLES) as CheckId[]).filter((id) => id !== "fw.matrix" || matrix).map((id): CheckOutcome => {
+function unreadable(reason: string, listed: CheckId[]): Report {
+  const checks = listed.map((id): CheckOutcome => {
     const boot = id === "fw.boot";
     return {
       checkId: id, title: TITLES[id], method: "firmware-emulation", result: boot ? "FAIL" : "NOT_RUN",

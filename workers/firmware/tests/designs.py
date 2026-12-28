@@ -29,7 +29,7 @@ def part(category: str, pins: list[str], **more: Any) -> dict[str, Any]:
     return {"category": category, "pins": [{"number": str(i + 1), "name": n} for i, n in enumerate(pins)], **more}
 
 
-def make(board: str, buttons: list[Any], *, gpios: list[int], knobs: list[dict[str, Any]] = [], leds: list[tuple[str, int]] = [], sensors: list[int] = [],
+def make(board: str, buttons: list[Any], *, gpios: list[int], knobs: list[dict[str, Any]] = [], leds: list[tuple[str, int]] = [], sensors: list[int] = [], light: int | None = None, buzzer: int | None = None,
          display: dict[str, Any] | None = None, i2c: tuple[int, int, int, int] | None = None, detents: int = 30, hid: bool = True, name: str = "Test device", debounce: int = 8) -> Design:
     """gpios: one per button, then A, B and switch of every knob. i2c: instance, sda, scl, hz."""
     order = PICO if board == "pico" else XIAO
@@ -80,13 +80,25 @@ def make(board: str, buttons: list[Any], *, gpios: list[int], knobs: list[dict[s
         ref = f"U{i + 2}"
         components.append({"ref": ref, "partId": "sensor"})
         join("I2C_SDA", (ref, "1")); join("I2C_SCL", (ref, "2")); join("+3V3", (ref, "3")); join("GND", (ref, "4"))
+    if light is not None:
+        ref = f"U{len(sensors) + 2}"
+        components.append({"ref": ref, "partId": "sensor"})
+        join("I2C_SDA", (ref, "1")); join("I2C_SCL", (ref, "2")); join("+3V3", (ref, "3")); join("GND", (ref, "4"))
+    if buzzer is not None:
+        parts["buzzer"] = part("buzzer", ["1", "2"], firmware={"params": {"toneHz": 4000}})
+        components += [{"ref": "BZ1", "partId": "buzzer"}, {"ref": "R21", "partId": "resistor"}]
+        signal("BZ1", buzzer, ("R21", "1"))
+        join("BZ1_A", ("R21", "2"), ("BZ1", "1"))
+        join("GND", ("BZ1", "2"))
     return {
         "parts": parts, "components": components, "nets": list(nets.values()),
         "firmware": {
             "platform": "rp2040", "sdkBoard": board, "usb": {"hid": hid, "productName": name}, "pins": pins, "bindings": bindings, "debounceMs": debounce,
             **({"i2c": {"instance": i2c[0], "hz": i2c[3]}} if i2c else {}),
             **({"display": {"ref": "DS1", "driver": "ssd1306", "width": 128, "height": 64, "address": 0x3C, "title": name[:16], **display}} if display else {}),
-            "sensors": [{"ref": f"U{i + 2}", "driver": "sht4x", "address": a, "periodMs": 2000} for i, a in enumerate(sensors)],
+            "sensors": [{"ref": f"U{i + 2}", "driver": "sht4x", "address": a, "periodMs": 2000} for i, a in enumerate(sensors)]
+            + ([{"ref": f"U{len(sensors) + 2}", "driver": "bh1750", "address": light, "periodMs": 1000}] if light is not None else []),
+            **({"buzzer": {"ref": "BZ1", "toneHz": 4000, "beepMs": 60}} if buzzer is not None else {}),
             "leds": [{"ref": f"LED{i + 1}", "mode": m} for i, (m, _) in enumerate(leds)],
         },
     }
@@ -129,6 +141,20 @@ def small_xiao() -> Design:
 def silent() -> Design:
     """No keyboard: a room climate display that only shows a serial port to the computer."""
     return make("pico", [{"type": "next_page"}], gpios=[15], sensors=[0x44, 0x45], display={"title": "Room climate"}, i2c=(1, 26, 27, 1_000_000), hid=False, name="Room climate")
+
+
+def light_meter() -> Design:
+    """Room brightness on a display, no keyboard."""
+    return make("pico", [{"type": "next_page"}], gpios=[15], light=0x23, display={"title": "Room light"}, i2c=(1, 26, 27, 400_000), hid=False, name="Room light")
+
+
+def everything_new() -> Design:
+    """Both sensors on one page, a buzzer next to a light on the neighbouring PWM slice, keys and a knob."""
+    return make("pico", [media("mute"), key("C", "ctrl")], gpios=[2, 3, 4, 5, 6], knobs=[PAGES], leds=[("breathe", 16)], sensors=[0x44], light=0x5C, buzzer=18, display={"title": "Desk"}, i2c=(0, 0, 1, 400_000), name="Desk")
+
+
+def beeping_keys() -> Design:
+    return make("seeed_xiao_rp2040", [media("mute"), key("C", "ctrl")], gpios=[26, 27], buzzer=3, name="Beeping keys")
 
 
 def changed(design: Design, **sections: Any) -> Design:

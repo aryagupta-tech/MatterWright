@@ -1,5 +1,7 @@
 #include <stdio.h>
 
+#include "bh1750.h"
+#include "buzzer.h"
 #include "gfx.h"
 #include "hardware/sync.h"
 #include "hardware/watchdog.h"
@@ -60,6 +62,9 @@ static void handle_key(const mw_event_t *ev) {
     const mw_action_t *a = key_action[n] = resolve(key);
     mw_log("ev=press ref=%s act=%s", key->ref, a->id);
     mw_leds_keypress();
+#if MW_BUZZER_COUNT
+    mw_buzzer_beep();
+#endif
     if (a->type == MW_ACT_LAYER_HOLD) layer_holds[a->code]++;
     else if (a->type == MW_ACT_LAYER_TOGGLE) layer_on[a->code] = !layer_on[a->code];
     mw_hid_hold(ev->index, a);
@@ -81,6 +86,9 @@ static void handle(const mw_event_t *ev) {
         }
         mw_log("ev=press ref=%s act=%s", b->ref, b->press.id);
         mw_leds_keypress();
+#if MW_BUZZER_COUNT
+        mw_buzzer_beep();
+#endif
         mw_hid_hold(ev->index, &b->press);
         act(b->ref, &b->press);
         return;
@@ -103,6 +111,9 @@ static void log_setup(void) {
         mw_log("ev=input type=encoder ref=%s a=%u b=%u edges=%u", e->ref, e->gpio_a, e->gpio_b, e->edges_per_detent);
     }
     for (uint i = 0; i < mw_config.led_count; i++) mw_log("ev=output type=led ref=%s gpio=%u", mw_config.leds[i].ref, mw_config.leds[i].gpio);
+#if MW_BUZZER_COUNT
+    mw_log("ev=output type=buzzer ref=%s gpio=%u hz=%u", mw_config.buzzer.ref, mw_config.buzzer.gpio, mw_config.buzzer.tone_hz);
+#endif
 }
 
 int main(void) {
@@ -110,11 +121,17 @@ int main(void) {
     log_setup();
     mw_input_init();
     mw_leds_init();
+#if MW_BUZZER_COUNT
+    mw_buzzer_init();
+#endif
     if (mw_config.has_i2c) mw_i2c_init();
     mw_ui_init();
     mw_usb_init();
     watchdog_enable(WATCHDOG_MS, true);
     mw_log("ev=ready");
+#if MW_BUZZER_COUNT
+    mw_buzzer_beep();
+#endif
 
     // Every task returns quickly. The 1 ms input timer wakes the loop.
     while (true) {
@@ -127,12 +144,18 @@ int main(void) {
         if (mw_config.has_i2c) {
             mw_i2c_task();
             mw_sensor_task();
+#if MW_LIGHT_COUNT
+            mw_light_task();
+#endif
         }
         if (mw_config.has_display) {
             mw_ui_task();
             mw_display_task(gfx_frame, gfx_version);
         }
         mw_leds_task();
+#if MW_BUZZER_COUNT
+        mw_buzzer_task();
+#endif
         mw_log_task();
         __wfi();
     }

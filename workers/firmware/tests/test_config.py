@@ -1,4 +1,5 @@
 """The generator on its own: what it accepts, what it refuses, and that text cannot become code."""
+import copy
 import re
 import unittest
 
@@ -20,12 +21,35 @@ class Config(unittest.TestCase):
             self.assertIn(w, e.exception.message)
 
     def test_accepts_every_test_design(self):
-        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent, designs.number_pad):
+        for make in (desk, designs.full_pico, designs.twelve_keys, designs.small_xiao, designs.silent, designs.light_meter, designs.everything_new, designs.beeping_keys, designs.number_pad):
             with self.subTest(make.__name__):
                 self.assertEqual(generate(make()).assumptions, [])
 
     def test_same_design_same_text(self):
         self.assertEqual(generate(desk()), generate(desk()))
+
+    def test_new_parts_leave_other_configurations_alone(self):
+        for make in (desk, designs.full_pico):
+            c = generate(make())
+            for word in ("LIGHT_COUNT", "BUZZER", "buzzer", ".light"):
+                self.assertNotIn(word, c.header + c.source)
+
+    def test_buzzer_and_light_sensor_limits(self):
+        d = designs.everything_new()
+        for field, bad in (("toneHz", 50), ("toneHz", "4000"), ("beepMs", 5000), ("ref", "BZ2"), ("ref", 'x"')):
+            self.refused(changed(d, buzzer={**d["firmware"]["buzzer"], field: bad}))
+        same_slice = copy.deepcopy(d)
+        next(p for p in same_slice["firmware"]["pins"] if p["role"] == "BZ1")["gpio"] = 17
+        self.refused(same_slice, "PWM slice")
+        wrong = copy.deepcopy(d)
+        wrong["firmware"]["sensors"][1]["address"] = 0x44
+        self.refused(wrong, "0x23")
+
+    def test_every_board_has_what_the_build_needs(self):
+        from mw_fw.config_gen import BOARDS
+        for name, b in BOARDS.items():
+            self.assertRegex(name, r"\A[a-z0-9_]+\Z")
+            self.assertTrue(b["pins"] <= set(range(30)) and b["boot"] and b["flash"] >= 2 * 1024 * 1024)
 
     def test_hostile_text_cannot_leave_its_literal(self):
         for text in HOSTILE:
