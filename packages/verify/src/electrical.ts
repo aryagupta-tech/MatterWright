@@ -36,9 +36,11 @@ export function checkElectrical(d: Design): CheckOutcome[] {
     if (!pinsOf(p.ref, p.pin).length) structure.push(err(`${key} is in net ${n.name} but the part has no such pin.`, [p.ref]));
   }
   for (const n of d.nets) if (new Set(n.pins.map((p) => `${p.ref}.${p.pin}`)).size < 2) structure.push(err(`Net ${n.name} connects only one pin.`, n.pins.map((p) => p.ref)));
+  // Keys and their diodes are read between two controller pins. On a board with nothing else, no part returns to ground.
+  const onlyKeys = !!d.firmware.matrix && d.components.every((c) => c.ref === "U1" || ["switch", "diode"].includes(d.parts[c.partId]!.category)) && !d.nets.some((n) => n.class === "ground");
   for (const c of d.components) for (const p of d.parts[c.partId]!.pins) {
     if (p.type === "power_in" && c.partId !== d.components.find((x) => x.ref === "U1")?.partId && !seen.has(`${c.ref}.${p.number}`)) structure.push(err(`Power pin ${c.ref} ${p.name} is not connected.`, [c.ref]));
-    if (p.type === "ground" && !seen.has(`${c.ref}.${p.number}`)) structure.push(err(`Ground pin ${c.ref} ${p.name} is not connected.`, [c.ref]));
+    if (p.type === "ground" && !(onlyKeys && c.ref === "U1") && !seen.has(`${c.ref}.${p.number}`)) structure.push(err(`Ground pin ${c.ref} ${p.name} is not connected.`, [c.ref]));
   }
   for (const n of d.nets) {
     const types = n.pins.flatMap((p) => pinsOf(p.ref, p.pin).map((x) => ({ ...p, type: x.type })));

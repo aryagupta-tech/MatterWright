@@ -39,3 +39,21 @@ test("the release gate of a keyboard needs every matrix and plate check", () => 
   for (const id of ["elec.matrix", "sim.matrix_scan", "fw.matrix", "mech.key_plate", "mech.key_support", "x.key_spacing"]) assert.ok(ids.includes(id), id);
   assert.ok(testPlan(base).some((p) => p.id === "many-keys"));
 });
+
+test("every keyboard offered on every board passes the electrical checks before it is built", () => {
+  const catalog = loadCatalog(), boards = [...catalog.values()].filter((p) => p.category === "mcu-module").map((p) => p.id);
+  let plain = 0;
+  for (const t of ["a number pad", "a number pad with a knob", "a 40 key keyboard", "a 44 key keyboard with a knob"]) for (const b of boards) {
+    const device = compile(t, extractOffline(t), env, {}).device!;
+    for (const c of generateCandidates({ ...device, boards: [b] }, { text: t, language: "en-IN", english: t, channel: "text" }, catalog)) if (c.view.feasible) {
+      assert.deepEqual(checkElectrical(c.design!).filter((x) => x.result !== "PASS").map((x) => x.explanation), [], `${t} on ${b}`);
+      if (!c.design!.nets.some((n) => n.name === "GND")) plain++;
+    }
+  }
+  assert.ok(plain > 0, "at least one board has nothing to connect to ground");
+});
+test("a ground pin left open is still a fault as soon as anything but keys is on the board", () => {
+  const d = structuredClone(base);
+  d.nets = d.nets.filter((n) => n.name !== "GND");
+  assert.equal(checkElectrical(d).find((c) => c.checkId === "elec.netlist")!.result, "FAIL");
+});

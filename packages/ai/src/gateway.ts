@@ -72,7 +72,7 @@ export function languageOf(text: string, chosen: string): string {
  */
 const LOANWORDS: [RegExp, string][] = [
   [/(?<![\p{L}\p{M}])केस(?![\p{L}\p{M}])/gu, "case"],
-  [/(?<![\p{L}\p{M}])की(?=\s+(?:को|का|के|में|से|पर)(?![\p{L}\p{M}]))/gu, "key"],
+  [/(?<![\p{L}\p{M}])की(?=\s+(?:को|का|के|में|से|पर|वाला|वाली|वाले)(?![\p{L}\p{M}]))/gu, "key"],
 ];
 
 export class SarvamGateway {

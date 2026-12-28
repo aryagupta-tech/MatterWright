@@ -31,8 +31,8 @@ test("listening hints are sent as one JSON list, the form the live API accepts",
 test("English words written in Hindi letters are kept: a case is not hair and a key is not a preposition", async () => {
   const sent: string[] = [];
   const ai = new SarvamGateway({ apiKey: "test", hooks: { cacheGet: async () => undefined, cacheSet: async () => {}, record: async () => {}, remainingInr: async () => 100 }, fetch: (async (_u: string, init: RequestInit) => { sent.push((JSON.parse(init.body as string) as { input: string }).input); return Response.json({ translated_text: "x" }); }) as unknown as typeof fetch });
-  for (const t of ["केस का रंग नीला कर दो", "बैकस्पेस वाली की को डिलीट बना दो", "कमरे की रोशनी दिखाओ", "केसरी रंग"]) await ai.translate(t, "hi-IN", "en-IN", { orgId: "o" });
-  assert.deepEqual(sent, ["case का रंग नीला कर दो", "बैकस्पेस वाली key को डिलीट बना दो", "कमरे की रोशनी दिखाओ", "केसरी रंग"]);
+  for (const t of ["केस का रंग नीला कर दो", "बैकस्पेस वाली की को डिलीट बना दो", "कमरे की रोशनी दिखाओ", "केसरी रंग", "20 की वाला नंबर पैड"]) await ai.translate(t, "hi-IN", "en-IN", { orgId: "o" });
+  assert.deepEqual(sent, ["case का रंग नीला कर दो", "बैकस्पेस वाली key को डिलीट बना दो", "कमरे की रोशनी दिखाओ", "केसरी रंग", "20 key वाला नंबर पैड"]);
 });
 
 test("a reply that was cut off is asked for once more, then reported", async () => {

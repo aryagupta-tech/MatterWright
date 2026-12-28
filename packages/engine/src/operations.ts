@@ -234,6 +234,7 @@ export function summarize(diff: ProposalView["diff"]): string {
     if (d.path === "mechanical.cornerRadiusMm") return Number(d.after) > Number(d.before) ? "round the corners" : "make the corners sharper";
     const colour = /^mechanical\.color\.(body|base|accent)$/.exec(d.path)?.[1];
     if (colour) return `make the ${{ body: "outer case", base: "base", accent: "controls" }[colour as "body"]} ${colorName(d.after)}`;
+    if (d.path.startsWith("firmware.") && d.path !== "firmware.display.title") return `${d.label.replace(/^[A-Z][a-z]+ (?=position)/, "")} does ${d.after} instead of ${d.before}`;
     const unit = d.label.includes("(mm)") ? " mm" : d.label.includes("(degrees)") ? " degrees" : "";
     if (d.path.startsWith("architecture.")) return `${d.after === "0" ? "no" : d.after} ${lower(d.after === "1" ? d.label.replace(/s$/, "") : d.label)} instead of ${d.before === "0" ? "none" : d.before}`;
     return `${lower(d.label)} ${d.after}${unit} instead of ${d.before}${unit}`;
