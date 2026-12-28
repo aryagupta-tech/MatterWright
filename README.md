@@ -2,11 +2,11 @@
 
 Say what you want in your own language. Generate board and enclosure files, then try the compiled firmware in a browser emulator. Physical testing still requires a real prototype.
 
-![The studio menu after switching input to Hindi, with an exploded desk controller](docs/media/start.png)
+![The start page, with a box to describe a device and a desk controller to turn around](docs/media/start.png)
 
 **Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
 
-**Watch:** [15 seconds](docs/media/matterwright-15s.mp4) · [2 minute demo](docs/media/matterwright-demo.mp4)
+**Watch:** [the 72 second demo](docs/media/matterwright-tour.mp4), from a request in Hindi to a finished design
 
 Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackathon), open initiative track.
 
@@ -22,11 +22,11 @@ Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackath
 5. **Change.** Ask by chat, voice or direct controls. You see what a change does to cost, size and files before you accept it, and only what depends on it is rebuilt.
 6. **Take it away.** Download a KiCad project, Gerbers, STEP, STL, UF2 firmware, source code and the evidence for every check.
 
-A checked design takes about a minute on the live site, and under half a minute on a laptop.
+On the live site a desk controller takes one to two minutes to build and check. A 44-key keyboard takes three to four.
 
-![The studio running a design's compiled firmware in the browser](docs/media/x1-try-it.png)
+![A 44-key keyboard running its compiled firmware in the browser](docs/media/keyboard-try.png)
 
-![Asking for a change in Tamil and seeing its effect before accepting](docs/media/x2-change.png)
+![Dragging the controls and edges of a desk controller before rebuilding it](docs/media/edit-shape.png)
 
 ## What it makes
 
@@ -74,7 +74,7 @@ All calls go through [one gateway](packages/ai/src/gateway.ts) that validates ea
 
 ## Tested
 
-Measured on 26 December 2026 with the real engines and live Sarvam models. The automated and browser tests were rerun on 27 December.
+Measured on 26 December 2026 with the real engines and live Sarvam models. The automated and browser tests were rerun on 28 December, the browser tests against the live site.
 
 | What | Result |
 | --- | --- |
@@ -83,7 +83,7 @@ Measured on 26 December 2026 with the real engines and live Sarvam models. The a
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Offline drills on 27 December](bench/results/offline-audit.json) | 12 of 12 covering interrupted builds, failed checks, repairs, approval rules and isolation |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 148 of 148, plus 11 of 11 in a real browser |
+| Automated tests | 208 of 208, plus 18 of 18 in a real browser |
 
 Read the [build review](docs/BUILD-REVIEW.md) for the scope of the tests and the remaining gaps.
 
