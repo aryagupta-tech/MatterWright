@@ -10,6 +10,9 @@ export const ORDER: CheckResult[] = ["FAIL", "NOT_RUN", "REVIEW_REQUIRED", "UNSU
 /** Only the newest record of each check decides anything. */
 export const latest = (all: EvidenceRecord[]) => [...new Map([...all].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((e) => [e.checkId, e])).values()];
 
+/** A check of something this device does not have, such as a screen. It was never due, so it is not "not run". */
+export const notDue = (e: EvidenceRecord) => e.result === "NOT_RUN" && /^(The|This) design has no /.test(e.explanation);
+
 /** Where the design stands and what to do next. The first thing to read beside the device. */
 export function StatusCard() {
   const { revision: r, go } = useWorkspace();
@@ -25,7 +28,7 @@ export function StatusCard() {
       <div className="row"><button type="button" className="btn btn-main grow" onClick={() => go("try")}>Try it</button><button type="button" className="btn grow" onClick={() => go("make")}>Download</button></div>
     </section>
   );
-  const open = latest(r.evidence).filter((e) => e.result === "FAIL" || e.result === "NOT_RUN" || e.result === "REVIEW_REQUIRED").sort((a, b) => ORDER.indexOf(a.result) - ORDER.indexOf(b.result));
+  const open = latest(r.evidence).filter((e) => !notDue(e)).filter((e) => e.result === "FAIL" || e.result === "NOT_RUN" || e.result === "REVIEW_REQUIRED").sort((a, b) => ORDER.indexOf(a.result) - ORDER.indexOf(b.result));
   return (
     <section className={s.card} aria-label="Design not ready">
       <h2>{open[0]?.result === "FAIL" ? "A check failed" : "Not ready yet"}</h2>

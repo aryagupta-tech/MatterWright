@@ -7,6 +7,7 @@ import { newId } from "./config.ts";
 import type { Db, Row } from "./db.ts";
 import { ApiFailure, conflict, forbidden, notFound } from "./errors.ts";
 import { log, nodeView, type Orchestrator } from "./orchestrator.ts";
+import { checkReport, fileSlug } from "./report.ts";
 
 const RANK: Record<Role, number> = { viewer: 0, reviewer: 1, engineer: 2, owner: 3 };
 
@@ -80,6 +81,11 @@ export class Projects {
       artifacts: arts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, mediaType: a.media_type, sha256: a.sha256, size: a.size, node: a.node, url: `/api/v1/artifacts/${a.id}/content` })),
     };
   }
+  /** Every check of one version with its tool, measurements and limits, as a document to keep beside the files. */
+  async checkReport(actor: Actor, revisionId: string): Promise<{ name: string; text: string }> {
+    const { rev, project } = await this.revisionAccess(actor, revisionId);
+    return { name: `${fileSlug(project.name)}-v${rev.number}-checks.md`, text: checkReport(rev.design, rev.hash, rev.number, await this.evidence(revisionId), await this.gate(revisionId)) };
+  }
   private async evidence(revisionId: string): Promise<EvidenceRecord[]> { return (await this.db.query("select record from evidence where revision_id = $1 order by created_at, id", [revisionId])).map((r) => r.record); }
 
   /** The release decision. Recomputed from stored evidence every time; never stored, never passed in. */
@@ -109,8 +115,10 @@ export class Projects {
 
   // ---- specification ------------------------------------------------------
   private async room(actor: Actor): Promise<void> {
-    const n = (await this.db.query("select count(*)::int as n from projects where org_id = $1", [actor.orgId]))[0]!.n;
-    if (n >= (actor.guest ? 10 : 200)) throw new ApiFailure(429, "quota", "This workspace has reached its project limit");
+    // Refused and unanswered requests are cheap, so they do not use up a place meant for a design.
+    const { built, all } = (await this.db.query("select count(*) filter (where head_revision_id is not null)::int as built, count(*)::int as all from projects where org_id = $1", [actor.orgId]))[0]!;
+    const most = actor.guest ? 10 : 200;
+    if (built >= most || all >= most * 5) throw new ApiFailure(429, "quota", `You have ${built >= most ? built : all} projects, which is as many as fit here. Delete one under Projects to make room.`);
   }
   async create(actor: Actor, input: { text: string; language?: string; channel: "text" | "voice" | "api"; english?: string }): Promise<ProjectView> {
     await this.room(actor);
@@ -160,7 +168,7 @@ export class Projects {
     const c: CompiledSpec = compile(english, x, env, answers, boardOptions(this.catalog.values()), missingFeatures(this.catalog.values()));
     const save = (stage: string, detail: string | null, candidates: unknown[] = []) => this.db.query("update projects set stage=$2, stage_detail=$3, spec=$4, questions=$5, device=$6, candidates=$7, name=$8, updated_at=now() where id=$1", [id, stage, detail, JSON.stringify(c.view), JSON.stringify(c.questions), c.device ? JSON.stringify(c.device) : null, JSON.stringify(candidates), c.view.title]);
     if (c.view.envelope.verdict === "unsupported") {
-      const detail = [...c.view.envelope.reasons, env.alternative ? `You could try: ${env.alternative}` : ""].filter(Boolean).join(" ");
+      const detail = [...c.view.envelope.reasons, env.alternative ? `Something that can be made instead: ${env.alternative}` : ""].filter(Boolean).join(" ");
       const local = await this.inTheirWords(id, [detail]);
       if (local) c.view.localDetail = local[0]!;
       await save("rejected", detail);
@@ -305,7 +313,7 @@ export class Projects {
     await this.db.query("insert into messages (id, project_id, role, text, english, language) values ($1,$2,'user',$3,$4,$5)", [newId("msg"), projectId, text, english, lang]);
     const rev = (await this.db.query("select * from revisions where id = $1", [row.head_revision_id]))[0]!;
     const gate = await this.gate(rev.id);
-    const r = await interpretEdit(english, rev.design, [...this.catalog.values()], { failed: gate.blockers.map((b) => b.message).slice(0, 8), level: gate.level }, this.ai, scope);
+    const r = await interpretEdit(english, rev.design, [...this.catalog.values()], { failed: gate.blockers.map((b) => b.message).slice(0, 8), level: gate.level }, this.ai, scope, english === text ? undefined : text);
     let proposal: ProposalView | null = null, reply = r.answer;
     const found = r.goal ? improve(rev.design, r.goal, this.catalog) : null;
     const operations = [...r.operations, ...(found ?? [])];
@@ -314,7 +322,7 @@ export class Projects {
       reply = describeProposal(proposal);
     } else if (r.goal) reply = `This is already the ${r.goal === "cheaper" ? "cheapest" : "smallest"} design with verified parts that keeps everything you asked for. To go further, take something out, such as a button or the screen, or change one of your limits.`;
     else if (!this.ai.live && /[^\u0000-ɏ‐-₿]/.test(text)) reply = "AI is offline, so I can only read English. Write the change in English, or use the controls.";
-    else if (r.intent === "change") reply = r.problems.length ? `I could not turn that into a valid change. ${r.problems[0]}.` : "I am not sure what to change. Can you say it another way?";
+    else if (r.intent === "change") reply = r.problems.length ? `That did not work. ${r.problems[0]}. Ask for one change at a time and use different words.` : "It is not clear what should change. Try saying it another way.";
     // The reply is composed from computed numbers, then translated; the model does not get to state results.
     const shown = lang !== "en-IN" && this.ai.live ? (await this.ai.translate(reply, "en-IN", lang, scope)).text : reply;
     const m = (await this.db.query("insert into messages (id, project_id, role, text, english, language, proposal_id) values ($1,$2,'assistant',$3,$4,$5,$6) returning *", [newId("msg"), projectId, shown, reply, lang, proposal?.id ?? null]))[0]!;
@@ -362,6 +370,6 @@ export function describeProposal(p: ProposalView): string {
   if (Math.abs(c1 - c0) >= 0.01) parts.push(`It would cost ${rupees(c1)} instead of ${rupees(c0)}.`);
   if (d.widthMm[0] !== d.widthMm[1] || d.depthMm[0] !== d.depthMm[1]) parts.push(`It would measure ${Math.round(d.widthMm[1])} by ${Math.round(d.depthMm[1])} mm.`);
   if (p.problems.length) parts.push(`Watch out: ${p.problems.join(" ")}`);
-  parts.push("Nothing changes until you apply it.");
+  parts.push("Nothing changes until this is applied.");
   return parts.join(" ");
 }

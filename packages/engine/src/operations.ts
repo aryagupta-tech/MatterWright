@@ -1,5 +1,5 @@
 import { releaseBlockers } from "@matterwright/catalog";
-import { minCaseWall, CASE_STYLES, rupees, affectedNodes, measures, keyboardLayout, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
+import { colorName, minCaseWall, CASE_STYLES, rupees, affectedNodes, measures, keyboardLayout, type Design, type Operation, type Part, type ProposalView } from "@matterwright/ir";
 import { PROCESSES } from "./profiles.ts";
 import { estimateMetrics, requirementProblems } from "./metrics.ts";
 import { DEFAULT_ENCODER, extract, Infeasible, synthesize, type Catalog, type DesignInputs } from "./synthesize.ts";
@@ -232,6 +232,8 @@ export function summarize(diff: ProposalView["diff"]): string {
     if (d.path === "mechanical.decal" || d.path === "mechanical.decal.art")
       return d.before === "None" ? "add a lid print" : d.after === "None" ? "remove the lid print" : "change the lid print";
     if (d.path === "mechanical.cornerRadiusMm") return Number(d.after) > Number(d.before) ? "round the corners" : "make the corners sharper";
+    const colour = /^mechanical\.color\.(body|base|accent)$/.exec(d.path)?.[1];
+    if (colour) return `make the ${{ body: "outer case", base: "base", accent: "controls" }[colour as "body"]} ${colorName(d.after)}`;
     const unit = d.label.includes("(mm)") ? " mm" : d.label.includes("(degrees)") ? " degrees" : "";
     if (d.path.startsWith("architecture.")) return `${d.after === "0" ? "no" : d.after} ${lower(d.after === "1" ? d.label.replace(/s$/, "") : d.label)} instead of ${d.before === "0" ? "none" : d.before}`;
     return `${lower(d.label)} ${d.after}${unit} instead of ${d.before}${unit}`;

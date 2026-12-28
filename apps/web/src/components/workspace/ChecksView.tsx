@@ -11,7 +11,7 @@ import { Notice, Sheet, Spinner, StatusMark, Trouble } from "../ui";
 import { BuildList } from "./BuildList";
 import { useWorkspace } from "./context";
 import { RequirementSource } from "./Flow";
-import { latest, ORDER } from "./StatusCard";
+import { latest, notDue, ORDER } from "./StatusCard";
 import s from "./ChecksView.module.css";
 
 const worst = (es: EvidenceRecord[]): CheckResult => ORDER.find((r) => es.some((e) => e.result === r)) ?? "NOT_RUN";
@@ -21,7 +21,8 @@ export function ChecksView() {
   const w = useWorkspace(), { revision, design } = w;
   const [open, setOpen] = useState<string | null>(null);
   const engineer = w.mode === "engineer";
-  const evidence = useMemo(() => latest(revision.evidence), [revision.evidence]);
+  const every = useMemo(() => latest(revision.evidence), [revision.evidence]);
+  const evidence = useMemo(() => every.filter((e) => !notDue(e)), [every]), skipped = every.filter(notDue);
   const byReq = design.requirements.map((r) => ({ r, es: evidence.filter((e) => e.requirementIds.includes(r.id) || e.checkId === `req.${r.id}` || r.acceptance.includes(e.checkId)) }));
   // A beginner meets whatever did not pass first.
   if (!engineer) byReq.sort((a, b) => ORDER.indexOf(worst(a.es)) - ORDER.indexOf(worst(b.es)));
@@ -44,6 +45,7 @@ export function ChecksView() {
             {!design.requirements.length && <p className="muted">There are no recorded requirements.</p>}
           </section>
           {rest.length > 0 && <section aria-labelledby="rest"><h2 id="rest">What any good device needs</h2><Rows es={engineer ? rest : rest.filter((e) => e.result !== "PASS")} open={open} setOpen={setOpen} />{!engineer && passed.length > 0 && <details className="fold"><summary>{passed.length} passed</summary><Rows es={passed} open={open} setOpen={setOpen} /></details>}</section>}
+          {engineer && skipped.length > 0 && <details className="fold"><summary>{plural(skipped.length, "check")} that this device does not need</summary><Rows es={skipped} open={open} setOpen={setOpen} /></details>}
         </div>
         {engineer && <aside className={s.aside}><BuildList /></aside>}
       </div>

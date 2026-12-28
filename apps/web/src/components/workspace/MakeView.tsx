@@ -47,7 +47,7 @@ function Files() {
     : <p className={s.none}>{revision.status === "building" ? "Files appear here as each step finishes." : "This version has no files to make it from. The build did not get that far."}</p>;
   return (
     <section>
-      {all && <div className={s.all}><a className="btn btn-main" href={all.url} download={all.name}><Icon name="download" /> Download everything</a><span className="muted small">Zip, {bytes(all.size)}</span></div>}
+      {all && <div className={s.all}><a className="btn btn-main" href={all.url} download={all.name}><Icon name="download" /> Download everything</a><span className="muted small">Zip, {bytes(all.size)}</span><a className="btn" href={`/api/v1/revisions/${revision.id}/check-report`} download><Icon name="download" /> Check report</a></div>}
       {all && mode === "creator" ? <details className="fold"><summary>Single files</summary>{list}</details> : list}
     </section>
   );

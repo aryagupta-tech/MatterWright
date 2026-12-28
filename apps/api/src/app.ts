@@ -13,6 +13,7 @@ import { countPages } from "./pdf.ts";
 import { ApiFailure, forbidden, notFound } from "./errors.ts";
 import { Make, PROVIDERS } from "./make.ts";
 import { MODULES } from "./modules.ts";
+import { fileSlug } from "./report.ts";
 import { log, type Orchestrator } from "./orchestrator.ts";
 import { Projects } from "./projects.ts";
 import type { BlobStore } from "./store.ts";
@@ -326,20 +327,21 @@ export function createApp(d: Deps): Hono<Env> {
   api.post("/revisions/:id/repair", async (c) => c.json(await projects.repair(who(c), id(c))));
   api.get("/revisions/:id/compare/:other", async (c) => c.json(await projects.compare(who(c), id(c), id(c, "other"))));
   api.get("/artifacts/:id/content", async (c) => {
-    const a = (await db.query("select * from artifacts where id = $1", [id(c)]))[0];
+    const a = (await db.query("select a.*, p.name as project_name, r.number from artifacts a join projects p on p.id = a.project_id join revisions r on r.id = a.revision_id where a.id = $1", [id(c)]))[0];
     if (!a) throw notFound("file");
     await projects.access(who(c), a.project_id).catch((e) => { throw e instanceof ApiFailure && e.status === 404 ? notFound("file") : e; });
     const etag = `"${a.sha256}"`;
     if (c.req.header("if-none-match") === etag) return c.body(null, 304);
     const inline = c.req.query("download") === undefined && ["image/svg+xml", "image/png", "model/gltf-binary", "application/json", "text/plain", "text/csv"].includes(a.media_type);
     return c.body(new Uint8Array(await d.store.get(a.sha256)), 200, {
-      "content-type": a.media_type, etag, "cache-control": "private, max-age=31536000, immutable", "content-disposition": `${inline ? "inline" : "attachment"}; filename="${String(a.name).split("/").at(-1)!.replace(/[^A-Za-z0-9._-]/g, "_")}"`,
+      "content-type": a.media_type, etag, "cache-control": "private, max-age=31536000, immutable", "content-disposition": `${inline ? "inline" : "attachment"}; filename="${a.kind === "engineering-package" ? `${fileSlug(a.project_name)}-v${a.number}.zip` : String(a.name).split("/").at(-1)!.replace(/[^A-Za-z0-9._-]/g, "_")}"`,
       // Engine output is untrusted: even an SVG opened directly may not run anything.
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox", "x-content-type-options": "nosniff",
     });
   });
 
   // ---- test lab, quotes, orders --------------------------------------------
+  api.get("/revisions/:id/check-report", async (c) => { const r = await projects.checkReport(who(c), id(c)); return c.body(r.text, 200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "private, no-store", "content-disposition": `attachment; filename="${r.name}"`, "x-content-type-options": "nosniff" }); });
   api.get("/revisions/:id/test-plan", async (c) => c.json({ procedures: await make.plan(who(c), id(c)) }));
   api.post("/revisions/:id/approvals", async (c) => { const b = await json(c, z.object({ statement: z.string().trim().min(20, "Say in a sentence what you reviewed").max(1000), scope: Text(200) })); return c.json(await make.approve(who(c), id(c), b.statement, b.scope), 201); });
   api.get("/projects/:id/prototypes", async (c) => c.json({ prototypes: await make.prototypes(who(c), id(c)) }));

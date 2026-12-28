@@ -43,7 +43,7 @@ const ADVICE: Record<string, string> = {
 export function Trouble({ error, retry }: { error: unknown; retry?: () => void }) {
   if (!error) return null;
   const text = error instanceof ApiFailure ? ADVICE[error.code] ?? error.message : "Something went wrong on this page. Reloading usually fixes it.";
-  return <Notice tone="fail" action={retry && <button type="button" className="btn btn-sm" onClick={retry}>Try again</button>}><p>{text}</p></Notice>;
+  return <Notice tone="fail" action={retry && !(error instanceof ApiFailure && error.code === "quota") && <button type="button" className="btn btn-sm" onClick={retry}>Try again</button>}><p>{text}</p></Notice>;
 }
 
 export function Segmented<T extends string>({ label, value, options, onChange, disabled }: { label: string; value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; disabled?: boolean }) {

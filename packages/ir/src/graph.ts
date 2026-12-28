@@ -54,7 +54,7 @@ export const GRAPH: GraphNode[] = [
   { kind: "verify.requirements", engine: "control", title: "Requirement acceptance", owner: "verification", sections: ["requirements", "components", "board", "mechanical", "manufacturing", "firmware"], needs: ["verify.geometry"], timeoutS: 30, rev: 2 },
   { kind: "verify.electrical", engine: "control", title: "Compatibility and power budget", owner: "verification", sections: ["components", "nets", "architecture", "parts"], needs: [], timeoutS: 30, rev: 1 },
   { kind: "verify.consistency", engine: "control", title: "Cross-artifact consistency", owner: "verification", sections: ["components", "nets", "firmware", "board"], needs: ["eda.schematic", "eda.pcb", "eda.fab", "cad.enclosure", "fw.build"], timeoutS: 60, rev: 1 },
-  { kind: "package", engine: "control", title: "Assemble engineering package", owner: "generation", sections: [], project: (d) => d, needs: ["eda.schematic", "eda.pcb", "eda.fab", "cad.enclosure", "fw.build"], timeoutS: 60, rev: 1 },
+  { kind: "package", engine: "control", title: "Assemble engineering package", owner: "generation", sections: [], project: (d) => d, needs: ["eda.schematic", "eda.pcb", "eda.fab", "cad.enclosure", "fw.build"], timeoutS: 60, rev: 2 },
 ];
 
 export const nodeOf = (kind: NodeKind): GraphNode => {

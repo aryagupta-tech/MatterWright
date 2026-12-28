@@ -175,8 +175,11 @@ export function parseAction(s: string): Action | null {
   const t = s.trim().toUpperCase().replaceAll(" ", "");
   const media: Record<string, Extract<Action, { type: "media" }>["usage"]> = { MUTE: "mute", PLAY_PAUSE: "play_pause", PLAY: "play_pause", PAUSE: "play_pause", NEXT: "next", PREVIOUS: "previous", STOP: "stop", VOLUME_UP: "volume_up", VOLUME_DOWN: "volume_down" };
   if (media[t]) return { type: "media", usage: media[t] };
+  const shortcut = ({ COPY: "C", PASTE: "V", CUT: "X", UNDO: "Z", SAVE: "S", FIND: "F" } as Record<string, string>)[t];
+  if (shortcut) return { type: "key", mods: ["ctrl"], key: shortcut };
   const bits = t.split("+").filter(Boolean);
-  const key = bits.pop();
+  // The number pad has no such keys of its own, but "KP_DELETE" is a fair way to ask for Delete.
+  const key = bits.pop()?.replace(/^(KP|NUMPAD)_(?=(DEL|DELETE|BACKSPACE|ESC|ESCAPE|TAB|SPACE)$)/, "");
   const mods = bits.map((b) => ({ CTRL: "ctrl", CONTROL: "ctrl", SHIFT: "shift", ALT: "alt", OPTION: "alt", CMD: "gui", COMMAND: "gui", WIN: "gui", GUI: "gui", META: "gui" })[b] as "ctrl" | "shift" | "alt" | "gui" | undefined);
   const alone = ({ CTRL: "ctrl", CONTROL: "ctrl", SHIFT: "shift", ALT: "alt", OPTION: "alt", CMD: "gui", COMMAND: "gui", WIN: "gui", GUI: "gui" } as const)[key ?? ""];
   if (alone && !bits.length) return { type: "modifier", mod: alone };

@@ -173,7 +173,7 @@ function Candidates({ p }: { p: ProjectView }) {
       {!can && <p className="muted small">Only the owner or an engineer can choose.</p>}
       <ul className={s.cands} style={{ "--n": Math.max(2, fits.length || ruledOut.length) } as React.CSSProperties}>{(fits.length ? fits : ruledOut).map(card)}</ul>
       {fits.length > 0 && ruledOut.length > 0 && <details className={s.more}><summary>{plural(ruledOut.length, "design")} ruled out</summary><ul className={`${s.cands} ${s.moreBody}`} style={{ "--n": Math.max(2, ruledOut.length) } as React.CSSProperties}>{ruledOut.map(card)}</ul></details>}
-      {!fits.length && <p><a className="btn" href="/">Change the brief</a></p>}
+      {!fits.length && <p><a className="btn" href="/" onClick={() => { try { sessionStorage.setItem("brief", JSON.stringify({ text: p.intent.text, language: p.intent.language })); } catch { /* the box starts empty */ } }}>Change the request</a></p>}
     </section>
   );
 }

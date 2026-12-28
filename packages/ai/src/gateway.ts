@@ -66,6 +66,15 @@ export function languageOf(text: string, chosen: string): string {
   return chosen === "en-IN" ? "en-IN" : "auto";
 }
 
+/**
+ * Two everyday English loanwords that the translator reads as Hindi: "केस" (case) became "hair", and "की" (key) vanished.
+ * People here describe devices, so these are put back in English first. "की" is only the noun when a postposition follows it.
+ */
+const LOANWORDS: [RegExp, string][] = [
+  [/(?<![\p{L}\p{M}])केस(?![\p{L}\p{M}])/gu, "case"],
+  [/(?<![\p{L}\p{M}])की(?=\s+(?:को|का|के|में|से|पर)(?![\p{L}\p{M}]))/gu, "key"],
+];
+
 export class SarvamGateway {
   private readonly key: string | null;
   private readonly hooks: GatewayHooks;
@@ -179,7 +188,12 @@ export class SarvamGateway {
         costInr += ((input - cachedInput) * p.inPerM + cachedInput * p.cachedPerM + output * p.outPerM) / 1e6;
         requestId = r.requestId;
         const content = body.choices?.[0]?.message?.content ?? "";
-        if (body.choices?.[0]?.finish_reason === "length") { problem = "the reply was cut off"; break; }
+        // The decoder sometimes runs on whitespace until the limit. Asked once more, it nearly always finishes.
+        if (body.choices?.[0]?.finish_reason === "length") {
+          problem = "the reply was cut off";
+          messages.splice(2, messages.length, { role: "user", content: "Your last reply was cut off. Send the complete JSON on one line, with no extra spaces." });
+          continue;
+        }
         let parsed: unknown;
         try { parsed = JSON.parse(content); } catch { problem = "the reply was not valid JSON"; continue; }
         const ok = o.schema.safeParse(parsed);
@@ -214,7 +228,8 @@ export class SarvamGateway {
     if (latin && !isVoiceLanguage(to)) throw new AiError("rejected", "Choose the language first; it cannot be detected automatically");
     const model = latin ? MODELS.translate : MODELS.translateWide;
     const limit = model === MODELS.translate ? 950 : 1900;
-    const parts = splitText(text, limit);
+    const plain = from === "hi-IN" ? LOANWORDS.reduce((t, [word, english]) => t.replace(word, english), text) : text;
+    const parts = splitText(plain, limit);
     const out = await Promise.all(parts.map((input) => this.cached("translate", model, { input, from, to }, scope, (input.length / 1000) * PRICES.translatePer1kChars, async () => {
       const r = await this.request("/translate", this.json({ input, source_language_code: from, target_language_code: to, model, mode: "formal", numerals_format: "international" }), 30_000);
       const b = z.object({ translated_text: z.string(), source_language_code: z.string().nullish() }).safeParse(r.body);

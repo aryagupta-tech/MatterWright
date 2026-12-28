@@ -78,7 +78,9 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
   const pool = ok.length ? ok : near;
   add(pool[0], "Best match for your priorities", "Balanced");
   add(minBy(pool, (c) => m.get(find(built, c))!.unitCostUsd), "Lowest estimated cost", "Budget");
-  add(minBy(pool, (c) => m.get(find(built, c))!.widthMm * m.get(find(built, c))!.depthMm), "Smallest footprint on the desk", "Compact");
+  // A millimetre or two is not a reason to offer a second, dearer design.
+  const area = (c: S) => m.get(find(built, c))!.widthMm * m.get(find(built, c))!.depthMm, smallest = minBy(pool, area);
+  if (smallest && area(smallest) < 0.95 * area(pool[0]!)) add(smallest, "Smallest footprint on the desk", "Compact");
   if (spec.buttons.length) add(pool.find((c) => c.choices.switchPart?.startsWith("cherry-mx")), "Full-travel mechanical keys", "Tactile");
   if (spec.keyboard) add(pool.find((c) => c.choices.layout === "wide"), "Cable leaves at the rear", "Rear cable");
   add(pool.find((c) => gpioCount(catalog.get(c.choices.mcu)!) > 20), "Most room to add controls later", "Expandable");
@@ -108,6 +110,8 @@ export function generateCandidates(spec: DeviceSpec, intent: Design["intent"], c
   const rejected = all.filter((c) => !c.design);
   const reasons = [...new Set(rejected.flatMap((c) => c.problems))];
   if (reasons.length && out.length < 5 && !out.length) {
+    const other = spec.boards?.length ? generateCandidates({ ...spec, boards: [], requirements: spec.requirements.filter((r) => r.metric?.name !== "named_board") }, intent, catalog).find((c) => c.view.recommended) : undefined;
+    if (other) reasons.splice(3, reasons.length, `The same device fits on the ${catalog.get(other.choices.mcu)!.name}. Change the request to use that board.`);
     out.push({ choices: rejected[0]!.choices, design: null, view: { id: "x1", name: "Not possible yet", tagline: "Ruled out before design", feasible: false, recommended: false, problems: reasons.slice(0, 4), tradeoffs: { good: [], bad: [] }, metrics: { unitCostUsd: 0, widthMm: 0, depthMm: 0, heightMm: 0, gpioUsed: 0, gpioAvailable: 0, partCount: 0, uniqueParts: 0 }, scores: { cost: 0, size: 0, simplicity: 0, availability: 0, total: 0 }, parts: [] } });
   }
   return out;

@@ -100,7 +100,7 @@ export function StudioMenu({ workspace = false }: { workspace?: boolean }) {
             <button type="button" aria-label="Two columns" aria-pressed={columns === "2"} onClick={() => setColumns("2")}><Icon name="two" strokeWidth={2.5} /></button>
             <button type="button" aria-label="Three columns" aria-pressed={columns === "3"} onClick={() => setColumns("3")}><Icon name="three" strokeWidth={2.5} /></button>
           </div></div>
-          <div><span>Language</span><LanguagePicker compact value={lang} onChange={code => { setLang(code); setScene(code); }} /></div>
+          <div><span>I write in</span><LanguagePicker compact value={lang} onChange={code => { setLang(code); setScene(code); }} /></div>
         </div>
       </div>}
     </div>

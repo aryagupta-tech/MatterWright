@@ -39,6 +39,15 @@ describe("one design from request to order", () => {
     assert.equal(manifest.revisionHash, r.hash);
     assert.ok(manifest.files.length > 8);
     assert.match(new TextDecoder().decode(files["README.md"]), /not a certified product/);
+    assert.match(new TextDecoder().decode(files["test-plan.md"]), /## 1\. Look for assembly faults/);
+    assert.match(res.res.headers.get("content-disposition")!, /-v1\.zip"$/);
+  });
+  test("the check report lists every recorded check with its result, and is private", async () => {
+    const r = await ann.rev(revId), res = await ann.call("GET", `/revisions/${revId}/check-report`), text = await res.res.clone().text().catch(() => String(res.body));
+    for (const e of r.evidence) assert.ok(text.includes(`Check \`${e.checkId}\``), e.checkId);
+    assert.match(text, /No physical device was tested/);
+    const other = await new Client(box).signup("eve");
+    assert.equal((await other.call("GET", `/revisions/${revId}/check-report`)).status, 404);
   });
   test("manual volume requests cannot use a single prototype approval", async () => {
     const q = (await ann.call("POST", `/revisions/${revId}/quotes`, { quantity: 5, providerId: "manual-rfq" })).body;

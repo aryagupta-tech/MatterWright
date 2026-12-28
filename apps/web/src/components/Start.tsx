@@ -55,6 +55,15 @@ export function Start() {
   const box = useRef<HTMLTextAreaElement>(null);
   // Words typed while the page was still loading are in the box, but React has not heard of them.
   useEffect(() => { const early = box.current?.value; if (early) setText((now) => now || early); }, []);
+  // Coming back to change a request that did not work out.
+  useEffect(() => {
+    try {
+      const again = JSON.parse(sessionStorage.getItem("brief") ?? "null") as { text: string; language: string } | null;
+      sessionStorage.removeItem("brief");
+      if (again) { setText((now) => now || again.text); if (LANGUAGES.some((l) => l.code === again.language)) setLang(again.language); }
+    } catch { /* storage is off: the box stays empty */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const rec = useRecorder((t) => {
     // Speaking twice adds to the brief instead of throwing the first part away.
     setText((old) => (old.trim() && heard ? `${old.trim()} ${t.text}` : t.text));
@@ -78,7 +87,7 @@ export function Start() {
   }, [text]);
 
   const offline = useOffline();
-  const ready = text.trim().length > 7 && !make.busy;
+  const ready = text.trim().length > 2 && !make.busy;
   return (
     <div className={s.start}>
       <div className={s.hero}>

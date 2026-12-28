@@ -40,7 +40,7 @@ test("each key has its own diode and its own crossing, and no controller pin is 
   }
 });
 test("the small controller has no ground net to leave unfinished", () => {
-  const xiao = options("a number pad").find((c) => c.design && /xiao/.test(c.choices.mcu))!.design!;
+  const xiao = options("a number pad with a Seeed XIAO RP2040")[0]!.design!;
   assert.equal(xiao.nets.some((n) => n.name === "GND"), false);
 });
 test("same sentence, same bytes; and a keyboard survives being taken apart and put back", () => {
@@ -87,4 +87,9 @@ test("a wider layout cannot silently switch a named controller or reuse too few 
   const base = options("A number pad on a Waveshare RP2040-Zero")[0]!.design!;
   assert.equal(base.firmware.sdkBoard, "waveshare_rp2040_zero");
   assert.throws(() => applyOperations(base, [{ op: "set_keyboard_layout", layout: "48" }, { op: "set_mechanical", patch: { processId: "sls-pa12" } }], catalog), /1 pin short/);
+});
+test("when a named board cannot do it, the answer names one that can", () => {
+  const [none] = options("a 60% keyboard on a Waveshare RP2040-Zero", { keyboard_make: "nylon" });
+  assert.equal(none!.view.feasible, false);
+  assert.match(none!.view.problems.join(" "), /pins? short.*fits on the .*Change the request to use that board/);
 });
