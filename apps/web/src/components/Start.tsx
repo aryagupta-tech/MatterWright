@@ -53,6 +53,8 @@ export function Start() {
   };
   const [piece, setPiece] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Words typed while the page was still loading are in the box, but React has not heard of them.
+  useEffect(() => { const early = box.current?.value; if (early) setText((now) => now || early); }, []);
   const rec = useRecorder((t) => {
     // Speaking twice adds to the brief instead of throwing the first part away.
     setText((old) => (old.trim() && heard ? `${old.trim()} ${t.text}` : t.text));

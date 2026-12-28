@@ -67,6 +67,18 @@ test("input language previews, cancels and persists without changing the brief",
   } finally { await p.close(); }
 });
 
+test("words typed before the page has finished loading still count", { timeout: 60_000 }, async () => {
+  const p = await browser.newPage();
+  await p.route("**/_next/static/**/*.js*", async (r) => { await new Promise((done) => setTimeout(done, 3000)); await r.continue(); });
+  try {
+    await p.goto(WEB, { waitUntil: "commit" });
+    await p.fill("#brief", "A macro pad with six keys");
+    assert.ok(await p.locator("button:has-text('Design it')").isDisabled(), "typed before the scripts ran");
+    await p.locator("button:has-text('Design it'):enabled").waitFor({ timeout: 30_000 });
+    assert.equal(await p.inputValue("#brief"), "A macro pad with six keys");
+  } finally { await p.close(); }
+});
+
 test("a sentence becomes a checked design", { timeout: 240_000 }, async () => {
   await page.goto(WEB);
   await page.fill("#brief", "A USB desk controller with 4 buttons, one knob and a small display");
