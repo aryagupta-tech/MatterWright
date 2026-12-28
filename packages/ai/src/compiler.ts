@@ -115,7 +115,7 @@ const LAMPS = "leds?|(?<!ambient )lights?(?![ -](?:sensor|level|meter|intensity)
 /** The quoted words must actually be about the feature they are offered as evidence for. */
 const EVIDENCE: Record<Extraction["features"][number]["kind"], RegExp> = {
   button: /button|key|switch|pad/i, keyboard: KEYBOARD, knob: /knob|dial|encoder|wheel|rotat|rotary/i, display: /display|screen|oled|show|monitor|read/i, light: /light|led|lamp|glow|illuminat/i,
-  temperature: /temperature|climate|hot|warm|cold|cool|heat|degree|thermo/i, humidity: /humid|climate|moist|damp|dry/i, brightness: /bright|dark|ambient|lux|daylight|sunlight|light[ -](sensor|level|meter|intensity)/i, buzzer: /buzz|beep|chime|sound|tone|click/i, computer_control: /./,
+  temperature: /temperature|climate|hot|warm|cold|cool|heat|degree|thermo/i, humidity: /humid|hygrometer|climate|moist|damp|dry/i, brightness: /bright|dark|ambient|lux|daylight|sunlight|light[ -](sensor|level|meter|intensity)/i, buzzer: /buzz|beep|chime|sound|tone|click/i, computer_control: /./,
 };
 
 const WORDS: Record<string, number> = { zero: 0, a: 1, an: 1, one: 1, single: 1, two: 2, both: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
@@ -126,10 +126,10 @@ export function extractOffline(text: string): Extraction {
   const features: Extraction["features"] = [], countProblems: Extraction["unsupported"] = [];
   const find = (kind: Extraction["features"][number]["kind"], noun: string, single = false, countedOnly = false) => {
     // A counted phrase wins over an uncounted one, and a count never reaches across "with", "and" or another count.
-    const between = `(?:(?!(?:with|and|or|for|that|has|plus|of|to|in|on|inch(?:es)?|cm|mm|lux|percent|degrees?|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
+    const between = `(?:(?!(?:with|without|no|not|and|or|for|that|has|plus|of|to|in|on|inch(?:es)?|cm|mm|lux|percent|degrees?|${COUNTS})\\b)[a-z][a-z-]*\\s+){0,3}?`;
     // A measured value such as 300 lux or 50 percent humidity is not a sensor count.
     const countedNoun = kind === "brightness" ? "(?:ambient )?(?:light|brightness|lux)[ -](?:sensors?|meters?)"
-      : kind === "temperature" || kind === "humidity" ? `(?:${noun})[ -]sensors?` : noun;
+      : kind === "temperature" || kind === "humidity" ? `(?:(?:${noun})[ -]sensors?|(?=[a-z-]*meters?\\b)(?:${noun}))` : noun;
     // A hyphen binds the count directly to its noun. In "two-knob light controller", only the knobs are counted.
     const counted = new RegExp(`(?<![\\w.])(-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)|${COUNTS})(?:[-‐‑]|\\s+${between})\\b(?:${countedNoun})\\b`, "gi");
     const matches = [...text.matchAll(counted)].filter((m) => !isNegated(text, m[0]));
@@ -159,8 +159,8 @@ export function extractOffline(text: string): Extraction {
   find("display", "displays?|screens?|oleds?", true);
   // "A small light with three LEDs" and "a lamp with two lights" name the device first and count its lights second.
   if (!find("light", "leds?|lights|lamps", false, true)) find("light", LAMPS);
-  find("temperature", "temperature|climate", true);
-  find("humidity", "humidity|climate", true);
+  find("temperature", "temperature|climate|thermometers?|thermo-?hygrometers?", true);
+  find("humidity", "humidity|climate|hygrometers?|thermo-?hygrometers?", true);
   find("brightness", AMBIENT.source, true);
   find("buzzer", "buzzers?|beeps?|beeper|beeping", true);
   find("computer_control", "macro ?pad|shortcuts?|volume|media|desk controller|hotkeys?", true);
@@ -175,8 +175,11 @@ export function extractOffline(text: string): Extraction {
   const style = styleFromWords(text);
   const color = /\b(white|black|gr[ea]y|cream|red|orange|yellow|green|blue|pink)\b/i.exec(text)?.[1]?.toLowerCase().replace("gray", "grey") ?? null;
   const unsupported = [...text.matchAll(/\b(bluetooth|wi-?fi|wireless|speaker|microphone|camera|motor|touch ?screen|gps)\b/gi)].map((m) => ({ need: m[0].toLowerCase(), quote: m[0] }));
+  // The supported sensor measures ambient air. A probe or a remote reading needs different hardware.
+  const specialty = /\b(?:infrared|non[ -]?contact|probe|meat|oven|cooking|water|soil|aquarium|food)[ -](?:thermometer|temperature(?: sensor)?)s?\b|\bthermometers? for (?:an? |the |my )?(?:oven|aquarium|water|soil|food|meat|cooking)\b/i.exec(text);
+  if (specialty && !isNegated(text, specialty[0])) unsupported.push({ need: `${specialty[0]} (only room air sensing is supported)`, quote: specialty[0] });
   return {
-    title: features.some((f) => f.kind === "temperature") ? "Room climate display" : board ? (/pad/i.test(board[0]) ? "Number pad" : "Keyboard") : features.some((f) => f.kind === "button" || f.kind === "knob") ? "Desk controller" : "Desk light",
+    title: features.some((f) => f.count !== 0 && (f.kind === "temperature" || f.kind === "humidity")) ? (NO_SCREEN.test(text) ? "Room climate monitor" : "Room climate display") : board ? (/pad/i.test(board[0]) ? "Number pad" : "Keyboard") : features.some((f) => f.kind === "button" || f.kind === "knob") ? "Desk controller" : features.some((f) => f.kind === "brightness" && f.count !== 0) ? "Light meter" : "Desk light",
     summary: text.split(/[.!?]/)[0]!.trim().slice(0, 160), features, limits, controls: [],
     look: { style, color: color as Extraction["look"]["color"], quote: null },
     priorities: { cost: /cheap|budget|afford|under|low cost/i.test(text) ? 2 : 0, size: /small|compact|tiny/i.test(text) ? 2 : 0, simplicity: /simple|minimal/i.test(text) ? 1 : 0 },

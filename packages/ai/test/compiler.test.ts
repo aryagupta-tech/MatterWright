@@ -54,6 +54,17 @@ test("explicit zero counts leave controls and lights out, including after a mode
     assert.equal(compile(knob, extractOffline(knob), env, {}).device?.buttons.length, 0);
   }
 });
+test("thermometers and hygrometers are read as air sensors, and probes are refused", () => {
+  assert.equal(count("A thermometer for my desk", "temperature"), 1);
+  assert.equal(count("Two thermometers", "temperature"), 2);
+  assert.equal(count("A hygrometer for my guitar room", "humidity"), 1);
+  const both = extractOffline("A thermo-hygrometer with a display");
+  assert.deepEqual(both.features.map((f) => f.kind).sort(), ["display", "humidity", "temperature"]);
+  assert.equal(count("No thermometer, just four buttons", "temperature"), undefined);
+  for (const t of ["An infrared thermometer", "A meat thermometer with a screen", "A thermometer for my aquarium"]) assert.match(extractOffline(t).unsupported[0]?.need ?? "", /only room air/, t);
+  assert.deepEqual(extractOffline("A room thermometer, not a meat thermometer").unsupported, []);
+  for (const [t, title] of [["A thermometer with no screen", "Room climate monitor"], ["A light meter with a beeper", "Light meter"], ["A lamp with two lights", "Desk light"]]) assert.equal(extractOffline(t!).title, title);
+});
 test("readings are not counts of sensors", () => {
   for (const text of ["300 lux", "0 lux", "0.5 lux", "300 lux light sensor"]) assert.equal(count(text, "brightness"), 1, text);
   for (const text of ["50 percent humidity", "0 percent humidity", "50 percent humidity sensor"]) assert.equal(count(text, "humidity"), 1, text);
