@@ -1,6 +1,6 @@
 # <img src="apps/web/public/matterwright.svg" width="32" height="32" align="absmiddle" alt=""> MatterWright
 
-Say what you want in your own language. Generate board and enclosure files, then try the compiled firmware in a browser emulator. Physical testing still requires a real prototype.
+Say what you want in your own language. Get the board, case and firmware files, then try the compiled firmware in a browser emulator.
 
 ![The start page, with a box to describe a device and a desk controller to turn around](docs/media/start.png)
 
