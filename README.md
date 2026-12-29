@@ -6,7 +6,7 @@ Say what you want in your own language. Generate board and enclosure files, then
 
 **Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
 
-**Watch:** [the 72 second demo](docs/media/matterwright-tour.mp4), from a request in Hindi to a finished design
+**Watch:** [the demo, 1 min 50 s](docs/media/matterwright-demo.mp4), from a request in Hindi to a finished design, then a change in Tamil. Narrated by Sarvam Bulbul
 
 Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackathon), open initiative track.
 
@@ -74,7 +74,7 @@ All calls go through [one gateway](packages/ai/src/gateway.ts) that validates ea
 
 ## Tested
 
-The request benchmark used real engines and live Sarvam models on 26 December 2026. On 28 December the live browser suite ran before the logo and keyboard changes. A separate local Chrome check covered the new logo and keyboard layers with a compiled firmware fixture.
+The request benchmark used real engines and live Sarvam models on 26 December 2026. On 28 December the browser suite ran on the live site after its last update. On 29 December the unit and integration tests ran again from a fresh clone of this repository.
 
 | What | Result |
 | --- | --- |
@@ -83,8 +83,8 @@ The request benchmark used real engines and live Sarvam models on 26 December 20
 | Requests in Indian languages | 5 of 5 became checked designs |
 | [Offline drills on 27 December](bench/results/offline-audit.json) | 12 of 12 covering interrupted builds, failed checks, repairs, approval rules and isolation |
 | [Spoken requests](bench/results/voice.json), synthetic speech | 5 of 5 languages understood |
-| Automated tests | 260 of 260 passed locally |
-| Browser tests | 18 of 18 passed on the live site at `11c9693` |
+| Automated tests | 262 of 262 passed from a fresh clone |
+| Browser tests | 18 of 18 passed on the live site at `01d3aa3` |
 | Electrical checks | 93 of 93 saved designs passed the updated checker, including 59 with I²C devices |
 
 Read the [build review](docs/BUILD-REVIEW.md) for the scope of the tests and the remaining gaps.

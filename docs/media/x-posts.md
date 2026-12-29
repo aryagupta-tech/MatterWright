@@ -1,6 +1,6 @@
 # X posts
 
-Drafts only. Nothing has been posted. Images 1 to 4 are 1600x900 screenshots of the running studio. Images 5 and 6 are 1600x900 cards. Image 5 shows the Hindi example from the start page beside the 3D model MatterWright made from it. Image 6 shows a keyboard from the live studio and its circuit board.
+Drafts only. Nothing has been posted. Images 1 to 4 are screenshots of the running studio. Images 5 and 6 are 1600x900 cards. Image 5 shows the Hindi example from the start page beside the 3D model MatterWright made from it. Image 6 shows a keyboard from the live studio and its circuit board.
 
 ## 1. Try it (image: x1-try-it.png)
 
@@ -10,7 +10,7 @@ I described a desk controller in Tamil. Sarvam 105B turned that into requirement
 
 ## 2. A change in Tamil (image: x2-change.png)
 
-"Make it five buttons, with sharper corners." I typed that in Tamil. Sarvam 105B worked out the edit, and MatterWright showed the new size, board and cost before changing anything. Then one click builds the new version.
+"Make it six buttons, with rounder corners." I typed that in Tamil. Sarvam 105B worked out the edit, and MatterWright showed the new size, board and cost before changing anything. Then one click builds the new version.
 
 @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 
@@ -63,3 +63,13 @@ Reply to it:
 How it works: Sarvam 105B turns the sentence into requirements. Then engineering tools take over: Freerouting routes the board, CadQuery models the case, Arm GCC builds the firmware, and separate checks test the result.
 
 Code: https://github.com/aryagupta-tech/MatterWright
+
+## 8. The full demo (video: matterwright-demo.mp4, 1 min 50 s, captioned and narrated)
+
+I asked for a desk controller in Hindi and changed it in Tamil.
+
+MatterWright made the circuit board, the case and the firmware, checked them, and let me press the keys in my browser.
+
+Full demo below. Try yours: https://matterwright.aryabuilds.online
+
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
