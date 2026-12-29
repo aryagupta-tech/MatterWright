@@ -6,8 +6,6 @@ Say what you want in your own language. Generate board and enclosure files, then
 
 **Try it:** [matterwright.aryabuilds.online](https://matterwright.aryabuilds.online)
 
-**Watch:** [the demo, 1 min 50 s](docs/media/matterwright-demo.mp4), from a request in Hindi to a finished design, then a change in Tamil. Narrated by Sarvam Bulbul
-
 Built for the [Sarvam year-end hackathon](https://www.sarvam.ai/year-end-hackathon), open initiative track.
 
 ## From a sentence to a device
