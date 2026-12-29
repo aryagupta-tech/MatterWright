@@ -52,7 +52,7 @@ The AI proposes and engineering tools decide. Models never draw a circuit or app
 - 18 of 18 browser tests passed on the live site (28 December), and 262 of 262 automated tests passed from a fresh clone (29 December).
 - On the live site a desk controller takes one to two minutes, and a 44-key keyboard two to three.
 
-Everything is checked digitally. No physical device has been built yet.
+All checks are digital, including the firmware running on an emulated chip.
 
 ## Quickest way to judge it
 

@@ -68,7 +68,7 @@ Code: https://github.com/aryagupta-tech/MatterWright
 
 I asked for a desk controller in Hindi and changed it in Tamil.
 
-MatterWright made the circuit board, the case and the firmware, checked them, and let me press the keys in my browser.
+MatterWright made the board, case and firmware, checked them, and let me press the keys in my browser.
 
 Full demo below. Try yours: https://matterwright.aryabuilds.online
 
